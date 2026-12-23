@@ -52,6 +52,7 @@ copy(r('build', 'icon.ico'), d('icone', 'icon.ico'));
 copy(r('LICENSE'), d('licences', 'LICENSE.txt'));
 copy(r('THIRD_PARTY_NOTICES.txt'), d('licences', 'THIRD_PARTY_NOTICES.txt'));
 copy(r('README.md'), d('README.md'));
+copy(r('README.fr.md'), d('README.fr.md'));
 
 // Code source (licence MIT) : sans node_modules ni fichiers générés.
 const source = `codie-wallpaper-${pkg.version}-source.zip`;
@@ -61,7 +62,7 @@ const add = (rel, abs = r(rel)) => {
   if (st.isDirectory()) { for (const f of fs.readdirSync(abs)) add(path.posix.join(rel, f), path.join(abs, f)); return; }
   files[`codie-wallpaper-${pkg.version}/${rel}`] = [fs.readFileSync(abs), { level: /\.(png|jpe?g|ico|codiescene|zip)$/i.test(rel) ? 0 : 6 }];
 };
-for (const p of ['src', 'scripts', 'test', 'examples', 'build', 'release-src', 'package.json', 'package-lock.json', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.txt']) if (fs.existsSync(r(p))) add(p);
+for (const p of ['src', 'scripts', 'test', 'examples', 'build', 'release-src', 'package.json', 'package-lock.json', 'README.md', 'README.fr.md', 'CONTRIBUTING.md', 'docs', 'LICENSE', 'THIRD_PARTY_NOTICES.txt']) if (fs.existsSync(r(p))) add(p);
 fs.writeFileSync(d(source), zipSync(files));
 
 // Sommes de contrôle de cette version (l'.exe : celui contenu dans le .zip)
