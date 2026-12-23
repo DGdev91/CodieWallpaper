@@ -1,16 +1,26 @@
+// Génère les bannières (fenêtres cachées) : banniere-<langue>.png et .jpg
+//   npx electron render.cjs <dossier de banner.html> [dossier de sortie]
+// LANG_BANNER=fr limite le rendu à une langue.
 const { app, BrowserWindow } = require('electron');
 const fs = require('fs'); const path = require('path'); const { pathToFileURL } = require('url');
-const dir = process.argv[process.argv.length - 1];
+const args = process.argv.slice(process.argv.findIndex(a => a.endsWith('render.cjs')) + 1);
+const dir = path.resolve(args[0] || __dirname);
+const out = path.resolve(args[1] || dir);
+const langs = process.env.LANG_BANNER ? [process.env.LANG_BANNER] : ['fr', 'en', 'es', 'ja', 'zh-CN'];
+app.commandLine.appendSwitch('force-device-scale-factor', '1');
+app.on('window-all-closed', () => {}); // on ferme chaque fenêtre avant la suivante
 app.whenReady().then(async () => {
-  for (const lang of [process.env.LANG_BANNER]) {
+  fs.mkdirSync(out, { recursive: true });
+  for (const lang of langs) {
     const w = new BrowserWindow({ show: false, width: 1920, height: 1080, useContentSize: true, enableLargerThanScreen: true, webPreferences: { offscreen: true } });
     w.setContentSize(1920, 1080);
     await w.loadURL(`${pathToFileURL(path.join(dir, 'banner.html')).href}?lang=${encodeURIComponent(lang)}`);
     await new Promise(r => setTimeout(r, 1500));
     const img = await w.webContents.capturePage({ x: 0, y: 0, width: 1920, height: 1080 });
-    fs.writeFileSync(path.join(dir, `banner-${lang}.png`), img.toPNG());
+    fs.writeFileSync(path.join(out, `banniere-${lang}.png`), img.toPNG());
+    fs.writeFileSync(path.join(out, `banniere-${lang}.jpg`), img.toJPEG(92));
     console.log(lang, img.getSize());
     w.destroy();
   }
   app.quit();
-});
+}).catch(e => { console.error(e); app.exit(1); });

@@ -12,7 +12,7 @@ Ce dossier contient tout ce qu’il faut pour publier l’application sur CodieH
 | `textes/<langue>/changelog-<version>.md` | Les nouveautés de chaque version, pour la fiche produit (fr, en). |
 | `captures/<langue>/` | Les captures d’écran de chaque interface, dans chaque langue (réglages, discussion, personnage, mode streaming, éditeur de scène, fonds d’écran). |
 | `scenes/*.codiescene` | Quatre scènes d’exemple à partager : elles sont aussi installées automatiquement avec l’application. |
-| `banniere/` | La bannière de présentation 1920 × 1080, dans les 5 langues (PNG et JPG). Le dossier `source/` permet de modifier le texte (`banner.html`) et de la régénérer (`npx electron render.cjs <dossier>`, avec `LANG_BANNER=fr`). |
+| `banniere/` | La bannière de présentation 1920 × 1080, dans les 5 langues (PNG et JPG). Le dossier `source/` permet de modifier le texte (`banner.html`) et de la régénérer (`npx electron render.cjs <dossier source> [dossier de sortie]` : les 5 langues, ou une seule avec `LANG_BANNER=fr`). |
 | `icone/` | L’icône de l’application (PNG 1024 px et ICO). |
 | `licences/` | La licence MIT de l’application et les licences des bibliothèques incluses. |
 | `codie-wallpaper-2.0.0-source.zip` | Le code source complet (pour GitHub, ou pour qui veut contribuer). |

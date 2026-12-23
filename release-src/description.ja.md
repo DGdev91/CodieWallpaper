@@ -51,6 +51,13 @@ Français, English, 日本語, 简体中文, Español.
 ## アニメーションを追加する  
 **`.vrma`** (VRM Animation)、Mixamoの**`.fbx`**（「FBX Binary」, *Without Skin*）、または**`.zip`**パックを **設定 › コミュニティライブラリ** にドラッグ＆ドロップしてください。それらを「待機」「挨拶」「睡眠」「会話」などのカテゴリに分類できます。
 
+## GitHubで開発に参加する
+Codie Wallpaperは**無料のオープンソース**（MITライセンス）です。どなたでも参加できます：**[github.com/vincentchevalier711/CodieWallpaper](https://github.com/vincentchevalier711/CodieWallpaper)**
+- **バグ報告・アイデアの提案**：[Issue](https://github.com/vincentchevalier711/CodieWallpaper/issues)を作成してください。
+- **アプリの改善**：プロジェクトをフォークし、プルリクエストを送ってください。ルールは[`CONTRIBUTING.md`](https://github.com/vincentchevalier711/CodieWallpaper/blob/main/CONTRIBUTING.md)（英語・フランス語）にあります。
+- **Linux版**：まだありません。協力者を募集しています。まずは[移植ガイド](https://github.com/vincentchevalier711/CodieWallpaper/blob/main/docs/LINUX.md)（英語）をご覧ください。
+- **翻訳**：自動翻訳のため、修正を歓迎します。
+
 ## プライバシー保護
 - アプリはあなたのPodとローカルネットワーク上でのみ通信します。例外として、有効にした場合はTwitchチャット（匿名視聴）と、使用する場合は音声クローン機能（Podのサービス）があります。
 - ペアリングIDはWindowsによって暗号化されます。
