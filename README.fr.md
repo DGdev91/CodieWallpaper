@@ -9,6 +9,8 @@ Affiche le personnage de ton Pod CODE27 en **fond d’écran animé sur Windows*
 > **Les animations officielles du Pod ne sont pas incluses** : l’API ne permet pas de les télécharger.
 > L’application fournit ses propres animations de repos, et **la communauté peut en ajouter** (voir plus bas).
 
+Code original de CVincent, voir [CodieHub](https://codiehub.com/en/workshop/works/0a3f47d4-51b7-4ae9-b16f-ef315181b169)
+
 ## Fonctions
 
 - **Personnage en fond d’écran** : modèle VRM rendu en 3D derrière les icônes, sur l’écran de ton choix.
@@ -41,9 +43,30 @@ Affiche le personnage de ton Pod CODE27 en **fond d’écran animé sur Windows*
 - **Le Pod est trouvé tout seul sur le réseau** (mDNS), même si son adresse IP change.
 - **5 langues** : français, English, 日本語, 简体中文, Español (Réglages › menu de langue ; par défaut, la langue de Windows).
 
+## Linux (AppImage)
+
+```sh
+chmod +x Codie-Wallpaper-*.AppImage
+./Codie-Wallpaper-*.AppImage
+```
+
+Sous Linux, le fond d’écran de ton bureau n’est **pas** remplacé : le personnage se tient sur le bureau, dans une fenêtre transparente. Fais-le glisser pour le déplacer ; l’icône de la barre des tâches règle sa taille et l’option « toujours au premier plan ». Les scènes et les arrière-plans ne s’appliquent pas.
+
+| Bureau | Comment la fenêtre est placée | Remarques |
+|---|---|---|
+| KDE Plasma 6, Wayland | fenêtre Wayland native, placée par un script KWin chargé tant que l’app tourne | testé sur Plasma 6.8 |
+| GNOME, Sway, Hyprland… (Wayland) | XWayland | les raccourcis globaux et le regard ne réagissent qu’au-dessus des fenêtres XWayland |
+| Sessions X11 | gestionnaire de fenêtres EWMH | la transparence demande un compositeur |
+
+- **Pause automatique en plein écran ou fenêtre agrandie, et détection des jeux** : KDE Wayland seulement.
+- **Sans icône dans la barre des tâches** (GNOME sans l’extension AppIndicator) : relance l’AppImage pour ouvrir les réglages, ou avec `--chat`, `--mic` ou `--quit`. Tu peux les associer à des raccourcis du système.
+- **Appuyer pour parler** : un appui lance l’écoute ; le silence ou un second appui envoie.
+- **Capture d’écran** : sous Wayland, avec Spectacle (KDE) ou grim (wlroots) ; ailleurs, le système demande l’autorisation.
+- La zone transparente de la fenêtre reçoit aussi les clics : évite de la placer sur les icônes du bureau.
+
 ## Installation (développement)
 
-Il faut Windows 10 ou 11 et Node.js 20 ou plus récent.
+Il faut Linux, ou Windows 10 ou 11, et Node.js 20 ou plus récent.
 
 ```powershell
 npm install
@@ -161,7 +184,7 @@ Les traductions ont été faites automatiquement ; les corrections de la communa
 
 ## Pour les contributeurs
 
-Les règles du projet sont dans [`CONTRIBUTING.md`](CONTRIBUTING.md). L’app ne fonctionne que sous Windows pour l’instant ; un port **Linux** est ouvert aux contributions : voir [`docs/LINUX.md`](docs/LINUX.md) (en anglais).
+Les règles du projet sont dans [`CONTRIBUTING.md`](CONTRIBUTING.md). Les notes sur le port Linux sont dans [`docs/LINUX.md`](docs/LINUX.md) (en anglais).
 
 ### Organisation du code
 

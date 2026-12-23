@@ -3,6 +3,7 @@
 // premier plan, on capture l'écran qui l'affiche et on recadre sur sa fenêtre. La capture
 // de fenêtre ne sert qu'en secours (jeu en arrière-plan).
 import { desktopCapturer, screen } from 'electron';
+import { getSources, hasCaptureTool } from './linux-desktop.mjs';
 import { cropPlan, scaleCrop } from '../shared/capture-crop.mjs';
 
 // Image presque entièrement noire (capture refusée par le jeu ou la carte graphique).
@@ -34,6 +35,13 @@ async function fromWindow(win) {
 
 // win : { hwnd, title, rect, foreground } ; renvoie { img, how } ou lève une erreur parlante.
 export async function captureGame(win) {
+  // Wayland : Spectacle capture la fenêtre active (le jeu au premier plan), sinon l'écran.
+  if (hasCaptureTool()) {
+    const list = await getSources({ thumbnailSize: { width: 1600 } }, id => id === (win?.foreground ? 'window:active:0' : 'screen:all:0'));
+    const img = list[0]?.thumbnail ?? (await getSources({ thumbnailSize: { width: 1600 } }))[0]?.thumbnail;
+    if (img && !img.isEmpty() && !isBlack(img)) return { img, how: win?.foreground ? 'fenêtre' : 'écran' };
+    throw new Error('fenêtre du jeu introuvable');
+  }
   if (win?.foreground && win.rect) {
     const img = await fromScreen(win.rect);
     if (img && !isBlack(img)) return { img, how: 'écran' };

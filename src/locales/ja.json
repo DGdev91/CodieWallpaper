@@ -2467,5 +2467,10 @@
   "Yo 🤟 (pouce, index, auriculaire)": "ヨー 🤟（親指、人差し指、小指を立てる）",
   "Zoom": "ズーム",
   "Zoom de la frise : molette sur la frise (Maj + molette ou bouton droit glissé pour naviguer), touches + et −, 0 pour tout voir": "タイムラインのズーム：タイムライン上でマウスホイール（シフト＋マウスホイールまたは右ドラッグでナビゲーション）、＋および－キー、0で全体表示",
-  "Zoomer la frise (+)": "タイムラインをズームイン (+)"
+  "Zoomer la frise (+)": "タイムラインをズームイン (+)",
+  "Toujours au premier plan": "常に手前に表示",
+  "Taille du personnage": "キャラクターの大きさ",
+  "Petit": "小",
+  "Moyen": "中",
+  "Grand": "大"
 }

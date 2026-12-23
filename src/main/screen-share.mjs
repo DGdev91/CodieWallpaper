@@ -3,7 +3,7 @@
 // sans interrompre une conversation en cours. Les captures restent en mémoire : seule l'image
 // envoyée au Pod quitte l'application, et rien n'est enregistré sur le Pod
 // par défaut (retention « none »).
-import { desktopCapturer } from 'electron';
+import { getSources, hasCaptureTool } from './linux-desktop.mjs';
 import { ChatQueue, TwitchChat } from './twitch.mjs';
 import { t } from '../shared/i18n.mjs';
 import { judge, fillPhrase, Grouper, InterruptLimiter } from '../shared/stream-events.mjs';
@@ -83,14 +83,17 @@ export class ScreenShare {
   }
 
   async sources() {
-    const list = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 240, height: 135 }, fetchWindowIcons: false });
+    const list = await getSources({ types: ['screen', 'window'], thumbnailSize: { width: 240, height: 135 }, fetchWindowIcons: false });
     return list
       .filter(s => !/^(Codie Wallpaper|Discussion)/.test(s.name))
       .map(s => ({ id: s.id, name: s.name, kind: s.id.startsWith('screen') ? 'screen' : 'window', thumb: s.thumbnail.toDataURL() }));
   }
 
   async capture(sourceId = this.config().sourceId) {
-    const list = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 1920, height: 1920 }, fetchWindowIcons: false });
+    // Outil de capture système : seule la source voulue est prise.
+    const want = hasCaptureTool() ? (/^(screen|window):(current|all|active):/.test(sourceId ?? '') ? sourceId : 'screen:current:0') : null;
+    const list = await getSources({ types: ['screen', 'window'], thumbnailSize: { width: 1920, height: 1920 }, fetchWindowIcons: false }, want && (id => id === want));
+    if (want && !list.length) list.push(...await getSources({ thumbnailSize: { width: 1920 } }));
     const src = list.find(s => s.id === sourceId) ?? list.find(s => s.id.startsWith('screen'));
     if (!src) throw new Error('aucune source de capture');
     if (src.thumbnail.isEmpty()) throw new Error('capture vide (fenêtre réduite ?)');

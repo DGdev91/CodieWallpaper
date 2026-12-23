@@ -2467,5 +2467,10 @@
   "Yo 🤟 (pouce, index, auriculaire)": "Yo 🤟 (pulgar, índice y meñique)",
   "Zoom": "Zoom",
   "Zoom de la frise : molette sur la frise (Maj + molette ou bouton droit glissé pour naviguer), touches + et −, 0 pour tout voir": "Zoom de la línea de tiempo: rueda sobre la línea de tiempo (Mayús + rueda o botón derecho arrastrado para navegar), teclas + y −, 0 para ver todo",
-  "Zoomer la frise (+)": "Acercar la línea de tiempo (+)"
+  "Zoomer la frise (+)": "Acercar la línea de tiempo (+)",
+  "Toujours au premier plan": "Siempre visible",
+  "Taille du personnage": "Tamaño del personaje",
+  "Petit": "Pequeño",
+  "Moyen": "Mediano",
+  "Grand": "Grande"
 }
