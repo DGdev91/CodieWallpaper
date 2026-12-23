@@ -66,7 +66,16 @@ Sous Linux, le fond d’écran de ton bureau n’est **pas** remplacé : le pers
 
 ## Installation (développement)
 
-Il faut Linux, ou Windows 10 ou 11, et Node.js 20 ou plus récent.
+Scripts de compilation (résultat dans `dist/`) :
+
+| Cible | Sous Linux | Sous Windows |
+|---|---|---|
+| AppImage Linux | `./build_linux.sh` | non pris en charge, utilise WSL |
+| Installateur Windows | `./build_windows.sh` (demande wine) | `build_windows.bat` |
+
+Créer l’AppImage demande un environnement Linux. Sous Windows, nous conseillons WSL : lance-y `./build_linux.sh`, avec Node.js installé dans WSL.
+
+Il faut Linux, ou Windows 10 ou 11, et Node.js 24 ou plus récent.
 
 ```powershell
 npm install

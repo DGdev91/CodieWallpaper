@@ -56,7 +56,16 @@ On Linux your desktop wallpaper is **not** replaced: the character stands on the
 
 ## Running from source
 
-You need Linux, or Windows 10 or 11, and Node.js 20 or later.
+Build scripts (output in `dist/`):
+
+| Target | On Linux | On Windows |
+|---|---|---|
+| Linux AppImage | `./build_linux.sh` | not supported, use WSL |
+| Windows installer | `./build_windows.sh` (needs wine) | `build_windows.bat` |
+
+Building the AppImage needs a Linux environment. On Windows we recommend WSL: run `./build_linux.sh` inside it, with Node.js installed in WSL.
+
+You need Linux, or Windows 10 or 11, and Node.js 24 or newer.
 
 ```sh
 npm install
