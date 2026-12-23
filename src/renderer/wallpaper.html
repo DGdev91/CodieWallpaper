@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: blob: data:; img-src 'self' file: data: blob:; connect-src 'self' file: blob: data:; media-src 'self' file: blob:; script-src 'self' file: 'sha256-/AJMWzRyxt7Tp4U4VEA4wAaeY0mgl1xI8Usex8QSXsg='; style-src 'self' 'unsafe-inline'">
+<title>Codie Wallpaper</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1d2a center / cover no-repeat; cursor: default; }
+  canvas { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; z-index: 1; transition: opacity var(--fade, .6s) ease; }
+  #bgVideo { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 0; }
+  /* Calques d'une scène : sous le personnage (arrière-plan) ou dessus (avant-plan). */
+  .layer { position: fixed; inset: 0; pointer-events: none; background-position: center; background-repeat: no-repeat; will-change: transform; }
+  video.layer { width: 100vw; height: 100vh; }
+  body.preview canvas { cursor: grab; }
+  body.preview.dragging canvas { cursor: grabbing; }
+  body.preview.rotating canvas { cursor: move; }
+  body.preview.picking canvas { cursor: crosshair; }
+  /* Aperçu de l'éditeur : point fixe que regarde le personnage. */
+  #gazeMarker { position: fixed; z-index: 40; width: 22px; height: 22px; margin: -11px 0 0 -11px; pointer-events: none; border: 2px solid #ff6fd0; border-radius: 50%; box-shadow: 0 0 0 1px #0008, 0 0 8px #ff6fd0; }
+  #gazeMarker::before, #gazeMarker::after { content: ''; position: absolute; background: #ff6fd0; left: 50%; top: 50%; }
+  #gazeMarker::before { width: 2px; height: 30px; margin: -15px 0 0 -1px; }
+  #gazeMarker::after { width: 30px; height: 2px; margin: -1px 0 0 -15px; }
+  #msg { position: fixed; z-index: 50; left: 50%; bottom: 8%; transform: translateX(-50%); color: #fff8; font: 14px system-ui, sans-serif; text-shadow: 0 1px 3px #000; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "../../node_modules/three/build/three.module.js",
+  "three/addons/": "../vendor/three/addons/",
+  "@pixiv/three-vrm": "../../node_modules/@pixiv/three-vrm/lib/three-vrm.module.js",
+  "@pixiv/three-vrm-animation": "../../node_modules/@pixiv/three-vrm-animation/lib/three-vrm-animation.module.js"
+} }
+</script>
+</head>
+<body>
+<video id="bgVideo" muted loop playsinline hidden></video>
+<div id="layers"></div>
+<div id="gazeMarker" hidden></div>
+<div id="msg"></div>
+<script type="module" src="wallpaper.mjs"></script>
+</body>
+</html>

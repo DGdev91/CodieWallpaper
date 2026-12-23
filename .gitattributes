@@ -1,0 +1,7 @@
+# Fins de ligne LF partout : l'empreinte CSP de wallpaper.html en dépend.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.task binary
+*.codiescene binary

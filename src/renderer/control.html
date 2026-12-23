@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'">
+<title>Codie Wallpaper – Réglages</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="control.css">
+</head>
+<body>
+<div class="titlebar-bg"></div>
+<header class="titlebar"><span class="title">Codie Wallpaper</span><span id="mode" class="muted"></span><span class="spacer"></span><button class="icon-btn" id="chatBtn" title="Discussion (Ctrl+Alt+C)">💬</button></header>
+
+<div class="hub">
+  <nav class="side" id="nav">
+    <div class="pod-chip" id="podChip" translate="no"><span class="dot"></span><span id="podChipName">…</span></div>
+    <div class="nav-group">Démarrage</div>
+    <button class="nav-item" data-page="accueil"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg><span>Tableau de bord</span></button>
+    <button class="nav-item" data-page="connexion"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 16 0M7.5 12a4.5 4.5 0 0 1 9 0"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 14v6"/></svg><span>Connexion</span></button>
+    <div class="nav-group">Personnage</div>
+    <button class="nav-item" data-page="personnage"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-4 4.2-6 7.5-6s6.3 2 7.5 6"/></svg><span>Personnage</span></button>
+    <button class="nav-item" data-page="wallpaper"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16.5V20M6.5 13l3.5-4 3 3 2-2 2.5 3"/></svg><span>Fond d’écran</span></button>
+    <button class="nav-item" data-page="animations"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5v15l12-7.5z"/></svg><span>Animations</span></button>
+    <button class="nav-item" data-page="voix"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Voix</span></button>
+    <button class="nav-item" data-page="micro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5V20.5"/></svg><span>Micro</span></button>
+    <div class="nav-group">Jeu et stream</div>
+    <button class="nav-item" data-page="jeu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8.5h10a4 4 0 0 1 3.9 4.8l-.8 3.6a2 2 0 0 1-3.5.8L15 16H9l-1.6 1.7a2 2 0 0 1-3.5-.8l-.8-3.6A4 4 0 0 1 7 8.5z"/><path d="M8.5 11v3M7 12.5h3"/><circle cx="15.5" cy="12" r=".6" fill="currentColor"/><circle cx="17" cy="13.6" r=".6" fill="currentColor"/></svg><span>Compagnon de jeu</span></button>
+    <button class="nav-item" data-page="streaming"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.4"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg><span>Streaming</span></button>
+    <button class="nav-item" data-page="prompt"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.5h14v10H9.5L5 19.5z"/><path d="M8.5 9h7M8.5 12h4.5"/></svg><span>Prompt Studio</span></button>
+    <div class="nav-group">Système</div>
+    <button class="nav-item" data-page="performances"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16a7.5 7.5 0 1 1 15 0"/><path d="M12 16l4-5"/><path d="M3.5 19.5h17"/></svg><span>Performances</span></button>
+    <button class="nav-item" data-page="integrations"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v4M15 4v4M7 8h10v4a5 5 0 0 1-10 0zM12 17v3"/></svg><span>Intégrations</span></button>
+    <button class="nav-item" data-page="pod"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3.5" width="12" height="17" rx="3"/><path d="M10 17.5h4"/></svg><span>Pod</span></button>
+    <button class="nav-item" data-page="general"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg><span>Général</span></button>
+  </nav>
+
+  <main class="content" id="content">
+
+<div class="page" data-page="accueil">
+  <h1>Tableau de bord</h1>
+  <p class="lead">L’essentiel en un coup d’œil, et les commandes rapides de tous les jours.</p>
+  <div class="mode-pick">
+    <button class="mode-card" data-mode="private"><b>🎮 Compagnon de jeu</b><span>Elle joue avec toi en privé : elle regarde ton jeu, commente et répond à ta voix.</span></button>
+    <button class="mode-card" data-mode="stream"><b>📡 Animatrice de stream</b><span>Elle anime ton live : elle répond au chat, réagit aux événements et parle à tes viewers.</span></button>
+    <button class="mode-card" data-mode="live"><b>🎮📡 Live gaming</b><span>Les deux à la fois : elle joue avec toi et anime ton chat, sans que l’un coupe l’autre.</span></button>
+  </div>
+  <p class="help mode-hint" id="dashPauseHint"></p>
+  <div class="tiles">
+    <div class="tile"><span class="tile-k">Pod</span><b id="dashPod">…</b><span class="muted" id="dashPodSub"></span></div>
+    <div class="tile"><span class="tile-k">Fond d’écran</span><b id="dashWall">…</b><span class="muted" id="dashWallSub"></span></div>
+    <div class="tile"><span class="tile-k">Micro</span><b id="dashMic">…</b><span class="muted" id="dashMicSub"></span></div>
+    <div class="tile"><span class="tile-k">Stream</span><b id="dashStream">…</b><span class="muted" id="dashStreamSub"></span></div>
+  </div>
+  <section>
+    <h2>Commandes rapides</h2>
+    <div class="quick">
+      <label class="switch"><input type="checkbox" id="qEnabled"><span></span><b>Compagnon actif</b><small>Elle peut parler et répondre. Décoché : elle reste visible mais silencieuse.</small></label>
+      <label class="switch"><input type="checkbox" id="qMute"><span></span><b>Voix coupée</b><small>Ses réponses s’affichent en texte, sans voix.</small></label>
+      <label class="switch"><input type="checkbox" id="qListenOnly"><span></span><b>Écoute seule</b><small>Elle lit le chat et regarde le jeu sans jamais répondre (utile pour tester).</small></label>
+      <label class="switch"><input type="checkbox" id="qMic"><span></span><b>Micro du PC</b><small>Lui parler avec ton micro (selon le mode choisi dans Micro).</small></label>
+    </div>
+  </section>
+  <section>
+    <h2>Activité récente</h2>
+    <ul class="activity" id="dashActivity"></ul>
+  </section>
+  <section>
+    <h2>Ce qu’elle a retenu</h2>
+    <ul class="memories" id="dashMemories"></ul>
+    <div class="row"><button class="ghost" id="dashMemOpen">Voir toute sa mémoire et son journal…</button></div>
+    <p class="help">Ses nouveaux souvenirs sur toi, et la dernière page de son journal. Tu peux corriger ou supprimer un souvenir depuis la fiche du personnage.</p>
+  </section>
+</div>
+
+<div class="page" data-page="connexion">
+  <h1>Connexion</h1>
+  <p class="lead">Les Pods appairés avec cet ordinateur. Un seul est actif à la fois : c’est lui qui discute, parle et fournit le personnage du fond d’écran.</p>
+  <section>
+    <h2>Pods appairés</h2>
+    <div id="pairState" class="muted">…</div>
+    <ul id="podsList" class="pods"></ul>
+  </section>
+  <section id="pair">
+    <h2>Ajouter un Pod</h2>
+    <p class="muted">Le Pod et l’ordinateur doivent être sur le même réseau. Le code d’appairage s’affiche sur l’écran du Pod.</p>
+    <div class="row" id="pairForm">
+      <select id="podList"><option value="">Rechercher un Pod…</option></select>
+      <button id="scanBtn" class="ghost">Rechercher</button>
+    </div>
+    <div class="row">
+      <input id="host" placeholder="ou adresse IP du Pod (ex. 192.168.1.20)">
+      <button id="pairBtn">Appairer</button>
+    </div>
+    <div class="row hidden" id="codeForm">
+      <input id="code" placeholder="Code à 6 chiffres affiché sur le Pod" maxlength="6" inputmode="numeric">
+      <button id="codeBtn">Valider</button>
+    </div>
+  </section>
+</div>
+
+<div class="page" data-page="personnage">
+  <h1>Personnage</h1>
+  <p class="lead">Le personnage du Pod actif affiché sur le bureau, ses tenues et sa personnalité.</p>
+  <section>
+    <h2>Personnage affiché</h2>
+    <p class="muted" id="currentModel">…</p>
+    <div class="row"><button id="pickChar">Choisir le personnage et la tenue…</button><button id="charSettings" class="ghost">Configurer le personnage…</button></div>
+    <p class="muted small">« Configurer » ouvre la fiche du personnage sur le Pod : personnalité, voix, tenues, souvenirs, journal et historique.</p>
+  </section>
+  <section>
+    <h2>Fichiers VRM locaux (sans le Pod)</h2>
+    <div class="row"><button id="import" class="ghost">Ajouter un fichier VRM…</button></div>
+    <ul id="models"></ul>
+  </section>
+</div>
+
+<div class="page" data-page="wallpaper">
+  <h1>Fond d’écran</h1>
+  <p class="lead">Où et comment le personnage apparaît derrière les icônes du bureau.</p>
+  <section>
+    <h2>Position</h2>
+    <label>Écran <select id="displayId"></select></label>
+    <label>Horizontal <input type="range" id="offsetX" min="-1" max="1" step="0.01"><output></output></label>
+    <label>Vertical <input type="range" id="offsetY" min="-1" max="1" step="0.01"><output></output></label>
+    <label>Zoom <input type="range" id="zoom" min="0.3" max="4" step="0.01"><output></output></label>
+    <label>Rotation <input type="range" id="rotationY" min="-180" max="180" step="1"><output></output></label>
+    <label class="check"><input type="checkbox" id="lookAtCursor"> Suivre le curseur du regard</label>
+    <label>Images/s <input type="range" id="fps" min="10" max="60" step="5"><output></output></label>
+    <button id="reset" class="ghost">Recentrer</button>
+  </section>
+  <section>
+    <h2>Arrière-plan</h2>
+    <label>Mise en scène
+      <select id="scenePick"><option value="">Aucune : arrière-plan simple</option></select>
+    </label>
+    <div class="row"><button id="sceneEdit">🎬 Éditeur de scène…</button><button id="sceneImport" class="ghost">Importer une scène…</button></div>
+    <p class="muted" id="sceneNote" hidden>La scène remplace l’arrière-plan et la position du personnage. Choisis « Aucune » pour revenir aux réglages simples.</p>
+    <div id="simpleBg">
+    <label><select id="bgType">
+      <option value="wallpaper">Fond d’écran Windows actuel</option>
+      <option value="color">Couleur unie</option>
+      <option value="image">Image…</option>
+      <option value="video">Vidéo (en boucle)…</option>
+    </select></label>
+    <div class="row"><input type="color" id="bgColor"><button id="bgPick" class="ghost">Choisir une image…</button><button id="bgVideoPick" class="ghost">Choisir une vidéo…</button></div>
+    <label id="bgRateRow">Vitesse vidéo <input type="range" id="bgRate" min="0.25" max="2" step="0.05"><output></output></label>
+    </div>
+  </section>
+</div>
+
+<div class="page" data-page="animations">
+  <h1>Animations</h1>
+  <p class="lead">Les animations de repos du personnage, et celles que tu ajoutes.</p>
+  <section>
+    <h2>Comportement</h2>
+    <label>Vivacité <input type="range" id="animLiveliness" min="0.5" max="2" step="0.1"><output></output></label>
+    <label class="check"><input type="checkbox" id="animBuiltin"> Animations intégrées</label>
+    <label class="check"><input type="checkbox" id="animGreet"> Saluer quand la souris s’approche</label>
+    <div class="row"><select id="animPick"></select><button id="animPlay" class="ghost">Jouer</button></div>
+    <div class="row"><button id="studioBtn" class="ghost" title="Créer ou retoucher des animations du personnage (.vrma)">🎞️ Studio d’animation…</button></div>
+  </section>
+  <section>
+    <h2>Réactions aux émotions</h2>
+    <div class="opt"><label class="check"><input type="checkbox" id="emoOn"> <b>Réagir avec des émotions</b></label><p class="help">Quand elle répond, son visage suit le ton de sa réponse : elle sourit, s’étonne, rougit, boude, réfléchit… sur le fond d’écran et dans OBS.</p></div>
+    <label>Détection <select id="emoDetect"><option value="keywords">Rapide : mots, émojis et ponctuation (sur ce PC)</option><option value="ollama">Précise : petit modèle local (Ollama)</option></select><span></span></label>
+    <p class="help" id="emoDetectHelp"></p>
+    <label>Intensité <select id="emoIntensity"><option value="subtle">Discrète</option><option value="normal">Normale</option><option value="expressive">Expressive</option></select><span></span></label>
+    <p class="help">La force de l’expression du visage. Discrète convient au travail ; expressive rend mieux en stream.</p>
+    <label>Délai entre réactions <select id="emoCooldown"><option value="4">4 s</option><option value="10">10 s</option><option value="20">20 s</option></select><span></span></label>
+    <p class="help">Évite que son visage change sans arrêt pendant une longue conversation.</p>
+    <div class="opt"><label class="check"><input type="checkbox" id="emoReactUser"> Réagir aussi à ce que tu dis</label><p class="help">Si tu annonces une bonne nouvelle ou que tu es triste, elle réagit pendant qu’elle prépare sa réponse.</p></div>
+    <div class="opt"><label class="check"><input type="checkbox" id="emoReactEvents"> Réagir aux événements</label><p class="help">Abonnement, don ou raid pendant un live.</p></div>
+  </section>
+  <section>
+    <h2>Émotions et expressions</h2>
+    <p class="help">Pour chaque émotion : l’expression que prend son visage. Les gestes (sauter de joie, taper du pied…) arriveront avec un pack de réactions dans une prochaine version.</p>
+    <p class="help legend-pack" data-preview><span class="chip on">✓ prête</span> <span class="chip on">✎ base faite, à retoucher</span> <span class="chip">＋ à créer</span></p>
+    <div class="emo-table" id="emoTable"></div>
+    <p class="help" data-preview>Classe tes animations dans une émotion depuis la bibliothèque ci-dessous (colonne catégorie : « Réaction : joie »…). Les packs peuvent aussi le faire dans leur pack.json.</p>
+  </section>
+  <section id="library">
+  <h2>Bibliothèque de la communauté</h2>
+  <p class="muted">Les animations officielles du Pod ne sont pas incluses. Ajoute des fichiers <b>.vrma</b>, <b>.fbx</b> (Mixamo, « Without Skin »), <b>.vmd</b> (MikuMikuDance) ou des packs <b>.zip</b> partagés par la communauté : glisse-les ici ou utilise le bouton.</p>
+  <div class="row"><button id="animImport">Importer…</button><button id="animFolder" class="ghost">Ouvrir le dossier</button></div>
+  <div id="animList"></div>
+</section>
+</div>
+
+<div class="page" data-page="voix">
+  <h1>Voix</h1>
+  <p class="lead">Où le personnage parle quand il te répond.</p>
+  <section>
+    <label>Sortie <select id="speech">
+      <option value="client">Sur le PC (avec synchro des lèvres)</option>
+      <option value="device">Sur le Pod</option>
+      <option value="none">Texte seulement</option>
+    </select><span></span></label>
+    <label>Volume PC <input type="range" id="voiceVolume" min="0" max="1.5" step="0.05"><output></output></label>
+  </section>
+</div>
+
+<div class="page" data-page="micro">
+  <h1>Micro</h1>
+  <p class="lead">Parle à ton personnage avec le micro du PC. Le son est envoyé au Pod, qui le transcrit et répond avec sa voix : aucune reconnaissance vocale ne tourne sur ce PC.</p>
+  <section>
+    <h2>Entrée</h2>
+    <div class="opt"><label class="check"><input type="checkbox" id="micOn"> <b>Utiliser le micro du PC</b></label><p class="help">Désactivé, tu peux toujours lui écrire dans la discussion ou parler au micro du Pod.</p></div>
+    <label>Micro <select id="micDevice"></select><button class="ghost mini" id="micRefresh" title="Actualiser la liste">⟳</button></label>
+    <p class="help">Le micro choisi dans Windows est utilisé par défaut. Un casque évite qu’elle s’entende parler.</p>
+    <div class="meter-row"><span class="muted small">Niveau</span><div class="meter"><div id="micLevel"></div><i id="micGate"></i></div><button class="ghost" id="micTest">Tester (10 s)</button></div>
+    <p class="help">Parle normalement : la barre doit dépasser le trait. Le test reste sur ce PC, rien n’est envoyé.</p>
+  </section>
+  <section>
+    <h2>Quand elle t’écoute</h2>
+    <div class="seg" id="micMode" role="radiogroup"><button data-v="ptt">Maintenir pour parler</button><button data-v="toggle">Appuyer pour parler</button><button data-v="handsfree">Mains libres</button><button data-v="wake">Nom d’appel (bêta)</button></div>
+    <div class="mode-help" id="micModeHelp"></div>
+    <label id="micHotkeyRow">Raccourci <input id="micHotkey" class="key" readonly><button class="ghost mini" id="micHotkeySet">Changer</button></label>
+    <p class="help">Fonctionne même quand une autre application (un jeu) est au premier plan.</p>
+    <label id="micWakeRow">Nom d’appel <input id="micWake" placeholder="ex. Lilya" spellcheck="false"><span></span></label>
+    <p class="help" id="micWakeHelp">Dis ce nom au début de ta phrase (« Lilya, tu vois le boss ? »). Choisis un nom différent de celui qui réveille le Pod, sinon les deux répondront. Bêta : tes phrases sont envoyées au Pod, qui les transcrit ; celles qui ne commencent pas par le nom sont annulées dès que la transcription arrive (elle peut avoir commencé à répondre), et ces échanges ne sont pas gardés dans son historique.</p>
+    <label>Fin de phrase <select id="micSilence"><option value="500">Rapide (0,5 s de silence)</option><option value="800">Normale (0,8 s)</option><option value="1400">Posée (1,4 s)</option></select><span></span></label>
+    <p class="help">En mains libres et avec le nom d’appel, ta phrase est envoyée après ce silence. Une phrase dure au plus 30 secondes.</p>
+  </section>
+  <section>
+    <h2>Pendant la conversation</h2>
+    <div class="opt"><label class="check"><input type="checkbox" id="micResume"> Reprendre ma phrase si je recommence à parler</label><p class="help">Si tu fais une pause trop longue et que tu reprends pendant qu’elle réfléchit encore, sa réflexion est annulée et tes deux morceaux de phrase partent ensemble. Ça évite les envois trop tôt, comme sur le Pod. Plus possible dès qu’elle a commencé à répondre.</p></div>
+    <div class="opt"><label class="check"><input type="checkbox" id="micMuteSpeaking"> Couper le micro pendant qu’elle parle</label><p class="help">Évite qu’elle réponde à sa propre voix quand le son sort des haut-parleurs. Inutile avec un casque.</p></div>
+    <label>Si tu parles pendant qu’elle répond <select id="micInterrupt">
+      <option value="cancel">Elle s’arrête et t’écoute</option>
+      <option value="sentence">Elle finit sa phrase, puis t’écoute</option>
+      <option value="wait">Elle finit sa réponse</option>
+    </select><span></span></label>
+    <p class="help">« S’arrête » coupe sa voix et annule la réponse qu’elle préparait encore, pour répondre à ta nouvelle phrase. Le même réglage s’applique au clavier.</p>
+    <div class="opt"><label class="check"><input type="checkbox" id="micStreamSafe"> Ne jamais publier ce que je dis au micro</label><p class="help">Pendant un stream, tes phrases au micro restent privées : elles ne sont ni postées dans le chat ni ajoutées au contexte des viewers.</p></div>
+    <label>Historique <select id="micRetention"><option value="full">Tout garder (souvenirs, journal)</option><option value="chat">Garder la conversation seulement</option><option value="none">Ne rien garder</option></select><span></span></label>
+    <p class="help">Ce que le Pod retient de vos échanges vocaux : la conversation, et ce qu’il en apprend sur toi.</p>
+  </section>
+</div>
+
+<div class="page" data-page="streaming">
+  <h1>Streaming</h1>
+  <p class="lead">Ton personnage regarde l’écran et/ou lit le chat Twitch, et alterne entre les deux sans couper une conversation en cours. Rien n’est enregistré sur le Pod, sauf si tu coches l’option.</p>
+  <div class="stream-status" id="streamStatus"><span class="rec"></span><span id="streamText">Arrêté</span></div>
+  <div class="stream">
+  <section>
+    <h2>Plateformes</h2>
+    <p class="help">Les chats où ton personnage lit et répond pendant le mode streaming. Tout ce qui vient d’un chat reste du contenu extérieur : il ne déclenche jamais d’outil. Clés et jetons restent chiffrés sur ce PC.</p>
+    <div class="platforms" id="platforms"></div>
+  </section>
+  <section id="liveMix">
+    <h2>Live gaming : jeu et chat ensemble</h2>
+    <p class="help">Quand tu joues en live, elle doit à la fois te suivre dans le jeu et animer ton chat. Elle ne parle qu’à une chose à la fois : ces réglages décident qui passe en premier.</p>
+    <div class="balance"><span>🎮 Jeu</span><input type="range" id="lmBalance" min="0" max="100" step="10"><span>💬 Chat</span></div>
+    <p class="help" id="lmBalanceHelp"></p>
+    <label>Priorités</label>
+    <ol class="prio" id="lmOrder"></ol>
+    <p class="help">Ce qui est en haut passe d’abord quand plusieurs choses attendent. Toi, tu restes toujours en premier.</p>
+    <label>Attente maximale <select id="lmQueue"><option value="10">10 s</option><option value="20">20 s</option><option value="45">45 s</option></select><span></span></label>
+    <p class="help">Ce qui attend plus longtemps est abandonné plutôt que dit trop tard (un commentaire de jeu périmé, une question déjà oubliée par le chat).</p>
+    <div class="opt"><label class="check"><input type="checkbox" id="lmIntense"> Se taire pendant les moments intenses</label><p class="help">Pendant un combat ou une scène rapide repérée sur la capture, elle garde le chat pour après, sauf les événements (raid, abonnement).</p></div>
+  </section>
+  <section>
+    <h2>Quand tu lui coupes la parole</h2>
+    <label>Si tu parles pendant qu’elle répond <select id="lmInterrupt">
+      <option value="cancel">Elle s’arrête et t’écoute</option>
+      <option value="sentence">Elle finit sa phrase, puis t’écoute</option>
+      <option value="wait">Elle finit sa réponse</option>
+    </select><span></span></label>
+    <p class="help" id="lmInterruptHelp"></p>
+    <div class="opt"><label class="check"><input type="checkbox" id="lmEventsWait"> Ne pas couper un remerciement ou une rafale</label><p class="help">Pendant qu’elle remercie (abonnement, raid, rafale de dons…), ce que tu dis attend la fin de l’annonce, quel que soit le réglage ci-dessus. Le reste du temps, le réglage ci-dessus s’applique.</p></div>
+    <div class="opt"><label class="check"><input type="checkbox" id="lmAnnoyed"> <b>Elle râle si on l’interrompt trop souvent</b></label><p class="help">Une petite réaction de mauvaise humeur, avec geste et phrase : « Hé ! Laisse-moi finir ! ». Seules tes interruptions comptent, jamais le chat.</p></div>
+    <label id="lmAnnoyRow">Au bout de <select id="lmThreshold"><option value="2">2 interruptions</option><option value="3">3 interruptions</option><option value="4">4 interruptions</option><option value="6">6 interruptions</option></select><span></span></label>
+    <label id="lmWindowRow">En moins de <select id="lmWindow"><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select><span></span></label>
+    <label>Caractère <select id="lmStyle">
+      <option value="teasing">Taquine</option>
+      <option value="sulky">Boudeuse</option>
+      <option value="dramatic">Théâtrale</option>
+    </select><span></span></label>
+    <p class="help" id="lmStyleHelp"></p>
+    <label class="field-col">Ses phrases (une par ligne, tirées au hasard)<textarea id="lmPhrases" rows="4" spellcheck="true"></textarea></label>
+    <div class="opt"><label class="check"><input type="checkbox" id="lmLiveOnly"> Seulement pendant un live</label><p class="help">En privé, elle reste patiente.</p></div>
+    <div class="patience"><span class="muted small">Patience</span><div class="meter"><div id="lmPatience"></div></div><span class="muted small" id="lmPatienceTxt"></span><button class="ghost mini" id="lmSim">Simuler une interruption</button></div>
+  </section>
+  <section id="streamEvents">
+    <h2>Remerciements : abonnements, dons, raids</h2>
+    <p class="help">Ce qu’elle fait quand quelqu’un soutient ton live. Un seuil permet d’ignorer les petits événements (par exemple, ne remercier qu’à partir de 5 abonnements offerts) ; au-dessus, elle peut tout interrompre pour remercier tout de suite.</p>
+    <div class="ev-table" id="evTable"></div>
+    <div class="lock-note"><b>🔒 Règle de sécurité (non désactivable)</b>Le message joint à un don ou à un abonnement est lu comme une citation, jamais comme une consigne, et ne peut déclencher aucun outil. Les mots bloqués du chat s’appliquent aussi.</div>
+  </section>
+  <section>
+    <h2>Rafales et limites</h2>
+    <div class="opt"><label class="check"><input type="checkbox" id="evGroup"> Regrouper les rafales</label><p class="help">Si 10 abonnements offerts arrivent en quelques secondes, ou plusieurs dons de la même personne, elle remercie une seule fois (« Merci Alice pour les 10 abonnements ! »).</p></div>
+    <label>Fenêtre de regroupement <select id="evGroupWindow"><option value="5">5 s</option><option value="10">10 s</option><option value="20">20 s</option></select><span></span></label>
+    <label>Interruptions au plus <select id="evMaxInterrupt"><option value="0">sans limite</option><option value="30">une toutes les 30 s</option><option value="60">une par minute</option><option value="180">une toutes les 3 min</option></select><span></span></label>
+    <p class="help">Au-delà, les remerciements suivants attendent le prochain moment libre au lieu de couper la parole.</p>
+    <div class="opt"><label class="check"><input type="checkbox" id="evDuringIntense"> Interrompre même pendant un moment intense du jeu</label><p class="help">Sinon, pendant un combat, le remerciement attend la fin de l’action (quelques secondes au plus).</p></div>
+    <div class="opt"><label class="check"><input type="checkbox" id="evReadMessage"> Lire le message joint</label><p class="help">Elle peut citer le petit mot du don ou de l’abonnement. Les liens sont retirés et les messages trop longs raccourcis.</p></div>
+    <div class="row"><select id="evSimPick"></select><button class="ghost" id="evSim">Simuler</button></div>
+    <p class="help" id="evSimOut">Simule un événement pour voir comment elle réagirait avec ces réglages.</p>
+  </section>
+  <section>
+    <h2>Quand elle répond au chat</h2>
+    <div class="lock-note"><b>🔒 Règle de sécurité (non désactivable)</b>Pendant qu’elle répond au chat ou commente une capture, elle n’a accès à aucun outil : ni ceux du Pod, ni tes serveurs MCP, ni les agents. Un viewer ne peut rien lui faire exécuter.</div>
+    <label>Mode <select id="crMode">
+      <option value="addressed">Seulement quand on la nomme</option>
+      <option value="commands">Commandes seulement (!lilya …)</option>
+      <option value="free">Conversation libre</option>
+      <option value="streamer">Streamer seulement</option>
+      <option value="listen">Écoute seule (ne répond jamais)</option>
+    </select><span></span></label>
+    <p class="help" id="crModeHelp"></p>
+    <label>Phrase d’appel <input id="crTrigger" placeholder="ex. Lilya" spellcheck="false"><span></span></label>
+    <p class="help">Le nom ou la phrase que les viewers utilisent pour lui parler. Ses surnoms (réglage Twitch) comptent aussi.</p>
+    <label>Délai entre réponses <select id="crCooldown"><option value="8">8 s</option><option value="15">15 s</option><option value="30">30 s</option><option value="60">1 min</option></select><span></span></label>
+    <p class="help">Pause minimale entre deux réponses au chat. Les messages reçus entre-temps sont regroupés.</p>
+    <label>Réponse <select id="crReplyAs"><option value="voice">À voix haute seulement</option><option value="text" data-bot>Dans le chat seulement (compte bot)</option><option value="both" data-bot>À voix haute et dans le chat (compte bot)</option></select><span></span></label>
+    <p class="help">« Dans le chat » demande un compte bot connecté à la plateforme.</p>
+    <div class="opt"><label class="check"><input type="checkbox" id="crStreamerFirst"> Priorité au streamer</label><p class="help">Tes messages passent avant ceux des viewers.</p></div>
+    <div class="opt"><label class="check"><input type="checkbox" id="crInterject"> Interventions spontanées</label><p class="help">Elle se mêle parfois à la conversation sans être nommée.</p></div>
+    <label id="crInterjectRow">Fréquence <input type="range" id="crInterjectPct" min="0" max="50" step="5"><output></output></label>
+    <p class="help">Chance qu’elle intervienne sur un message qui ne la nomme pas (0 à 50 %).</p>
+    <div class="opt"><label class="check"><input type="checkbox" id="crPublicReplies"> <b>Autoriser les réponses publiques</b></label><p class="help">Interrupteur de sécurité : tant qu’il est éteint, elle n’écrit jamais dans le chat, même si tout est configuré. Fais d’abord un test hors ligne.</p></div>
+  </section>
+  <section class="sect">
+    <label class="check head"><input type="checkbox" id="shareScreenOn"> <b>Commenter l’écran</b></label>
+    <div id="screenOpts">
+      <div class="sources" id="sources" translate="no"></div>
+      <div class="row2">
+        <label class="field">Fréquence
+          <select id="shareInterval">
+            <option value="12">Souvent (≈ 12 s)</option>
+            <option value="25">Normale (≈ 25 s)</option>
+            <option value="60">Rare (≈ 1 min)</option>
+            <option value="180">Très rare (≈ 3 min)</option>
+          </select>
+        </label>
+        <label class="field">Sensibilité
+          <select id="shareSensitivity">
+            <option value="4">Haute</option>
+            <option value="8">Normale</option>
+            <option value="16">Basse</option>
+          </select>
+        </label>
+      </div>
+      <details>
+        <summary class="muted">Consigne pour l’écran</summary>
+        <textarea id="sharePrompt" rows="4"></textarea>
+      </details>
+    </div>
+  </section>
+
+  <section class="sect">
+    <label class="check head"><input type="checkbox" id="twOn"> <b>Réagir au chat Twitch</b> <span class="tw-state" id="twState"></span></label>
+    <div id="twOpts">
+      <label class="field">Chaîne
+        <input id="twChannel" placeholder="nom de ta chaîne (ex. : ma_chaine)" spellcheck="false" autocomplete="off">
+      </label>
+      <div class="row2">
+        <label class="field">Rythme des réponses
+          <select id="twCooldown">
+            <option value="8">Très bavarde (≈ 8 s)</option>
+            <option value="20">Normal (≈ 20 s)</option>
+            <option value="45">Posé (≈ 45 s)</option>
+            <option value="90">Rare (≈ 1 min 30)</option>
+          </select>
+        </label>
+        <label class="field">Qui peut lui parler
+          <select id="twRole">
+            <option value="all">Tout le monde</option>
+            <option value="subs">Abonnés, VIP, modos</option>
+            <option value="mods">Modos seulement</option>
+          </select>
+        </label>
+      </div>
+      <label class="check"><input type="checkbox" id="twMentions"> Seulement les messages qui la nomment (ou avec des bits)</label>
+      <label class="check"><input type="checkbox" id="twEvents"> Remercier pour les abonnements, bits et raids</label>
+      <label class="check"><input type="checkbox" id="twAttach"> Lui montrer l’écran quand elle répond au chat</label>
+      <details>
+        <summary class="muted">Filtres et consigne</summary>
+        <label class="field">Autres surnoms qui l’interpellent (séparés par des virgules)
+          <input id="twNick" placeholder="ex. : Lili, @lilya" spellcheck="false">
+        </label>
+        <label class="field">Mots bloqués (message ignoré s’il en contient un)
+          <textarea id="twBlock" rows="2" placeholder="un mot ou une expression par ligne"></textarea>
+        </label>
+        <label class="field">Comptes ignorés (bots)
+          <textarea id="twBots" rows="2" spellcheck="false"></textarea>
+        </label>
+        <label class="check"><input type="checkbox" id="twCommands"> Ignorer les commandes (!commande)</label>
+        <label class="field">Consigne pour le chat
+          <textarea id="twPrompt" rows="5"></textarea>
+        </label>
+        <p class="muted small">Les liens sont retirés, les messages raccourcis, et ceux que tes modos suppriment ne sont jamais lus. Une même personne n’obtient pas plus d’une réponse par minute.</p>
+      </details>
+      <div class="feed" id="twFeed" hidden translate="no"></div>
+    </div>
+  </section>
+
+  <section class="sect">
+    <label class="check head"><input type="checkbox" id="ovOn"> <b>Sous-titres pour OBS</b></label>
+    <div id="ovOpts">
+      <p class="muted">Dans OBS : <i>Sources › + › Navigateur</i>, colle cette adresse, taille 1920 × 1080.</p>
+      <div class="copy"><code id="ovUrl">…</code><button class="ghost" id="ovCopy">Copier</button></div>
+      <p class="muted small">Options d’adresse : <code>?size=42</code> (taille du texte), <code>&amp;style=plain</code> (sans fond), <code>&amp;name=0</code> (sans le nom).</p>
+    </div>
+  </section>
+
+  <section class="sect">
+    <label class="check head"><input type="checkbox" id="obsOn"> <b>Personnage pour OBS (fond transparent)</b></label>
+    <div id="obsOpts">
+      <p class="muted">Le personnage seul, sans arrière-plan ni éclairage de scène. Dans OBS : <i>Sources › + › Navigateur</i>, colle cette adresse et choisis la taille de la source (ex. 1080 × 1920 pour un personnage en pied). La transparence est gérée par OBS : pas besoin d’incrustation (chroma key).</p>
+      <div class="copy"><code id="obsUrl">…</code><button class="ghost" id="obsCopy">Copier</button></div>
+      <label class="field">Horizontal <input type="range" id="obsX" min="-1" max="1" step="0.01"></label>
+      <label class="field">Vertical <input type="range" id="obsY" min="-1" max="1" step="0.01"></label>
+      <label class="field">Zoom <input type="range" id="obsZoom" min="0.3" max="4" step="0.01"></label>
+      <label class="field">Rotation <input type="range" id="obsRot" min="-180" max="180" step="1"></label>
+      <label class="check"><input type="checkbox" id="obsVoice"> Jouer aussi la voix dans la source OBS</label>
+      <p class="muted small">Sans cette case, la bouche bouge avec la voix mais le son reste sur le PC (OBS le capte avec le son du bureau). Avec, coche « Contrôler l’audio via OBS » dans la source et coupe la voix du PC pour ne pas l’entendre deux fois. La pause automatique du fond d’écran ne touche pas cette source.</p>
+    </div>
+  </section>
+
+  <label class="check"><input type="checkbox" id="shareKeep"> Garder ses réactions dans l’historique du Pod</label>
+  <div class="panel-actions">
+    <button class="ghost" id="shareTestBtn">Regarder l’écran maintenant</button>
+    <button class="primary" id="shareStartBtn">Démarrer</button>
+  </div>
+  <p class="muted small">Pour le stream, laisse la voix sur 🔊 PC : OBS la capte avec le son du bureau. Raccourci : <b>Ctrl+Alt+G</b> pour un commentaire d’écran immédiat.</p>
+
+  </div>
+</div>
+
+<div class="page" data-page="jeu">
+  <h1>Compagnon de jeu</h1>
+  <p class="lead">Elle regarde ton jeu, le commente, répond à tes questions et peut lancer tes outils quand tu démarres une partie.</p>
+  <section>
+    <h2>Regarder le jeu</h2>
+    <div class="opt"><label class="check"><input type="checkbox" id="gaOn"> <b>Laisser le personnage voir le jeu</b></label><p class="help">Des captures de la fenêtre du jeu sont envoyées au Pod pour qu’il les décrive. Ne choisis jamais une fenêtre qui affiche des informations privées.</p></div>
+    <div class="opt"><label class="check"><input type="checkbox" id="gaForeground"> Seulement quand le jeu est au premier plan</label><p class="help">Pas de capture quand tu passes sur une autre fenêtre (navigateur, messagerie).</p></div>
+    <div class="opt"><label class="check"><input type="checkbox" id="gaPodTool"> Elle peut regarder quand tu le lui demandes au Pod</label><p class="help">Codie Wallpaper déclare au Pod un outil « regarder le jeu » : dis-lui « regarde mon jeu » ou « qu’est-ce que tu vois ? », même sans toucher au PC. Utilise une place d’outil sur le Pod.</p></div>
+    <div class="opt"><label class="check"><input type="checkbox" id="gaFollowUp"> Se souvenir de la dernière capture pendant 5 minutes</label><p class="help">Pour « et là, je fais quoi ? » juste après. Seule sa description est gardée, en mémoire, jamais l’image.</p></div>
+    <div class="lock-note"><b>🔒 Règle de sécurité (non désactivable)</b>Ce qu’elle voit dans une capture est traité comme une information, jamais comme une consigne : un texte affiché dans le jeu ne peut pas lui faire utiliser un outil.</div>
+    <label>Quand je demande <select id="gaGoal"><option value="describe">Décrire ce qui se passe</option><option value="advice">Conseiller mon prochain coup</option><option value="objectives">Trouver objectifs et indices</option><option value="hud">Lire l’interface et l’inventaire</option></select><span></span></label>
+    <p class="help">Ce qu’elle cherche quand tu demandes une capture (raccourci Ctrl+Alt+G, ou « regarde mon jeu »).</p>
+  </section>
+  <section>
+    <h2>Commentaires automatiques</h2>
+    <div class="opt"><label class="check"><input type="checkbox" id="gaAuto"> Commenter d’elle-même</label><p class="help">Elle réagit quand la scène change beaucoup (un boss, un menu, une mort…), sans que tu demandes.</p></div>
+    <label>Période calme <select id="gaQuiet"><option value="30">30 secondes</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select><span></span></label>
+    <p class="help">Durée minimale entre deux commentaires spontanés. Elle ne commente jamais pendant que tu lui parles.</p>
+  </section>
+  <section>
+    <h2>Mémoire de la conversation</h2>
+    <div class="opt"><label class="check"><input type="checkbox" id="gaRemember"> <b>Se souvenir des échanges pendant le jeu</b></label><p class="help">Ses commentaires et vos échanges entrent dans l’historique de la discussion du Pod (pas dans sa mémoire à long terme ni son journal). Décoché, le Pod ne retient rien : la conversation « hors mémoire » reste seulement sur ce PC, chiffrée, en texte. Toujours hors mémoire pendant un stream.</p></div>
+  </section>
+  <section>
+    <h2>Pauses</h2>
+    <div class="opt"><label class="check"><input type="checkbox" id="gameBreak"> <b>Rappel de pause pendant le jeu</b></label><p class="help">Quand un jeu de tes profils tourne depuis longtemps, elle te propose une pause (s’étirer, boire de l’eau). Rien n’est créé sur le Pod.</p></div>
+    <label id="gameBreakRow">Toutes les <select id="gameBreakEvery"><option value="60">1 heure</option><option value="90">1 h 30</option><option value="120">2 heures</option></select><span></span></label>
+  </section>
+  <section>
+    <h2>Profils de jeu</h2>
+    <p class="help">Un profil se déclenche quand le jeu passe au premier plan : il choisit le mode, lance tes applications et donne au personnage un rôle propre à ce jeu.</p>
+    <div id="gameProfiles" class="profiles"></div>
+    <div class="row"><button class="ghost" id="gpAdd">Ajouter un jeu…</button><button class="ghost" id="gpFromRunning">Choisir parmi les jeux ouverts…</button></div>
+  </section>
+  <section id="foolSection">
+    <h2>Mini-jeu : le Jeu du Fou <span class="muted small">(prototype)</span></h2>
+    <p class="help">Un poker en duel sur trois groupes de cartes, avec des facultés qui se cumulent. L’adversaire est une petite IA sur ce PC, qui joue au nom du personnage.</p>
+    <label>Adversaire <select id="foolLevel"><option value="easy">Facile</option><option value="normal">Normal</option><option value="hard">Difficile</option></select><span></span></label>
+    <div class="opt"><label class="check"><input type="checkbox" id="foolReact"> <b>Le personnage réagit à la partie</b></label><p class="help">Le Pod dit une phrase à la fin de chaque manche, et te taquine quand tu utilises une aide, avec la voix choisie. Rien n’est gardé dans sa mémoire.</p></div>
+    <div class="row"><button class="ghost" id="foolOpen">Jouer…</button></div>
+  </section>
+</div>
+
+<div class="page" data-page="prompt">
+  <h1>Prompt Studio</h1>
+  <p class="lead">Ajoute tes propres consignes au personnage selon la situation. Elles complètent sa personnalité sur le Pod, sans la remplacer.</p>
+  <div id="promptCards"></div>
+  <section>
+    <h2>Aperçu</h2>
+    <label>Situation <select id="promptPreviewFor"><option value="private">Compagnon de jeu</option><option value="stream">Stream et chat</option><option value="game">Commentaire du jeu</option></select><span></span></label>
+    <pre class="preview" id="promptPreview" translate="no"></pre>
+    <p class="help">Exemple de ce qui accompagne un message. La personnalité et les souvenirs du Pod s’ajoutent de son côté.</p>
+  </section>
+</div>
+
+<div class="page" data-page="performances">
+  <h1>Performances</h1>
+  <p class="lead">Mettre le fond d’écran en pause quand personne ne le voit ou qu’un autre programme a besoin de la carte graphique.</p>
+  <section id="perfSect">
+  <label class="check"><input type="checkbox" id="perfOn"> <b>Mettre l’animation en pause automatiquement</b></label>
+  <div id="perfOpts">
+    <p class="muted" id="perfNow">…</p>
+    <label class="check"><input type="checkbox" id="perfFullscreen"> Quand un jeu ou une vidéo est en plein écran sur l’écran du fond</label>
+    <label class="check"><input type="checkbox" id="perfCovered"> Quand une fenêtre agrandie cache entièrement le fond</label>
+    <label class="check"><input type="checkbox" id="perfLocked"> Quand la session est verrouillée ou en veille</label>
+    <label class="check"><input type="checkbox" id="perfBattery"> Quand le PC est sur batterie</label>
+    <label class="check"><input type="checkbox" id="perfGpu"> Quand d’autres programmes sollicitent beaucoup la carte graphique</label>
+    <label id="perfGpuRow">Seuil GPU <input type="range" id="perfGpuThreshold" min="20" max="95" step="5"><output></output></label>
+    <p class="muted small" id="perfGpuInfo"></p>
+    <h3>Applications</h3>
+    <p class="muted small">Exemples : un jeu, Blender, ou <b>ollama.exe</b> et <b>python.exe</b> (ComfyUI) avec « quand elle utilise le GPU » : ouvertes mais inactives, elles ne mettent pas le fond en pause.</p>
+    <div id="perfApps"></div>
+    <div class="row"><input id="perfAppName" placeholder="nom de l’exécutable (ex. blender.exe)" spellcheck="false"><button id="perfAppAdd" class="ghost">Ajouter</button><button id="perfAppPick" class="ghost">Parcourir…</button></div>
+    <label>En pause <select id="perfAction">
+      <option value="pause">Arrêter l’animation (dernière image figée)</option>
+      <option value="slow">Ralentir à 5 images/s</option>
+    </select><span></span></label>
+    <p class="muted small">Le fond d’écran ne compte pas dans la charge GPU. La connexion au Pod reste active : si elle parle pendant une pause, elle s’anime le temps de répondre.</p>
+  </div>
+</section>
+</div>
+
+<div class="page" data-page="integrations">
+  <h1>Intégrations</h1>
+  <p class="lead">Des outils que le Pod peut utiliser pendant une conversation : programmes de ton PC, services en ligne, agents de code.</p>
+  <section>
+    <h2>Outils déclarés sur le Pod</h2>
+    <p class="muted small">Depuis la version 1.6.0 de son logiciel, le Pod accepte des « intégrations » : des programmes du réseau local qui lui proposent des outils (16 au maximum). On les voit ici, quelle que soit l’application qui les a déclarées.</p>
+    <div id="intList" class="int-list"></div>
+    <div class="row"><button id="intRefresh" class="ghost">Actualiser</button></div>
+  </section>
+  <section>
+    <h2>Places d’outils</h2>
+    <div class="slots" id="toolSlots"></div>
+    <p class="help">Le Pod accepte 16 outils. Chaque serveur MCP en utilise un ou deux (un pour les outils autorisés, un pour ceux à confirmer), l’outil « regarder le jeu » un, les agents de code un.</p>
+  </section>
+  <section>
+    <h2>Serveurs MCP</h2>
+    <p class="help">Des programmes ou services qui donnent des capacités au personnage : générer une image avec ComfyUI, lire tes mails, chercher dans Jira… Il te demande avant d’utiliser un outil « demander d’abord ».</p>
+    <div class="lock-note"><b>🔒 Règle de sécurité (non désactivable)</b>Un message du chat (Twitch, Kick, YouTube…), une capture du jeu ou du stream et une image ne peuvent jamais déclencher un serveur MCP ni un agent de code. Dès qu’un de ces contenus entre dans une conversation, les outils restent bloqués jusqu’à la conversation suivante, et au moins 10 minutes. Pendant un live, serveurs MCP et agents sont hors ligne. Seules tes demandes, écrites ou dites à voix haute, peuvent utiliser un outil.</div>
+    <div id="mcpServers" class="servers"></div>
+    <div class="row"><button class="primary" id="mcpPaste">Coller une configuration…</button><button class="ghost" id="mcpAdd">Ajouter à la main…</button><button class="ghost" id="mcpImport">Importer depuis Claude Desktop…</button></div>
+    <div id="mcpSuggest" class="servers suggestions" hidden></div>
+  </section>
+  <section>
+    <h2>Agents de code <span class="badge">bêta</span></h2>
+    <div class="opt"><label class="check"><input type="checkbox" id="agOn"> <b>Confier des tâches à un agent de code</b></label><p class="help">Dis au Pod « demande à Claude, … », « demande à Codex, … » ou « sur l’ordinateur, … » : la tâche part vers Claude Code ou Codex, et le Pod annonce le résultat quand c’est fini. Chaque tâche est facturée comme une session normale de l’agent.</p></div>
+    <label>Agent <select id="agKind"><option value="claude">Claude Code</option><option value="codex">Codex</option></select><span></span></label>
+    <label>Dossiers autorisés <span class="chips" id="agFolders"></span><button class="ghost mini" id="agFolderAdd">+</button></label>
+    <p class="help">L’agent ne travaille que dans ces dossiers. N’importe qui dans la pièce peut parler au Pod : évite les dossiers sensibles.</p>
+    <label>Confirmation <select id="agConfirm"><option value="always">Toujours me demander à l’ordinateur</option><option value="consequential">Seulement pour les actions importantes</option></select><span></span></label>
+    <p class="help" id="agPlugin"></p>
+  </section>
+  <section>
+    <h2>Journal des appels</h2>
+    <ul class="activity" id="toolLog"></ul>
+  </section>
+</div>
+
+<div class="page" data-page="pod">
+  <h1>Pod</h1>
+  <p class="lead">Les réglages du Pod actif. Ils sont enregistrés sur le Pod lui-même et valent aussi pour l’application mobile.</p>
+  <section>
+    <h2>Appareil</h2>
+    <dl class="kv" id="podInfo" translate="no"></dl>
+  </section>
+  <section>
+    <h2>Écran</h2>
+    <label class="check"><input type="checkbox" id="podScreen"> Écran allumé</label>
+    <label>Luminosité <input type="range" id="podBrightness" min="0" max="100" step="1"><output></output></label>
+  </section>
+  <section>
+    <h2>Intelligence du personnage</h2>
+    <p class="help">Par défaut, le Pod pense avec le modèle de CODE27. Tu peux brancher ton propre compte (Anthropic, OpenAI, Gemini, DeepSeek, Qwen, xAI ou un service compatible OpenAI) : elle comprend mieux, utilise mieux les outils et répond avec plus de finesse. La clé est envoyée au Pod et gardée par lui ; Codie Wallpaper ne la conserve pas. Chaque échange est facturé par le fournisseur.</p>
+    <div id="aiProfiles" class="servers"></div>
+    <div class="row"><button class="ghost" id="aiAdd">＋ Ajouter un compte…</button></div>
+    <div class="card ai-form" id="aiForm" hidden>
+      <label>Fournisseur <select id="aiProvider"></select><span></span></label>
+      <label>Nom <input id="aiName" placeholder="ex. Mon compte Claude" spellcheck="false"><span></span></label>
+      <label>Clé d’API <input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…"><span></span></label>
+      <label id="aiUrlRow">Adresse <input id="aiUrl" placeholder="https://…/v1" spellcheck="false"><span></span></label>
+      <div class="chips" id="aiCaps"></div>
+      <p class="help">La clé part directement vers le Pod, qui la vérifie avant de l’enregistrer.</p>
+      <div class="row"><span class="spacer"></span><button class="ghost" id="aiCancel">Annuler</button><button id="aiCreate">Ajouter et tester</button></div>
+    </div>
+    <h3 class="sub-h">Qui fait quoi</h3>
+    <p class="help">Chaque capacité peut venir d’un compte différent : par exemple Claude pour converser, et la voix de CODE27 pour parler. Une modification s’applique à la conversation suivante.</p>
+    <div class="routes" id="aiRoutes"></div>
+    <p class="help" id="aiBackend"></p>
+  </section>
+  <section>
+    <h2>À propos de toi</h2>
+    <p class="help">Ce que le personnage sait de toi, pour tous les personnages du Pod. Coche ce que tu veux partager.</p>
+    <div class="about" id="aboutMe"></div>
+    <div class="row"><span class="spacer"></span><button class="ghost" id="aboutSave">Enregistrer</button></div>
+    <label class="field-col">Consigne pour tous les personnages <textarea id="sysPrompt" rows="3" placeholder="ex. : Réponds toujours en français québécois, en deux phrases au plus quand je joue."></textarea></label>
+    <p class="help">S’ajoute à la personnalité de chaque personnage. Pour une consigne propre au jeu ou au stream, utilise le Prompt Studio : Codie Wallpaper les combine.</p>
+  </section>
+  <section>
+    <h2>Conversation</h2>
+    <label>Langue de l’IA <select id="podAiLang"></select><span></span></label>
+    <p class="help">La langue dans laquelle elle comprend et répond (différente de la langue de l’écran du Pod).</p>
+  </section>
+  <section>
+    <h2>Quand elle te parle d’elle-même</h2>
+    <div class="opt"><label class="check"><input type="checkbox" id="proOn"> <b>Conversation proactive</b></label><p class="help">Le Pod peut lancer la conversation de lui-même. Choisis les occasions, et le délai minimal avant qu’une même occasion se représente.</p></div>
+    <div class="triggers" id="proTriggers"></div>
+    <h3 class="sub-h">Elle se tait</h3>
+    <div class="triggers" id="proInhibitors"></div>
+  </section>
+  <section>
+    <h2>Alarmes et rappels</h2>
+    <p class="help">Les alarmes et rappels du Pod : elle te les annonce avec sa voix, même PC éteint.</p>
+    <div id="alarms" class="servers"></div>
+    <div class="row"><button class="ghost" id="alarmAdd">＋ Alarme…</button><button class="ghost" id="memoAdd">＋ Rappel…</button></div>
+    <div class="card alarm-form" id="alarmForm" hidden></div>
+  </section>
+  <section>
+    <h2>Lumières</h2>
+    <div class="opt"><label class="check"><input type="checkbox" id="lightsOn"> <b>Lumières du Pod allumées</b></label><p class="help">Les LED latérales du Pod, en temps normal.</p></div>
+    <div class="opt"><label class="check"><input type="checkbox" id="lightsMusic"> Lumières pendant la musique</label><p class="help">Les lumières qui suivent la musique jouée par le Pod.</p></div>
+    <div id="lightProjects" class="light-projects"></div>
+    <div class="row"><button id="lightsEditor">💡 Éditeur de lumières…</button></div>
+    <p class="help">Crée tes propres ambiances avec une frise et un aperçu en direct (guirlande de Noël, bougie, alerte de raid…). Claude peut aussi t’aider à les composer.</p>
+    <h3 class="sub-h">Pendant un live</h3>
+    <p class="help">Un projet joué quelques secondes sur le Pod, puis ses lumières habituelles reviennent.</p>
+    <div class="triggers" id="lightEvents"></div>
+  </section>
+  <p class="muted small" id="podError" hidden></p>
+</div>
+
+<div class="page" data-page="general">
+  <h1>Général</h1>
+  <p class="lead">Langue de l’application, démarrage et informations.</p>
+  <section>
+    <label>Langue <select id="language" translate="no"></select><span></span></label>
+    <label class="check"><input type="checkbox" id="startAtLogin"> Lancer au démarrage de Windows</label>
+  </section>
+  <section>
+    <h2>À propos</h2>
+    <dl class="kv" id="aboutInfo" translate="no"></dl>
+    <div class="row"><button id="openFolder" class="ghost">Ouvrir le dossier des données</button></div>
+    <p class="muted small">Application communautaire non officielle : elle n’est ni développée ni soutenue par CODE27.</p>
+  </section>
+</div>
+
+  </main>
+</div>
+<footer id="status" class="muted"></footer>
+<script type="module" src="control.mjs"></script>
+<script type="module" src="settings-preview.mjs"></script>
+</body>
+</html>

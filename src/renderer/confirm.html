@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; style-src 'self' 'unsafe-inline'">
+<title>Confirmation</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  body.solid { background: var(--bg); padding: 14px 16px; display: grid; gap: 8px; align-content: start; }
+  h1 { font: 600 14px var(--font-display); margin: 0; }
+  p { margin: 0; font-size: 12.5px; color: var(--muted); }
+  pre { margin: 0; font: 11.5px ui-monospace, Consolas, monospace; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px; max-height: 120px; overflow: auto; white-space: pre-wrap; user-select: text; }
+  .row { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+  .row span { flex: 1; font-size: 11.5px; color: var(--muted); }
+</style>
+</head>
+<body class="solid">
+<h1 id="title">…</h1>
+<p id="body"></p>
+<pre id="detail" translate="no"></pre>
+<div class="row"><span id="left"></span><button class="ghost" id="no">Refuser</button><button class="primary" id="yes">Autoriser</button></div>
+<script type="module" src="confirm.mjs"></script>
+</body>
+</html>

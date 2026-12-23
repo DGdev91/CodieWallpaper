@@ -1,0 +1,31 @@
+# Dépendances et constructions
+node_modules/
+dist/
+
+# Journaux et captures des outils (peuvent contenir des données personnelles)
+.playwright-mcp/
+*.log
+
+# Secrets et réglages locaux
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
+settings.json
+device.json
+pods.json
+
+# Modèles de personnages : jamais publiés (droits d'auteur)
+*.vrm
+
+# Système et éditeurs
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# Captures du storybook
+storybook-shots/

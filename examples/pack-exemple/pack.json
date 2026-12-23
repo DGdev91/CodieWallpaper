@@ -1,0 +1,11 @@
+{
+  "name": "Idles du quotidien",
+  "author": "TonPseudo",
+  "license": "CC-BY 4.0",
+  "url": "https://lien-vers-ta-page",
+  "animations": [
+    { "file": "regarder_le_ciel.vrma", "label": "Regarder le ciel", "category": "idle", "weight": 1.5 },
+    { "file": "coucou.fbx", "label": "Coucou", "category": "greeting" },
+    { "file": "bailler.vrma", "category": "sleepy", "weight": 3 }
+  ]
+}

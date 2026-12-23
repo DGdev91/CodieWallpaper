@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'">
+<title>Éditeur de lumières</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="lights.css">
+</head>
+<body>
+<div class="titlebar-bg"></div>
+<header class="titlebar">
+  <span class="title">Éditeur de lumières</span>
+  <input id="name" class="name" spellcheck="false" translate="no">
+  <span class="spacer"></span>
+  <div class="menu-wrap"><button class="ghost" id="presetsBtn">Modèles ▾</button><div class="menu" id="presets" hidden></div></div>
+  <button class="ghost" id="podPreview" title="Jouer ce brouillon sur le Pod, sans l’enregistrer">▶ Aperçu sur le Pod</button>
+  <button class="ghost" id="save">Enregistrer</button>
+  <button class="primary" id="apply">Appliquer</button>
+</header>
+
+<main class="editor">
+  <section class="stage">
+    <div class="leds" id="leds" translate="no"></div>
+    <div class="transport">
+      <button class="icon-btn" id="play" title="Lecture / pause (Espace)">⏸</button>
+      <span class="time" id="time" translate="no">0,0 s</span>
+      <div class="seg layout" id="layoutPick"><button data-v="arc">Arc</button><button data-v="strip">Bande</button><button data-v="ring">Anneau</button></div>
+      <span class="spacer"></span>
+      <div class="budget" id="budget"></div>
+    </div>
+    <p class="note" id="issues"></p>
+  </section>
+
+  <section class="timeline">
+    <div class="ruler" id="ruler"></div>
+    <div class="segments" id="segments"></div>
+    <div class="film-wrap"><canvas id="film" height="102"></canvas><div class="playhead" id="playhead"></div></div>
+    <p class="hint">Frise : chaque ligne est une LED, de gauche à droite le temps. Clique pour te placer, clique sur un segment pour modifier ses calques.</p>
+  </section>
+
+  <section class="bottom">
+    <div class="layers">
+      <div class="col-head"><b id="segTitle">Segment</b><span class="spacer"></span><label class="dur">Durée <input type="number" id="segDur" min="0.3" max="60" step="0.1"> s</label></div>
+      <div id="layerList"></div>
+      <div class="row"><button class="ghost" id="addEffect">＋ Effet</button><button class="ghost" id="addPaint">＋ Images peintes</button><span class="spacer"></span><button class="ghost" id="dupSeg" title="Dupliquer le segment">⧉</button><button class="ghost" id="delSeg" title="Supprimer le segment">🗑</button></div>
+      <p class="hint">Les calques du bas recouvrent ceux du haut sur leurs LED. Dans les images peintes, une LED noire laisse voir le calque du dessous.</p>
+    </div>
+    <div class="inspector" id="inspector"></div>
+  </section>
+
+  <footer class="mcp" id="mcp"><span class="dot"></span><span><b>Claude</b> peut lire et modifier ce projet par MCP (<code>codie-lights</code>) : « fais-moi une guirlande qui scintille, plus lente sur la fin ».</span></footer>
+</main>
+<footer id="status" class="muted"></footer>
+<script type="module" src="lights-editor.mjs"></script>
+</body>
+</html>

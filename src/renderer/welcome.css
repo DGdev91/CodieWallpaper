@@ -1,0 +1,16 @@
+body { display: flex; flex-direction: column; height: 100vh; margin: 0; }
+main { flex: 1; overflow-y: auto; padding: calc(var(--titlebar) + 6px) 26px 10px; }
+h1 { font: 600 22px var(--font-display); margin: 6px 0 4px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; margin-top: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.card.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.card .img { aspect-ratio: 1; background: var(--surface-2) center top / cover no-repeat; display: grid; place-items: center; font: 600 42px var(--font-display); color: var(--muted); }
+.card .body { padding: 10px 12px 12px; display: grid; gap: 8px; }
+.card .name { font-weight: 600; }
+.card .outfits { display: grid; gap: 6px; }
+.card .outfits button { text-align: left; }
+.card .note { font-size: 12px; }
+#status { min-height: 1.4em; }
+#status.error { color: var(--danger); }
+footer { display: flex; gap: 8px; align-items: center; padding: 12px 26px 16px; border-top: 1px solid var(--line); }
+.spacer { flex: 1; }

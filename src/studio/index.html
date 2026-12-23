@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' cae:; img-src 'self' cae: data: blob:; media-src 'self' cae: blob: mediastream:; connect-src 'self' cae: blob: data:; script-src 'self' cae: 'wasm-unsafe-eval' 'unsafe-inline' blob:; worker-src 'self' cae: blob:; style-src 'self' 'unsafe-inline'">
+<title>Studio d’animation</title>
+<link rel="stylesheet" href="editor.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/node_modules/three/build/three.module.js",
+  "three/addons/": "/src/vendor/three/addons/",
+  "@pixiv/three-vrm": "/node_modules/@pixiv/three-vrm/lib/three-vrm.module.js",
+  "@pixiv/three-vrm-animation": "/node_modules/@pixiv/three-vrm-animation/lib/three-vrm-animation.module.js",
+  "@mediapipe/tasks-vision": "/node_modules/@mediapipe/tasks-vision/vision_bundle.mjs"
+} }
+</script>
+</head>
+<body>
+<header class="bar">
+  <span class="brand">🎞️ Studio d’animation</span>
+  <input id="animName" class="name" spellcheck="false" title="Nom de l’animation">
+  <span class="dirty" id="dirty" hidden>●</span>
+  <div class="group">
+    <button id="newBtn" title="Nouvelle animation (Ctrl+N)">Nouveau</button>
+    <button id="openBtn" title="Ouvrir un projet .codieanim (Ctrl+O)">Ouvrir…</button>
+    <button id="saveBtn" title="Enregistrer le projet (Ctrl+S)">Enregistrer</button>
+    <button id="importBtn" title="Importer une animation .vrma, .fbx (Mixamo) ou .vmd (MikuMikuDance) pour la retoucher">Importer…</button>
+  </div>
+  <div class="group">
+    <button id="undoBtn" title="Annuler (Ctrl+Z)">↶</button>
+    <button id="redoBtn" title="Rétablir (Ctrl+Y)">↷</button>
+  </div>
+  <div class="spacer"></div>
+  <div class="group">
+    <button id="modelBtn" title="Changer le modèle d’édition (.vrm)">Modèle…</button>
+    <button id="exportBtn" title="Exporter un fichier .vrma">Exporter .vrma…</button>
+    <button id="libraryBtn" class="accent" title="Ajouter l’animation à la bibliothèque du fond d’écran">Envoyer au fond d’écran</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="side left">
+    <section>
+      <h3>Mode du corps</h3>
+      <div class="seg" id="modeSeg">
+        <button data-mode="ik">IK (cibles)</button>
+        <button data-mode="fk">Squelette</button>
+      </div>
+      <p class="hint" id="modeHint"></p>
+    </section>
+    <section>
+      <h3>Affichage</h3>
+      <label class="check"><input type="checkbox" id="worldSpace"> Axes du monde</label>
+      <label class="check"><input type="checkbox" id="showFingers" checked> Articulations des doigts</label>
+    </section>
+    <section class="grow">
+      <h3 id="selTitle">Sélection</h3>
+      <div class="list" id="selList"></div>
+    </section>
+    <section id="selPanel" hidden>
+      <h3 id="selName">—</h3>
+      <div class="xyz" id="posRow"><span>Position (cm)</span><input data-k="px" type="number" step="0.5"><input data-k="py" type="number" step="0.5"><input data-k="pz" type="number" step="0.5"></div>
+      <div class="xyz" id="rotRow"><span>Rotation (°)</span><input data-k="rx" type="number" step="1"><input data-k="ry" type="number" step="1"><input data-k="rz" type="number" step="1"></div>
+      <div class="row"><button id="resetSel">Remettre au repos</button></div>
+    </section>
+    <section>
+      <h3>Pose</h3>
+      <div class="row wrap">
+        <button id="restPose" title="Toute la pose au repos (pose en A)">Pose de repos</button>
+        <button id="mirrorPose" title="Échanger gauche et droite">Inverser G ↔ D</button>
+        <button id="copyLR" title="Recopier le côté gauche sur le droit">G → D</button>
+        <button id="copyRL" title="Recopier le côté droit sur le gauche">D → G</button>
+      </div>
+    </section>
+  </aside>
+
+  <main class="stage">
+    <div id="backdrop" hidden><video id="bdVideo" playsinline muted preload="auto"></video><img id="bdImage" alt="" hidden></div>
+    <div id="viewport"></div>
+    <div class="overlay top">
+      <div class="seg small" id="viewSeg">
+        <button data-view="front">Face</button>
+        <button data-view="three">3/4</button>
+        <button data-view="side">Profil</button>
+        <button data-view="back">Dos</button>
+        <button data-view="top">Dessus</button>
+      </div>
+      <div class="cam pill" id="camBar">
+        <button id="camLock" title="Verrouiller la caméra : la souris ne tourne plus et ne déplace plus la vue (L). Les angles enregistrés et les vues restent utilisables.">🔓</button>
+        <span class="cam-slots" id="camSlots" title="Angles de caméra : clic pour revenir à l’angle, Ctrl+clic ou clic droit pour enregistrer l’angle actuel. Touches 1 à 9, Ctrl+1 à 9 pour enregistrer."></span>
+      </div>
+      <label class="check pill" id="trailsWrap" title="Affiche la trajectoire des 5 images précédentes (bleu) et des 5 suivantes (orange)"><input type="checkbox" id="trails"> Arcs de mouvement</label>
+    </div>
+    <div class="corner-gizmo" id="cornerGizmo" title="Tire une flèche ou un anneau pour transformer la sélection (Maj : réglage fin)" hidden></div>
+    <div class="view-tools" id="toolSeg">
+      <button data-tool="translate" title="Déplacer (T)" aria-label="Déplacer (T)"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 1.5 16 6h-2.6v4.6H18V8l4.5 4-4.5 4v-2.6h-4.6V18H16l-4 4.5L8 18h2.6v-4.6H6V16l-4.500-4L6 8v2.600h4.600V6H8z"/></svg></button>
+      <button data-tool="rotate" title="Tourner (R)" aria-label="Tourner (R)"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M18.600 7.200A8.200 8.200 0 1 0 20.200 12" fill="none" stroke="currentColor" stroke-width="2.600"/><path d="M21.800 3v7.200h-7.200z" fill="currentColor"/><circle cx="12" cy="12" r="2.600" fill="currentColor"/></svg></button>
+    </div>
+    <div class="overlay bottom" id="status"></div>
+  </main>
+
+  <aside class="side right">
+    <nav class="tabs" id="tabs">
+      <button data-tab="hands" class="on">Mains</button>
+      <button data-tab="face">Visage</button>
+      <button data-tab="capture">Capture</button>
+      <button data-tab="assist">Assistant</button>
+    </nav>
+
+    <div class="tab" data-tab="hands">
+      <div class="seg" id="handSeg">
+        <button data-hand="left">Main G</button>
+        <button data-hand="both">Les deux</button>
+        <button data-hand="right">Main D</button>
+      </div>
+      <div class="presets" id="presets"></div>
+      <label class="slider">Intensité <input type="range" id="handAmount" min="0" max="120" value="100"><output></output></label>
+      <h4>Ajustements</h4>
+      <div id="fingerSliders"></div>
+      <p class="hint">Pour un réglage fin, cliquez une articulation de doigt dans la vue : chaque phalange se tourne comme un os du squelette, dans les deux modes.</p>
+    </div>
+
+    <div class="tab" data-tab="face" hidden>
+      <div id="exprSliders"></div>
+      <p class="hint">Les expressions sont enregistrées dans la clé de l’image courante et exportées dans le .vrma.</p>
+    </div>
+
+    <div class="tab" data-tab="capture" hidden>
+      <div class="seg" id="srcSeg">
+        <button data-src="webcam">Webcam</button>
+        <button data-src="file">Vidéo / image…</button>
+      </div>
+      <div class="video-wrap">
+        <video id="capVideo" playsinline muted></video>
+        <img id="capImage" alt="" hidden>
+        <canvas id="capCanvas"></canvas>
+        <div class="video-empty" id="capEmpty">Choisissez une source pour détecter une pose.</div>
+      </div>
+      <input type="range" id="capSeek" min="0" max="1000" value="0" hidden>
+      <div class="parts" id="capParts"></div>
+      <div class="bd-opts">
+        <label class="check" title="Affiche la vidéo ou l’image importée derrière le personnage. Une vidéo suit la frise : l’image affichée correspond à l’instant de la tête de lecture."><input type="checkbox" id="bdOn"> Afficher en fond de la vue</label>
+        <label class="slider">Opacité <input type="range" id="bdOpacity" min="10" max="100" step="5" value="60"><output id="bdOpacityLabel">60</output></label>
+        <label class="row-label" title="Instant de la vidéo affiché à l’image 0 de l’animation (réglé tout seul par « Capturer la séquence »)">Début de la vidéo <input id="bdOffset" type="number" min="0" step="0.1" value="0"> s</label>
+      </div>
+      <label class="check"><input type="checkbox" id="capMirror"> Miroir (comme dans un reflet)</label>
+      <label class="check"><input type="checkbox" id="capLive"> Aperçu en direct sur le modèle</label>
+      <div class="row wrap">
+        <button id="capPose" class="accent">Capturer la pose</button>
+        <button id="capSeq" title="Une clé par image de la grille, sur toute la vidéo (ou la durée de l’animation)" hidden>Capturer la séquence</button>
+      </div>
+      <p class="hint" id="capInfo">La pose est moyennée sur les dernières images pour limiter le tremblement. Les doigts se règlent avec les préréglages.</p>
+    </div>
+
+    <div class="tab" data-tab="assist" hidden>
+      <p><b>Claude peut vous aider dans cet éditeur.</b> Depuis Claude Code (dossier du projet), demandez par exemple :</p>
+      <ul class="examples">
+        <li>« Regarde mon animation et dis-moi si le salut est fluide. »</li>
+        <li>« Ajoute une clé à l’image 18 où elle lève la main droite pour saluer. »</li>
+        <li>« Mets un cœur façon Oshi no Ko sur les deux mains à partir de l’image 24. »</li>
+        <li>« Réduis les clés de l’animation importée. »</li>
+      </ul>
+      <p class="hint" id="bridgeInfo"></p>
+    </div>
+  </aside>
+</div>
+
+<footer class="timeline">
+  <div class="transport">
+    <button id="tStart" title="Début (Origine)">⏮</button>
+    <button id="tPrevKey" title="Clé précédente (Maj+←)">◆◀</button>
+    <button id="tPrev" title="Image précédente (←)">◀</button>
+    <button id="tPlay" class="play" title="Lecture / pause (Espace)">▶</button>
+    <button id="tNext" title="Image suivante (→)">▶</button>
+    <button id="tNextKey" title="Clé suivante (Maj+→)">▶◆</button>
+    <button id="tEnd" title="Fin (Fin)">⏭</button>
+    <span class="frame">Image <input id="frameInput" type="number" min="0" step="1"> / <span id="frameTotal"></span> <span class="muted" id="timeLabel"></span></span>
+    <span class="sep"></span>
+    <label title="Images par seconde de la grille d’édition. La lecture et l’export restent à vitesse réelle.">Grille <select id="fpsSel"></select> i/s</label>
+    <label>Durée <input id="durInput" type="number" min="0.2" max="120" step="0.1"> s</label>
+    <button id="loopBtn" class="icon" title="Boucle : la dernière image reprend la première (clé fantôme). Modifier la dernière image modifie la première."><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></button>
+    <div class="dd" id="breathDd">
+      <button id="breathBtn" class="dd-btn" title="Respiration automatique : le torse se bombe à chaque inspiration. Ajoutée à la lecture et à l’export, sans créer de clés.">Respiration <span id="breathBtnInfo" class="muted"></span> ▾</button>
+      <div class="dd-panel" hidden>
+        <label class="check"><input type="checkbox" id="breathChk"> Activer la respiration</label>
+        <label class="slider">Intensité <input type="range" id="breathInt" min="0" max="200" step="5"><output id="breathIntLabel"></output></label>
+        <label class="slider">Par minute <input type="range" id="breathBpm" min="4" max="40" step="1"><output id="breathBpmLabel"></output></label>
+        <p class="hint" id="breathInfo"></p>
+      </div>
+    </div>
+    <div class="dd" id="audioDd">
+      <button id="audioBtn" class="dd-btn" title="Son de référence joué pendant la lecture (non exporté)">♪ Audio <span id="audioBtnInfo" class="muted"></span> ▾</button>
+      <div class="dd-panel" hidden>
+        <div class="row"><button id="audioLoad">Importer un son…</button><button id="audioClear">Retirer</button></div>
+        <p class="hint" id="audioInfo">Aucun son. Le son sert de repère pendant la lecture et sa forme d’onde s’affiche derrière la frise ; il n’est pas exporté.</p>
+        <label class="slider">Volume <input type="range" id="audioVol" min="0" max="100" value="80"><output id="audioVolLabel">80</output></label>
+      </div>
+    </div>
+    <span class="sep"></span>
+    <button id="kAdd" title="Ajouter / mettre à jour la clé (K)">＋ Clé</button>
+    <button id="kDel" title="Supprimer la clé (Suppr)">− Clé</button>
+    <label class="check" title="Chaque modification crée ou met à jour la clé de l’image courante"><input type="checkbox" id="autoKey" checked> Clé auto</label>
+    <div class="dd" id="toolsDd">
+      <button class="dd-btn" title="Copier, coller, lisser, simplifier, interpolation">Outils ▾</button>
+      <div class="dd-panel" hidden>
+        <label class="row-label" title="Écart toléré par « Simplifier » : plus haut = moins de clés">Tolérance de simplification <input id="reduceTol" type="number" min="0.1" max="20" step="0.1" value="1.5"> °</label>
+        <label class="row-label">Lissage <select id="interpSel"><option value="smooth">Courbe</option><option value="linear">Linéaire</option><option value="step">Par paliers</option></select></label>
+        <div class="row wrap">
+          <button id="kCopy" title="Copier la pose (Ctrl+C)">Copier</button>
+          <button id="kPaste" title="Coller la pose ici (Ctrl+V)">Coller</button>
+          <button id="kSmooth" title="Atténue le tremblement (utile après une capture vidéo) : chaque clé est mélangée avec ses voisines">Lisser</button>
+          <button id="kReduce" title="Retire les clés que l’interpolation retrouve (utile après une importation ou une capture)">Simplifier</button>
+        </div>
+      </div>
+    </div>
+    <span class="spacer"></span>
+    <div class="zoom" title="Zoom de la frise : molette sur la frise (Maj + molette ou bouton droit glissé pour naviguer), touches + et −, 0 pour tout voir">
+      <button id="zOut" title="Dézoomer la frise (−)">−</button>
+      <button id="zFit" title="Voir toute l’animation (0)">×1</button>
+      <button id="zIn" title="Zoomer la frise (+)">+</button>
+    </div>
+  </div>
+  <canvas id="tl"></canvas>
+</footer>
+
+<div class="modal" id="libModal" hidden>
+  <div class="card">
+    <h3>Envoyer au fond d’écran</h3>
+    <label>Nom <input id="libName"></label>
+    <label>Catégorie <select id="libCat">
+      <option value="idle">Repos (joué au hasard)</option>
+      <option value="greeting">Salut (quand la souris revient)</option>
+      <option value="sleepy">Fatigue (la nuit)</option>
+      <option value="talk">Parole (pendant une discussion)</option>
+    </select></label>
+    <p class="hint">Le fond d’écran recharge sa bibliothèque tout seul. Conseil : commencez et terminez près de la pose de repos, les transitions seront plus douces.</p>
+    <div class="row end"><button id="libCancel">Annuler</button><button id="libOk" class="accent">Envoyer</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script type="module" src="editor.mjs"></script>
+</body>
+</html>

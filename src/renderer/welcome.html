@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'">
+<title>Bienvenue</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="welcome.css">
+</head>
+<body>
+<div class="titlebar-bg"></div>
+<header class="titlebar"><span class="title">Codie Wallpaper</span></header>
+<main>
+  <h1>Choisis ton personnage</h1>
+  <p class="muted">Ton Pod est connecté. Quel personnage veux-tu voir sur ton fond d’écran ? Tu pourras en changer à tout moment depuis la discussion.</p>
+  <div id="list" class="grid"><p class="muted">Chargement des personnages du Pod…</p></div>
+  <p id="status" class="muted" role="status"></p>
+</main>
+<footer>
+  <button id="importBtn" class="ghost">Importer un fichier VRM…</button>
+  <span class="spacer"></span>
+  <button id="laterBtn" class="ghost">Plus tard</button>
+</footer>
+<script type="module" src="welcome.mjs"></script>
+</body>
+</html>

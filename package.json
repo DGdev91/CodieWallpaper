@@ -1,0 +1,118 @@
+{
+  "name": "codie-wallpaper",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Animated 3D wallpaper for your CODE27 Pod character, with chat, screen commentary, Twitch reactions and a scene editor. Unofficial community app.",
+  "type": "module",
+  "main": "src/main/main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "pair": "node scripts/pair.mjs",
+    "device": "node scripts/device-cli.mjs",
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "dist": "electron-builder --win --x64",
+    "i18n": "node scripts/i18n-extract.mjs && node scripts/i18n-translate.mjs",
+    "fool": "electron scripts/play-fool.mjs",
+    "studio": "electron src/studio/standalone.mjs",
+    "studio:mcp": "node src/studio/mcp-server.mjs",
+    "predist": "node scripts/vendor-three.mjs",
+    "storybook": "electron src/storybook/main.mjs",
+    "storybook:capture": "electron src/storybook/main.mjs --capture storybook-shots",
+    "lights:mcp": "node src/main/lights-mcp.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.5.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@pixiv/three-vrm": "^3.4.0",
+    "@pixiv/three-vrm-animation": "^3.6.1",
+    "bonjour-service": "^1.4.4",
+    "fflate": "^0.8.2",
+    "koffi": "^2.10.0",
+    "three": "^0.170.0",
+    "ws": "^8.23.3"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "allowScripts": {
+    "electron@33.4.11": true,
+    "koffi@2.16.4": true
+  },
+  "author": "Codie Wallpaper contributors",
+  "license": "MIT",
+  "homepage": "https://github.com/vincentchevalier711/CodieWallpaper#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vincentchevalier711/CodieWallpaper.git"
+  },
+  "bugs": "https://github.com/vincentchevalier711/CodieWallpaper/issues",
+  "build": {
+    "appId": "community.codie.wallpaper",
+    "productName": "Codie Wallpaper",
+    "copyright": "Copyright © 2026 Codie Wallpaper contributors",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.ico",
+      "package.json",
+      "LICENSE",
+      "!**/*.test.mjs",
+      "!src/storybook/**"
+    ],
+    "extraResources": [
+      {
+        "from": "examples/scenes",
+        "to": "scenes",
+        "filter": [
+          "*.codiescene"
+        ]
+      }
+    ],
+    "asarUnpack": [
+      "node_modules/koffi/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Codie-Wallpaper-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Codie Wallpaper",
+      "installerLanguages": [
+        "fr_FR",
+        "en_US",
+        "ja_JP",
+        "zh_CN",
+        "es_ES"
+      ],
+      "multiLanguageInstaller": true,
+      "uninstallDisplayName": "Codie Wallpaper",
+      "deleteAppDataOnUninstall": false
+    },
+    "fileAssociations": [
+      {
+        "ext": "codiescene",
+        "name": "Codie Wallpaper Scene",
+        "description": "Codie Wallpaper scene",
+        "icon": "build/icon.ico",
+        "role": "Editor"
+      }
+    ]
+  }
+}

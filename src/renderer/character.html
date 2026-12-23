@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: data: blob:; media-src data: blob:; style-src 'self' 'unsafe-inline'">
+<title>Personnage</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="character.css">
+</head>
+<body>
+<div class="titlebar-bg"></div>
+<header class="titlebar">
+  <div class="avatar" id="avatar"></div>
+  <select id="charSelect" title="Personnage à configurer" translate="no"></select>
+  <span class="badge" id="activeBadge" hidden>Actif sur le Pod</span>
+  <div class="spacer"></div>
+</header>
+
+<div class="layout">
+  <nav class="side" id="nav">
+    <button data-tab="info" class="sel"><i>🪪</i>Informations</button>
+    <button data-tab="persona"><i>✍️</i>Personnalité</button>
+    <button data-tab="outfits"><i>👗</i>Tenues</button>
+    <button data-tab="anims"><i>💃</i>Animations</button>
+    <button data-tab="voice"><i>🎤</i>Voix</button>
+    <div class="sep"></div>
+    <button data-tab="history"><i>💬</i>Historique</button>
+    <button data-tab="memory"><i>🧠</i>Mémoire</button>
+    <button data-tab="diary"><i>📔</i>Journal</button>
+  </nav>
+
+  <main id="content">
+    <!-- Informations -->
+    <section class="tab" id="tab-info">
+      <h1>Informations</h1>
+      <p class="lock" id="infoLock" hidden>🔒 Les informations de ce personnage sont verrouillées.</p>
+      <div class="card form">
+        <label>Nom <input id="fName" maxlength="40"></label>
+        <label>Description <textarea id="fDesc" rows="4" maxlength="500"></textarea></label>
+        <label>Genre
+          <select id="fSex"><option value="2">Féminin</option><option value="1">Masculin</option><option value="3">Neutre</option></select>
+        </label>
+        <div class="actions"><button class="primary" id="infoSave">Enregistrer</button></div>
+      </div>
+    </section>
+
+    <!-- Personnalité -->
+    <section class="tab" id="tab-persona" hidden>
+      <h1>Personnalité</h1>
+      <p class="muted">La consigne qui définit le caractère du personnage, sa façon de parler et son histoire.</p>
+      <p class="lock" id="promptLock" hidden>🔒 La personnalité de ce personnage est verrouillée.</p>
+      <div class="card persona">
+        <textarea id="fPrompt" spellcheck="true"></textarea>
+        <div class="persona-foot">
+          <div class="meter"><div id="promptBar"></div></div>
+          <span id="promptCount" class="muted">0 caractère</span>
+          <div class="spacer"></div>
+          <button class="ghost" id="promptRevert">Annuler les changements</button>
+          <button class="primary" id="promptSave">Enregistrer</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tenues -->
+    <section class="tab" id="tab-outfits" hidden>
+      <h1>Tenues</h1>
+      <p class="muted">Trois emplacements de tenue. Les tenues personnalisées (VRM) s’affichent aussi sur le fond d’écran ; les tenues officielles restent sur le Pod.</p>
+      <div class="outfits" id="outfits"></div>
+    </section>
+
+    <!-- Animations -->
+    <section class="tab" id="tab-anims" hidden>
+      <h1>Animations</h1>
+      <div class="card form">
+        <div class="field-title">Intensité des mouvements</div>
+        <div class="seg" id="intensity">
+          <button data-v="1">Subtile</button><button data-v="2">Normale</button><button data-v="3">Forte</button>
+        </div>
+      </div>
+      <div id="animsInactive" class="card muted" hidden>La bibliothèque d’animations concerne le personnage actif sur le Pod. Choisis ce personnage dans la discussion pour la parcourir.</div>
+      <div id="animsLib">
+        <div class="lib-head">
+          <h2>Bibliothèque du Pod</h2>
+          <span class="muted" id="animCount"></span>
+          <div class="spacer"></div>
+          <select id="animKind"><option value="body">Corps</option><option value="face">Visage</option></select>
+        </div>
+        <p class="muted small">▶ joue l’animation sur le Pod pour la voir. Les mouvements officiels ne peuvent pas être copiés sur le fond d’écran.</p>
+        <div class="chips" id="animTags"></div>
+        <div class="anim-grid" id="animList"></div>
+        <div class="center"><button class="ghost" id="animMore" hidden>Afficher plus</button></div>
+      </div>
+    </section>
+
+    <!-- Voix -->
+    <section class="tab" id="tab-voice" hidden>
+      <h1>Voix</h1>
+      <p class="lock" id="voiceLock" hidden>🔒 La voix de ce personnage est verrouillée.</p>
+      <div class="card form">
+        <div class="row">
+          <label class="grow">Série de voix <select id="voiceGroup"></select></label>
+          <label class="grow">Volume de la voix <span class="inline"><input type="range" id="ttsVolume" min="0" max="100" step="1"><output id="ttsVolumeOut"></output></span></label>
+        </div>
+      </div>
+      <div class="voices" id="voices"></div>
+      <p class="muted small">▶ fait parler le Pod avec cette voix (une phrase d’exemple, dans la langue de la conversation).</p>
+
+      <div class="card clone" id="cloneCard">
+        <h2>Cloner une voix</h2>
+        <p class="muted">Un échantillon de 10 à 30 secondes d’une voix claire, sans musique. <span id="cloneQuota"></span></p>
+        <div class="row">
+          <label>Emplacement <select id="cloneSlot"></select></label>
+          <label class="grow">Nom <input id="cloneName" maxlength="32" placeholder="ex. : Voix de Lilya"></label>
+        </div>
+        <div class="row">
+          <button class="ghost" id="recBtn">🎙 Enregistrer sur le Pod</button>
+          <button class="ghost" id="fileBtn">📁 Choisir un fichier audio…</button>
+          <span class="muted" id="sampleInfo">Aucun échantillon</span>
+        </div>
+        <label>Texte prononcé dans l’échantillon (facultatif, améliore le résultat)
+          <textarea id="cloneText" rows="2"></textarea>
+        </label>
+        <div class="actions">
+          <button class="ghost" id="cloneRename">Renommer</button>
+          <button class="ghost danger" id="cloneDelete">Supprimer cette voix</button>
+          <div class="spacer"></div>
+          <button class="ghost" id="clonePreview" disabled>Créer l’aperçu</button>
+          <button class="primary" id="cloneConfirm" disabled>Confirmer et utiliser</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Historique -->
+    <section class="tab split" id="tab-history" hidden>
+      <div class="list-pane">
+        <div class="pane-head"><b>Conversations</b><span class="muted" id="histCount"></span></div>
+        <div class="list" id="histDates"></div>
+        <button class="ghost danger full" id="histClear">Effacer tout l’historique…</button>
+      </div>
+      <div class="detail-pane">
+        <div class="pane-head">
+          <b id="histTitle">Choisis une date</b>
+          <div class="spacer"></div>
+          <button class="ghost danger" id="histDelete" hidden>Supprimer la sélection</button>
+        </div>
+        <div class="log" id="histLog" translate="no"></div>
+        <div class="center"><button class="ghost" id="histMore" hidden>Plus de messages</button></div>
+      </div>
+    </section>
+
+    <!-- Mémoire -->
+    <section class="tab" id="tab-memory" hidden>
+      <div class="lib-head">
+        <h1>Mémoire</h1>
+        <span class="muted" id="memCount"></span>
+        <div class="spacer"></div>
+        <input type="search" id="memSearch" placeholder="Rechercher…">
+        <select id="memCat"><option value="">Toutes les catégories</option></select>
+      </div>
+      <p class="muted">Ce dont le personnage se souvient de toi. Tu peux corriger un souvenir, le rendre temporaire ou l’effacer.</p>
+      <div class="memories" id="memList"></div>
+    </section>
+
+    <!-- Journal -->
+    <section class="tab split" id="tab-diary" hidden>
+      <div class="list-pane">
+        <div class="pane-head"><b>Journal</b><span class="muted" id="diaryCount"></span></div>
+        <div class="list" id="diaryList" translate="no"></div>
+        <div class="center"><button class="ghost" id="diaryMore" hidden>Plus ancien</button></div>
+      </div>
+      <div class="detail-pane">
+        <div id="diaryEmpty" class="muted pad">Choisis une page du journal.</div>
+        <div id="diaryEditor" hidden>
+          <div class="pane-head"><b id="diaryDate"></b><span class="muted" id="diaryMeta"></span></div>
+          <input id="diaryTitle" class="title-input" placeholder="Titre">
+          <textarea id="diaryContent" class="diary-text"></textarea>
+          <div class="actions">
+            <button class="ghost danger" id="diaryDelete">Supprimer</button>
+            <div class="spacer"></div>
+            <button class="primary" id="diarySave" disabled>Enregistrer</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script type="module" src="character.mjs"></script>
+</body>
+</html>

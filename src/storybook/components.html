@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; style-src 'self' 'unsafe-inline'">
+<title>Composants</title>
+<link rel="stylesheet" href="../renderer/theme.css">
+<link rel="stylesheet" href="../renderer/control.css">
+<style>
+  body.solid { overflow: auto; }
+  .gallery { padding: 22px 28px 60px; max-width: 900px; }
+  .gallery h1 { font: 600 22px var(--font-display); margin: 0 0 4px; }
+  .gallery > p { color: var(--muted); margin: 0 0 18px; }
+  .demo { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+  .swatch { width: 120px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); font-size: 11px; }
+  .swatch div { height: 44px; }
+  .swatch span { display: block; padding: 4px 6px; }
+  code.tok { font-size: 11px; color: var(--muted); }
+  .mini-hub { position: static; display: grid; grid-template-columns: 216px 1fr; height: 220px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .mini-hub .content { padding: 14px 18px; }
+</style>
+</head>
+<body class="solid">
+<div class="gallery">
+  <h1>Composants</h1>
+  <p>Les briques communes des fenêtres (theme.css, control.css). Clair ou sombre selon le thème choisi dans la barre du storybook.</p>
+
+  <section>
+    <h2>Couleurs</h2>
+    <div class="demo" id="swatches"></div>
+  </section>
+
+  <section>
+    <h2>Boutons</h2>
+    <div class="demo">
+      <button>Action principale</button>
+      <button class="primary">Primaire</button>
+      <button class="ghost">Secondaire</button>
+      <button disabled>Désactivé</button>
+      <button class="icon-btn" title="Icône">⚙</button>
+      <button class="icon-btn" aria-pressed="true" title="Activé">🔊</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Champs</h2>
+    <label>Texte <input placeholder="Saisie…"><span></span></label>
+    <label>Liste <select><option>Option A</option><option>Option B</option></select><span></span></label>
+    <label>Curseur <input type="range" min="0" max="100" value="40"><output>40</output></label>
+    <label class="check"><input type="checkbox" checked> Case cochée</label>
+    <label class="check"><input type="checkbox"> Case non cochée</label>
+    <div class="row"><input placeholder="Champ + bouton"><button class="ghost">Ajouter</button></div>
+  </section>
+
+  <section>
+    <h2>Section avec badge <span class="badge">bientôt</span></h2>
+    <p class="muted">Texte secondaire (classe <code>muted</code>), et une note plus petite :</p>
+    <p class="muted small">Note de bas de section (classe <code>small</code>).</p>
+  </section>
+
+  <section>
+    <h2>Clé / valeur</h2>
+    <dl class="kv"><dt>Nom</dt><dd>Pod du salon</dd><dt>Adresse</dt><dd>192.168.1.42</dd><dt>Version</dt><dd>release · 1.6.2</dd></dl>
+  </section>
+
+  <section>
+    <h2>Liste de Pods</h2>
+    <ul class="pods">
+      <li class="active"><div class="pod-ico">◉</div><div class="info"><div class="name">Pod du salon<span class="tag">actif</span></div><div class="muted state">192.168.1.42:8081</div></div><button class="ghost">Renommer</button><button class="ghost">Oublier</button></li>
+      <li><div class="pod-ico">◉</div><div class="info"><div class="name">Pod du bureau</div><div class="muted state">192.168.1.57:8081</div></div><button>Utiliser</button><button class="ghost">Renommer</button><button class="ghost">Oublier</button></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Intégration</h2>
+    <div class="int-list"><div class="int"><div class="head"><span>Agents de code</span><span class="state ok">en ligne</span></div><div class="tools">ask_agent (important) · cancel_task (réversible)</div></div></div>
+  </section>
+
+  <section>
+    <h2>Navigation des réglages</h2>
+    <div class="mini-hub">
+      <nav class="side">
+        <div class="pod-chip ok"><span class="dot"></span><span>Pod du salon</span></div>
+        <button class="nav-item on"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="6"/></svg><span>Page active</span></button>
+        <button class="nav-item"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="6"/></svg><span>Autre page</span></button>
+        <button class="nav-item"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="6"/></svg><span>Autre page</span></button>
+      </nav>
+      <div class="content"><div class="page on"><h1>Titre de page</h1><p class="lead">Une phrase qui dit à quoi sert la page.</p></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>État du streaming</h2>
+    <div class="stream-status"><span class="rec"></span><span>Arrêté</span></div>
+    <div class="stream-status on"><span class="rec"></span><span>En direct · écran + chat de ma_chaine</span></div>
+  </section>
+</div>
+<script src="components.js"></script>
+</body>
+</html>

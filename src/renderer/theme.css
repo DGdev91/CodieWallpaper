@@ -1,0 +1,110 @@
+/* Thème commun des fenêtres : Windows 11 (Mica), boutons natifs dans le coin,
+   clair ou sombre selon Windows. La classe .solid remplace Mica (Windows 10). */
+:root {
+  color-scheme: light dark;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --titlebar: 40px;
+  --radius: 10px;
+  --accent: #8a7dff;
+  --accent-strong: #7466f5;
+  --on-accent: #fff;
+
+  --bg: #f3f3f6;
+  --surface: rgb(255 255 255 / .72);
+  --surface-2: rgb(255 255 255 / .9);
+  --line: rgb(0 0 0 / .08);
+  --text: #1b1b22;
+  --muted: #6b6d7c;
+  --bubble-user: #ece9ff;
+  --danger: #c4314b;
+  --shadow: 0 1px 2px rgb(0 0 0 / .06), 0 4px 16px rgb(0 0 0 / .06);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1c22;
+    --surface: rgb(255 255 255 / .045);
+    --surface-2: rgb(255 255 255 / .075);
+    --line: rgb(255 255 255 / .08);
+    --text: #ececf1;
+    --muted: #9b9daf;
+    --bubble-user: rgb(138 125 255 / .2);
+    --danger: #ff8a9a;
+    --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 6px 20px rgb(0 0 0 / .25);
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font: 14px/1.5 var(--font);
+  color: var(--text);
+  background: transparent;     /* laisse voir Mica */
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+body.solid { background: var(--bg); }
+[hidden] { display: none !important; }
+
+/* Barre de titre : zone de déplacement ; les boutons natifs sont à droite. */
+.titlebar {
+  position: fixed; top: 0; left: 0;
+  width: env(titlebar-area-width, calc(100% - 140px));
+  height: env(titlebar-area-height, var(--titlebar));
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 8px 0 14px;
+  -webkit-app-region: drag;
+  z-index: 10;
+}
+.titlebar button, .titlebar select, .titlebar input { -webkit-app-region: no-drag; }
+.titlebar .title { font: 600 13px var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.titlebar .spacer { flex: 1; }
+
+.icon-btn {
+  display: inline-grid; place-items: center;
+  width: 32px; height: 32px; border-radius: 6px;
+  border: 0; background: transparent; color: var(--text); cursor: pointer;
+  font-size: 15px;
+}
+.icon-btn:hover { background: var(--surface-2); }
+.icon-btn:active { transform: scale(.96); }
+.icon-btn[aria-pressed="true"] { color: var(--accent); }
+
+input, select, textarea, button { font: inherit; color: inherit; }
+button.primary {
+  background: var(--accent); color: var(--on-accent); border: 0; border-radius: 6px;
+  padding: 6px 14px; cursor: pointer; font-weight: 600;
+}
+button.primary:hover { background: var(--accent-strong); }
+button.primary:disabled { opacity: .45; cursor: default; }
+button.ghost {
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px;
+  padding: 6px 12px; cursor: pointer;
+}
+button.ghost:hover { border-color: var(--muted); }
+input:not([type=checkbox]):not([type=range]):not([type=color]), select, textarea {
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; outline: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+/* La liste déroulante d'un <select> prend le fond des options (blanc par
+   défaut) alors que le texte hérite de la couleur du thème : texte clair sur
+   fond blanc en mode sombre. Fond opaque explicite. */
+select option, select optgroup { background-color: var(--bg); color: var(--text); }
+select option:disabled { color: var(--muted); }
+input[type=range], input[type=checkbox] { accent-color: var(--accent); }
+
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
+
+.muted { color: var(--muted); }
+
+/* Barre de titre « verre dépoli » : le contenu défile dessous sans se mélanger au texte. */
+.titlebar-bg {
+  position: fixed; top: 0; left: 0; right: 0; height: var(--titlebar); z-index: 9;
+  /* Pas de backdrop-filter : peu fiable sur une fenêtre Mica transparente. */
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  pointer-events: none;
+}

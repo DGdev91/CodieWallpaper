@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: data: blob:; style-src 'self' 'unsafe-inline'">
+<title>Éditeur de scène</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="scene-editor.css">
+</head>
+<body>
+<div class="titlebar-bg"></div>
+<header class="titlebar">
+  <span class="title">🎬 Éditeur de scène</span>
+  <select id="scenePick" title="Scène à modifier" translate="no"></select>
+  <span class="dirty" id="dirty" hidden>● non enregistrée</span>
+  <button class="tb" id="newBtn" title="Nouvelle scène">＋ Nouvelle</button>
+  <button class="tb" id="importBtn" title="Importer une scène partagée (.codiescene)">📥 Importer</button>
+  <button class="tb" id="exportBtn" title="Partager cette scène en un seul fichier">📤 Partager</button>
+  <button class="tb" id="moreBtn" title="Plus d’actions">⋯</button>
+  <div class="spacer"></div>
+</header>
+<div class="menu" id="moreMenu" hidden>
+  <button id="dupBtn">Dupliquer la scène</button>
+  <button id="folderBtn">Ouvrir le dossier de la scène</button>
+  <button id="thumbBtn">Mettre à jour la miniature</button>
+  <button id="delBtn" class="danger">Supprimer la scène…</button>
+</div>
+
+<div class="layout">
+  <aside class="side">
+    <nav class="tabs" id="tabs">
+      <button data-tab="layers" class="sel">Calques</button>
+      <button data-tab="character">Personnage</button>
+      <button data-tab="light">Éclairage</button>
+      <button data-tab="info">Infos</button>
+    </nav>
+    <div class="side-body">
+      <!-- Calques -->
+      <section class="tab" id="tab-layers">
+        <div class="sec-head">
+          <b>Calques</b><span class="muted small">du plus en avant au plus en arrière</span>
+        </div>
+        <div class="layer-list" id="layerList"></div>
+        <div class="add-row">
+          <button class="ghost" data-add="image">🖼 Image</button>
+          <button class="ghost" data-add="video">🎞 Vidéo</button>
+          <button class="ghost" data-add="color">🎨 Couleur</button>
+          <button class="ghost" data-add="gradient">🌈 Dégradé</button>
+        </div>
+        <div class="props" id="layerProps"></div>
+      </section>
+
+      <!-- Personnage -->
+      <section class="tab" id="tab-character" hidden>
+        <div class="sec-head"><b>Positions</b><span class="muted small">elle passe de l’une à l’autre avec un fondu</span></div>
+        <div class="spots" id="spotList"></div>
+        <div class="add-row">
+          <button class="ghost" id="spotAdd">＋ Position</button>
+          <button class="ghost" id="spotDup">Dupliquer</button>
+          <button class="ghost danger" id="spotDel">Supprimer</button>
+        </div>
+        <div class="props" id="spotProps"></div>
+        <div class="sec-head"><b>Enchaînement</b></div>
+        <div class="props">
+          <label>Changement de position
+            <select id="cycle">
+              <option value="fixed">Rester sur la première position</option>
+              <option value="sequence">Dans l’ordre</option>
+              <option value="random">Au hasard</option>
+            </select>
+          </label>
+          <label>Fondu <span class="rng"><input type="range" id="transition" min="0" max="5" step="0.1"><output></output></span></label>
+          <label class="check"><input type="checkbox" id="greet"> Saluer quand la souris s’approche</label>
+        </div>
+      </section>
+
+      <!-- Éclairage -->
+      <section class="tab" id="tab-light" hidden>
+        <div class="sec-head"><b>Ambiances</b></div>
+        <div class="presets" id="presets"></div>
+        <div id="lights"></div>
+      </section>
+
+      <!-- Infos -->
+      <section class="tab" id="tab-info" hidden>
+        <div class="props">
+          <label>Nom <input id="sName" maxlength="80"></label>
+          <label>Auteur <input id="sAuthor" maxlength="60" placeholder="ton pseudo (affiché quand tu partages)"></label>
+          <label>Description <textarea id="sDesc" rows="5" maxlength="600"></textarea></label>
+        </div>
+        <p class="muted small">Une scène partagée (<b>.codiescene</b>) contient ses images, vidéos et animations. Ne partage que des fichiers que tu as le droit de diffuser.</p>
+      </section>
+    </div>
+  </aside>
+
+  <section class="main">
+    <div class="stage-wrap" id="stageWrap">
+      <div class="stage" id="stage"><div class="stage-empty" id="stageEmpty">Chargement de l’aperçu…</div></div>
+    </div>
+    <div class="bar">
+      <div class="spot-chips" id="spotChips"></div>
+      <button class="ghost" id="playBtn" title="Voir l’enchaînement des positions">▶ Lecture</button>
+      <span class="muted small hint">Clic gauche : déplacer · clic droit : tourner et incliner · molette : zoom · Ctrl+Z : annuler</span>
+      <div class="spacer"></div>
+      <span class="applied" id="appliedBadge" hidden>✓ Sur le fond d’écran</span>
+      <button class="ghost" id="saveBtn">Enregistrer</button>
+      <button class="primary" id="applyBtn">Enregistrer et appliquer</button>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" hidden></div>
+<div class="drop-hint" id="dropHint" hidden>Dépose une image, une vidéo, une animation ou une scène</div>
+<script type="module" src="scene-editor.mjs"></script>
+</body>
+</html>

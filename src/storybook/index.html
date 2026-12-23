@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Codie Wallpaper – Storybook</title>
+<link rel="stylesheet" href="index.css">
+</head>
+<body>
+<aside class="side">
+  <div class="brand"><b>Codie Wallpaper</b><span>Storybook de l’interface</span></div>
+  <input id="filter" placeholder="Filtrer…" spellcheck="false">
+  <nav id="list"></nav>
+</aside>
+<main>
+  <header class="bar">
+    <span id="title" class="title">…</span>
+    <span class="spacer"></span>
+    <label>Langue <select id="lang"></select></label>
+    <label>Thème <select id="theme"><option value="dark">Sombre</option><option value="light">Clair</option><option value="system">Windows</option></select></label>
+    <label>Taille <select id="size"><option value="story">De l’histoire</option><option value="fill">Remplir</option><option value="720x520">Minimum (720 × 520)</option></select></label>
+    <button id="reload" title="Recharger (F5)">⟳</button>
+    <button id="devtools" title="Outils de développement de la page">{ }</button>
+  </header>
+  <div class="stage-wrap" id="wrap"><div class="stage" id="stage"></div></div>
+  <footer class="log"><div class="log-head">Actions <button id="clear">effacer</button></div><div id="log"></div></footer>
+</main>
+<script type="module" src="index.mjs"></script>
+</body>
+</html>
