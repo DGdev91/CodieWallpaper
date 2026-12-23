@@ -3,120 +3,77 @@
 <head>
 <meta charset="utf-8">
 <style>
-  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0b0218; }
-  body { position: relative; font-family: "Bahnschrift", "Segoe UI", sans-serif; }
-  .bg { position: absolute; inset: 0; background: url("bg.jpg") center / cover; }
-  .shade { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 70% at 68% 48%, rgb(12 2 30 / .55), transparent 70%); }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0d0b20; }
+  body { position: relative; color: #fff; font-family: var(--police, "Segoe UI"), "Segoe UI", sans-serif; }
 
-  /* Personnage */
-  .char { position: absolute; left: 70px; bottom: -40px; height: 1130px; filter: drop-shadow(0 0 18px rgb(214 90 255 / .75)) drop-shadow(0 0 60px rgb(150 60 255 / .45)); }
-  .halo { position: absolute; left: 30px; top: 120px; width: 760px; height: 760px; border-radius: 50%;
-    background: radial-gradient(circle, rgb(206 92 255 / .35), rgb(120 40 220 / .12) 45%, transparent 70%); }
-  .orb { position: absolute; width: 74px; height: 74px; border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #fff 0 6%, var(--c) 14%, rgb(30 10 60) 62%, #c9a7ff 64%, #3b1670 74%);
-    box-shadow: 0 0 22px var(--c), inset 0 0 12px rgb(255 255 255 / .4); }
+  /* Décor : le bureau de nuit de la vidéo de présentation, un peu agrandi vers l'écran */
+  .decor { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 100% 52%; transform: scale(1.22); }
+  .decor > .bg { position: absolute; inset: 0; background: url("bg.jpg") center / cover; }
 
-  /* Bloc de droite */
-  .right { position: absolute; left: 830px; right: 60px; top: 58px; bottom: 60px; display: flex; flex-direction: column; align-items: center; }
-  .logo { display: flex; align-items: center; gap: 34px; height: 210px; }
-  .logo img { width: 190px; height: 190px; filter: drop-shadow(0 0 22px #c14dff) drop-shadow(0 0 50px #8a2be2); }
-  .wave { height: 120px; width: 220px; }
-  .wave rect { fill: #f3c6ff; filter: drop-shadow(0 0 6px #e05cff); }
-  .codie { margin-top: 8px; display: flex; align-items: center; gap: 30px; font-weight: 700; font-size: 150px; letter-spacing: 6px; color: #fff; font-stretch: 90%;
-    text-shadow: 0 0 10px #fff, 0 0 26px #e07bff, 0 0 60px #b23cff; line-height: 1; transform: skewX(-6deg); }
-  .slashes { display: inline-flex; gap: 10px; }
-  .slashes i { width: 22px; height: 46px; background: linear-gradient(#ff6bf0, #a83cff); transform: skewX(-30deg); box-shadow: 0 0 14px #d34dff; }
-  .title { margin-top: 6px; font-weight: 800; font-size: 178px; line-height: .95; letter-spacing: 2px; font-stretch: 75%;
-    background: linear-gradient(180deg, #ffd6ff 0%, #f07dff 38%, #b94dff 70%, #8b3cff 100%); -webkit-background-clip: text; color: transparent;
-    filter: drop-shadow(0 0 14px rgb(235 90 255 / .85)) drop-shadow(0 0 40px rgb(160 50 255 / .6)); transform: skewX(-8deg); white-space: nowrap; }
-  .line { width: 900px; height: 6px; margin-top: 26px; border-radius: 6px; background: linear-gradient(90deg, transparent, #f2a6ff 20%, #fff 50%, #f2a6ff 80%, transparent);
-    box-shadow: 0 0 18px #e15dff, 0 0 40px #a43cff; }
-  .tag { margin-top: 30px; font-family: var(--tagfont, "Segoe UI"), sans-serif; font-weight: 600; font-style: italic; font-size: 58px; color: #fff;
-    text-shadow: 0 0 12px rgb(255 255 255 / .6), 0 0 28px #c35cff; white-space: nowrap; }
-  .line2 { width: 760px; height: 3px; margin-top: 30px; background: linear-gradient(90deg, transparent, #d98bff, transparent); box-shadow: 0 0 12px #c04dff; }
+  /* Contenu de l'écran, plaqué en perspective sur le moniteur du décor (voir le script) */
+  .ecran { position: absolute; left: 0; top: 0; width: 1200px; height: 804px; overflow: hidden; transform-origin: 0 0; background: url("ecran.jpg") 60% 50% / cover; }
+  .ecran img { position: absolute; left: 300px; top: 40px; height: 1080px; filter: drop-shadow(0 0 30px rgb(190 160 255 / .45)); }
+  .ecran::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 40px rgb(10 5 30 / .7);
+    background: linear-gradient(115deg, rgb(255 255 255 / .12), transparent 32%); }
+  .lueur { position: absolute; left: 1090px; top: 280px; width: 620px; height: 480px; mix-blend-mode: screen;
+    background: radial-gradient(closest-side, rgb(150 130 255 / .28), transparent); }
+  .ombre { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(11 9 28 / .8), rgb(11 9 28 / .4) 30%, transparent 44%); }
 
-  .icons { position: relative; margin-top: 40px; display: flex; gap: 58px; padding: 0 40px; }
-  .ring { position: absolute; left: -50px; right: -50px; top: 70px; height: 110px; border-radius: 50%;
-    border: 4px solid #e9a6ff; box-shadow: 0 0 18px #d455ff, 0 0 46px #9a35ff, inset 0 0 18px #d455ff; transform: perspective(600px) rotateX(62deg); }
-  .feat { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; width: 170px; }
-  .feat svg { width: 128px; height: 128px; fill: none; stroke: #fbe3ff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round;
-    filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 16px #d65cff) drop-shadow(0 0 30px #9a35ff); }
-  .feat span { font-family: var(--tagfont, "Bahnschrift"), sans-serif; font-weight: 700; font-size: 24px; letter-spacing: 2px; color: #f6dcff; text-transform: uppercase;
-    text-shadow: 0 0 10px #c04dff; white-space: nowrap; }
-
-  .stripes { position: absolute; left: 860px; bottom: 34px; display: flex; gap: 12px; }
-  .stripes i { width: 26px; height: 44px; background: linear-gradient(#ff7af2, #a23cff); transform: skewX(-32deg); box-shadow: 0 0 14px #cf4dff; }
-  .badge { position: absolute; right: 70px; bottom: 40px; font: 700 22px "Bahnschrift"; letter-spacing: 3px; color: #f0c8ff; padding: 8px 16px; border: 2px solid #d86bff;
-    border-radius: 6px; background: rgb(40 10 70 / .6); box-shadow: 0 0 16px #b94dff; text-shadow: 0 0 8px #d86bff; }
+  /* Texte */
+  .texte { position: absolute; left: 100px; top: 0; bottom: 0; width: 840px; display: flex; flex-direction: column; justify-content: center; }
+  .icone { width: 132px; height: 132px; margin-left: -4px; }
+  h1 { margin: 30px 0 0; font: 700 140px/1 "Segoe UI", sans-serif; letter-spacing: -3px; }
+  .tag { margin: 46px 0 0; font-weight: 600; font-size: 40px; line-height: 1.3; color: #f4b8ee; white-space: nowrap; }
+  .liste { margin: 44px 0 0; padding: 0; list-style: none; font-size: 30px; line-height: 1.55; color: #dcd6f2; }
+  .bas { margin-top: 44px; font-weight: 600; font-size: 26px; color: #ffd9a0; }
 </style>
 </head>
 <body>
-<div class="bg"></div>
-<div class="shade"></div>
-<div class="halo"></div>
-<img class="char" src="lilya-crop.png" alt="">
-<div class="orb" style="left: 96px; top: 170px; --c: #3dffb0"></div>
-<div class="orb" style="left: 690px; top: 250px; --c: #ff3d6e; width: 60px; height: 60px"></div>
-<div class="badge" id="badge">FREE · WINDOWS 10/11</div>
-
-<div class="right">
-  <div class="logo">
-    <svg class="wave" viewBox="0 0 220 120" id="w1"></svg>
-    <img src="icon.png" alt="">
-    <svg class="wave" viewBox="0 0 220 120" id="w2"></svg>
-  </div>
-  <div class="codie"><span class="slashes"><i></i><i></i><i></i></span>CODIE<span class="slashes"><i></i><i></i><i></i></span></div>
-  <div class="title">WALLPAPER</div>
-  <div class="line"></div>
-  <div class="tag" id="tag"></div>
-  <div class="line2"></div>
-  <div class="icons">
-    <div class="ring"></div>
-    <div class="feat">
-      <svg viewBox="0 0 64 64"><rect x="6" y="9" width="52" height="34" rx="4"/><path d="M24 55h16M32 43v12"/><path d="M27 34c0-6 2-10 5-10s5 4 5 10" /><circle cx="32" cy="19" r="4"/></svg>
-      <span id="f1"></span>
-    </div>
-    <div class="feat">
-      <svg viewBox="0 0 64 64"><path d="M10 12h44a4 4 0 0 1 4 4v24a4 4 0 0 1-4 4H30l-12 10V44h-8a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4z"/><path d="M20 26h24M20 33h16"/></svg>
-      <span id="f2"></span>
-    </div>
-    <div class="feat">
-      <svg viewBox="0 0 64 64"><path d="M8 22l24-12 24 12-24 12z"/><path d="M8 32l24 12 24-12"/><path d="M8 42l24 12 24-12"/></svg>
-      <span id="f3"></span>
-    </div>
-    <div class="feat">
-      <svg viewBox="0 0 64 64"><rect x="8" y="14" width="48" height="32" rx="4"/><path d="M27 23l12 7-12 7z"/><path d="M18 54h28"/><circle cx="50" cy="10" r="4"/><path d="M44 4a10 10 0 0 1 12 12"/></svg>
-      <span id="f4"></span>
-    </div>
-  </div>
+<div class="decor">
+  <div class="bg"></div>
+  <div class="ecran" id="ecran"><img src="lilya-crop.png" alt=""></div>
+  <div class="lueur"></div>
 </div>
-<div class="stripes"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="ombre"></div>
+<div class="texte">
+  <img class="icone" src="icon.png" alt="">
+  <h1>Codie<br>Wallpaper</h1>
+  <p class="tag" id="tag"></p>
+  <ul class="liste" id="liste"></ul>
+  <div class="bas" id="bas"></div>
+</div>
 
 <script>
   const TEXT = {
-    fr: { tag: 'Ton personnage vit sur ton bureau.', f: ['Fond d’écran', 'Discussion', 'Scènes', 'Streaming'], badge: 'GRATUIT · WINDOWS 10/11' },
-    en: { tag: 'Your character lives on your desktop.', f: ['Wallpaper', 'Chat', 'Scenes', 'Streaming'], badge: 'FREE · WINDOWS 10/11' },
-    ja: { tag: 'あなたのキャラが、デスクトップで暮らす。', f: ['壁紙', 'チャット', 'シーン', '配信'], badge: '無料 · WINDOWS 10/11', font: 'Yu Gothic UI' },
-    'zh-CN': { tag: '你的角色，住在你的桌面上。', f: ['动态壁纸', '聊天', '场景', '直播'], badge: '免费 · WINDOWS 10/11', font: 'Microsoft YaHei UI' },
-    es: { tag: 'Tu personaje vive en tu escritorio.', f: ['Fondo', 'Chat', 'Escenas', 'Streaming'], badge: 'GRATIS · WINDOWS 10/11' },
+    fr: { tag: 'Ton personnage vit sur ton bureau.', f: ['Fond d’écran', 'Discussion', 'Scènes', 'Streaming'], bas: 'Gratuit, pour Windows 10 et 11' },
+    en: { tag: 'Your character lives on your desktop.', f: ['Wallpaper', 'Chat', 'Scenes', 'Streaming'], bas: 'Free, for Windows 10 and 11' },
+    ja: { tag: 'あなたのキャラが、デスクトップで暮らす。', f: ['壁紙', 'チャット', 'シーン', '配信'], bas: '無料、Windows 10 / 11 対応', font: 'Yu Gothic UI' },
+    'zh-CN': { tag: '你的角色，住在你的桌面上。', f: ['动态壁纸', '聊天', '场景', '直播'], bas: '免费，支持 Windows 10 和 11', font: 'Microsoft YaHei UI' },
+    es: { tag: 'Tu personaje vive en tu escritorio.', f: ['Fondo', 'Chat', 'Escenas', 'Streaming'], bas: 'Gratis, para Windows 10 y 11' },
   };
   const lang = new URLSearchParams(location.search).get('lang') || 'fr';
   const T = TEXT[lang] ?? TEXT.en;
+  document.documentElement.lang = lang;
   document.getElementById('tag').textContent = T.tag;
-  document.getElementById('badge').textContent = T.badge;
-  T.f.forEach((x, i) => { document.getElementById(`f${i + 1}`).textContent = x; });
-  if (T.font) document.body.style.setProperty('--tagfont', `"${T.font}"`);
-  // Ondes sonores de chaque côté du logo
-  for (const [id, flip] of [['w1', true], ['w2', false]]) {
-    const svg = document.getElementById(id);
-    const heights = [18, 34, 60, 90, 54, 104, 72, 40, 86, 50, 28, 14];
-    heights.forEach((h, i) => {
-      const k = flip ? heights.length - 1 - i : i;
-      const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-      Object.entries({ x: 6 + k * 18, y: 60 - h / 2, width: 7, height: h, rx: 3.5 }).forEach(([a, v]) => r.setAttribute(a, v));
-      svg.append(r);
-    });
-  }
+  document.getElementById('bas').textContent = T.bas;
+  for (const x of T.f) { const li = document.createElement('li'); li.textContent = x; document.getElementById('liste').append(li); }
+  if (T.font) document.body.style.setProperty('--police', `"${T.font}"`);
+
+  // Perspective : amène le rectangle de l'écran sur les quatre coins du moniteur,
+  // mesurés dans bg.jpg (haut gauche, haut droit, bas droit, bas gauche).
+  const COINS = [[1218, 384], [1605.5, 406], [1596.5, 684], [1206, 645]];
+  const el = document.getElementById('ecran');
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = COINS;
+  const dx1 = x1 - x2, dx2 = x3 - x2, sx = x0 - x1 + x2 - x3;
+  const dy1 = y1 - y2, dy2 = y3 - y2, sy = y0 - y1 + y2 - y3;
+  const det = dx1 * dy2 - dx2 * dy1;
+  const g = (sx * dy2 - dx2 * sy) / det, h = (dx1 * sy - sx * dy1) / det;
+  const w = el.offsetWidth, ht = el.offsetHeight;
+  el.style.transform = `matrix3d(${[
+    (x1 - x0 + g * x1) / w, (y1 - y0 + g * y1) / w, 0, g / w,
+    (x3 - x0 + h * x3) / ht, (y3 - y0 + h * y3) / ht, 0, h / ht,
+    0, 0, 1, 0,
+    x0, y0, 0, 1].join(',')})`;
 </script>
 </body>
 </html>
