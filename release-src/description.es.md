@@ -82,6 +82,13 @@ Actualización desde la 1.x: instala encima, tu configuración se conserva.
 ## Añadir animaciones
 Arrastra archivos **`.vrma`** (VRM Animation), **`.fbx`** de Mixamo («FBX Binary», *Without Skin*), **`.vmd`** (MikuMikuDance) o paquetes **`.zip`** a Configuración › Animaciones › Biblioteca de la comunidad. Clasifícalos como reposo, saludo, sueño o habla.
 
+## Contribuir en GitHub
+Codie Wallpaper es **gratuito y de código abierto** (licencia MIT), y toda ayuda es bienvenida: **[github.com/vincentchevalier711/CodieWallpaper](https://github.com/vincentchevalier711/CodieWallpaper)**
+- **Informar de un error o proponer una idea**: abre una [issue](https://github.com/vincentchevalier711/CodieWallpaper/issues).
+- **Mejorar la aplicación**: haz un fork del proyecto y abre una pull request. Las reglas están en [`CONTRIBUTING.md`](https://github.com/vincentchevalier711/CodieWallpaper/blob/main/CONTRIBUTING.md) (en inglés y francés).
+- **Versión para Linux**: aún no existe y buscamos colaboradores. Empieza por la [guía de adaptación](https://github.com/vincentchevalier711/CodieWallpaper/blob/main/docs/LINUX.md) (en inglés).
+- **Traducciones**: se hicieron automáticamente, así que las correcciones son bienvenidas.
+
 ## Privacidad
 - La aplicación solo se comunica con tu Pod, en tu red local, salvo si activas una plataforma de streaming (lectura anónima de Twitch, o las cuentas y claves que añadas), un servidor MCP en línea o la clonación de voz (servicio del Pod).
 - Las claves, los tokens y el identificador de emparejamiento están cifrados por Windows y nunca se envían al Pod.

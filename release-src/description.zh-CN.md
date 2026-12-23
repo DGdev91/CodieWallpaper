@@ -51,6 +51,13 @@
 ## 添加动画  
 将 **`.vrma`**（VRM 动画）、来自 Mixamo 的 **`.fbx`**（“FBX Binary”，*Without Skin*）或 **`.zip`** 包拖入「设置 › 社区库」。将它们分类为待机、问候、睡眠或对话。
 
+## 在 GitHub 上参与贡献
+Codie Wallpaper 是**免费的开源项目**（MIT 许可证），欢迎大家参与：**[github.com/vincentchevalier711/CodieWallpaper](https://github.com/vincentchevalier711/CodieWallpaper)**
+- **报告问题或提出建议**：请提交 [Issue](https://github.com/vincentchevalier711/CodieWallpaper/issues)。
+- **改进应用**：Fork 本项目并提交 Pull Request。规则见 [`CONTRIBUTING.md`](https://github.com/vincentchevalier711/CodieWallpaper/blob/main/CONTRIBUTING.md)（英文和法文）。
+- **Linux 版本**：目前还没有，正在寻找贡献者。请先阅读[移植指南](https://github.com/vincentchevalier711/CodieWallpaper/blob/main/docs/LINUX.md)（英文）。
+- **翻译**：目前为自动翻译，欢迎指正。
+
 ## 隐私保护  
 - 应用仅与你的 **Pod** 在本地网络中通信。例外情况：如果你启用了 Twitch 聊天（匿名读取），以及使用了语音克隆功能（由 Pod 提供）。  
 - 配对标识符由 Windows 加密处理。  
