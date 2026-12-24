@@ -32,12 +32,12 @@
     "ws": "^8.23.3"
   },
   "devDependencies": {
-    "electron": "^45.8.2",
+    "electron": "^46.0.0-beta.7",
     "electron-builder": "^26.18.0"
   },
   "allowScripts": {
     "koffi@2.16.4": true,
-    "electron@45.8.2": true
+    "electron@46.0.0-beta.7": true
   },
   "author": "Codie Wallpaper contributors",
   "license": "MIT",

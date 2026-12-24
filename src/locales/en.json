@@ -2472,5 +2472,10 @@
   "Taille du personnage": "Character size",
   "Petit": "Small",
   "Moyen": "Medium",
-  "Grand": "Large"
+  "Grand": "Large",
+  "Choisir la fenêtre ou l’écran…": "Choose window or screen…",
+  "Rechoisir la fenêtre du jeu": "Choose the game window again",
+  "La fenêtre est demandée à la prochaine capture, puis retenue pour ce jeu.": "The window is asked for at the next capture, then remembered for this game.",
+  "Source choisie": "Chosen source",
+  "Choisir la fenêtre": "Choose window"
 }

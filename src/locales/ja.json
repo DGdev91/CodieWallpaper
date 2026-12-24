@@ -2472,5 +2472,10 @@
   "Taille du personnage": "キャラクターの大きさ",
   "Petit": "小",
   "Moyen": "中",
-  "Grand": "大"
+  "Grand": "大",
+  "Choisir la fenêtre ou l’écran…": "ウィンドウまたは画面を選択…",
+  "Rechoisir la fenêtre du jeu": "ゲームのウィンドウを選び直す",
+  "La fenêtre est demandée à la prochaine capture, puis retenue pour ce jeu.": "次のキャプチャ時にウィンドウを確認し、このゲーム用に記憶します。",
+  "Source choisie": "選択したソース",
+  "Choisir la fenêtre": "ウィンドウを選択"
 }

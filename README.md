@@ -51,7 +51,7 @@ On Linux your desktop wallpaper is **not** replaced: the character stands on the
 - **Automatic pause on fullscreen or maximized windows, and game detection**: KDE Wayland only.
 - **No tray icon** (GNOME without the AppIndicator extension): run the AppImage again to open the settings, or with `--chat`, `--mic` or `--quit`. You can bind these to system shortcuts.
 - **Push-to-talk**: one press starts listening, silence or a second press sends.
-- **Screen capture** on Wayland uses Spectacle (KDE) or grim (wlroots); elsewhere the system asks for permission.
+- **Screen capture** on Wayland goes through `xdg-desktop-portal` and PipeWire: you pick a window or screen in the system dialog, and the app only sees that one. The choice is remembered (one for screen sharing, one per game) and can be changed in the settings.
 - The transparent area of the window also receives clicks, so keep desktop icons out from under it.
 
 ## Running from source
@@ -65,7 +65,7 @@ Build scripts (output in `dist/`):
 
 Building the AppImage needs a Linux environment. On Windows we recommend WSL: run `./build_linux.sh` inside it, with Node.js installed in WSL.
 
-You need Linux, or Windows 10 or 11, and Node.js 24 or newer.
+You need Linux, or Windows 10 or 11, and Node.js 22.12 or newer.
 
 ```sh
 npm install

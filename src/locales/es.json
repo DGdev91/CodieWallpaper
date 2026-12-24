@@ -2472,5 +2472,10 @@
   "Taille du personnage": "Tamaño del personaje",
   "Petit": "Pequeño",
   "Moyen": "Mediano",
-  "Grand": "Grande"
+  "Grand": "Grande",
+  "Choisir la fenêtre ou l’écran…": "Elegir ventana o pantalla…",
+  "Rechoisir la fenêtre du jeu": "Volver a elegir la ventana del juego",
+  "La fenêtre est demandée à la prochaine capture, puis retenue pour ce jeu.": "La ventana se pide en la próxima captura y se recuerda para este juego.",
+  "Source choisie": "Fuente elegida",
+  "Choisir la fenêtre": "Elegir ventana"
 }

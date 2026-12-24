@@ -61,7 +61,7 @@ Sous Linux, le fond d’écran de ton bureau n’est **pas** remplacé : le pers
 - **Pause automatique en plein écran ou fenêtre agrandie, et détection des jeux** : KDE Wayland seulement.
 - **Sans icône dans la barre des tâches** (GNOME sans l’extension AppIndicator) : relance l’AppImage pour ouvrir les réglages, ou avec `--chat`, `--mic` ou `--quit`. Tu peux les associer à des raccourcis du système.
 - **Appuyer pour parler** : un appui lance l’écoute ; le silence ou un second appui envoie.
-- **Capture d’écran** : sous Wayland, avec Spectacle (KDE) ou grim (wlroots) ; ailleurs, le système demande l’autorisation.
+- **Capture d’écran** : sous Wayland, par `xdg-desktop-portal` et PipeWire : tu choisis une fenêtre ou un écran dans la fenêtre du système, et l’application ne voit que cela. Le choix est retenu (un pour le partage d’écran, un par jeu) et se change dans les réglages.
 - La zone transparente de la fenêtre reçoit aussi les clics : évite de la placer sur les icônes du bureau.
 
 ## Installation (développement)
@@ -75,7 +75,7 @@ Scripts de compilation (résultat dans `dist/`) :
 
 Créer l’AppImage demande un environnement Linux. Sous Windows, nous conseillons WSL : lance-y `./build_linux.sh`, avec Node.js installé dans WSL.
 
-Il faut Linux, ou Windows 10 ou 11, et Node.js 24 ou plus récent.
+Il faut Linux, ou Windows 10 ou 11, et Node.js 22.12 ou plus récent.
 
 ```powershell
 npm install

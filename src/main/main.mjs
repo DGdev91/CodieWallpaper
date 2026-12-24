@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Device, appHome, loadDevice, saveDevice, setProtector, listDevices, activateDevice, forgetDevice, renameDevice } from '../shared/device.mjs';
+import * as vault from './vault.mjs';
 import { discoverPods } from '../shared/discovery.mjs';
 import { exportModel, importLocalVrm, listCustomModels, listLocalVrms } from '../shared/models.mjs';
 import { registerStudioScheme, setupStudio, openStudio } from './studio.mjs';
@@ -32,7 +33,7 @@ import { TwitchBot, twitchDeviceStart, twitchDeviceWait, YouTubeChat, KickChat, 
 import { listAppWindows } from './perf-native.mjs';
 import { KwinBridge } from './kwin-bridge.mjs';
 import { setStacking } from './x11-state.mjs';
-import { linuxStartsAtLogin, linuxSetStartAtLogin } from './linux-desktop.mjs';
+import { linuxStartsAtLogin, linuxSetStartAtLogin, usesPortal, portalCapture, portalForget } from './linux-desktop.mjs';
 import { detectEmotion, parseModelEmotion, FACE } from '../shared/emotions.mjs';
 import { PERF_DEFAULTS, normalizeExe } from './perf-rules.mjs';
 import { DemoDevice, prepareDemoHome } from './demo.mjs';
@@ -545,15 +546,22 @@ const offlineFile = () => path.join(appHome(), 'offline-chat.bin');
 let offline = null, offlineTimer = null;
 function offlineItems() {
   if (offline) return offline;
-  try { offline = JSON.parse(safeStorage.decryptString(fs.readFileSync(offlineFile()))); } catch { offline = []; }
+  try {
+    const f = fs.readFileSync(offlineFile()), s = f.toString('utf8');
+    offline = JSON.parse(vault.decrypt(s.startsWith('k1:') ? s : f.toString('base64')));
+  } catch {
+    offline = [];
+    // Illisible (chiffrée par une version précédente) : gardée de côté avant d'être remplacée.
+    try { fs.copyFileSync(offlineFile(), `${offlineFile()}.old`, fs.constants.COPYFILE_EXCL); } catch { /* rien à garder */ }
+  }
   if (!Array.isArray(offline)) offline = [];
   return offline;
 }
 function saveOffline() {
   clearTimeout(offlineTimer);
   offlineTimer = setTimeout(() => {
-    if (!safeStorage.isEncryptionAvailable()) return; // pas de chiffrement : rien sur le disque
-    fs.writeFile(offlineFile(), safeStorage.encryptString(JSON.stringify(offline ?? [])), () => {});
+    if (!vault.ready()) return; // pas de chiffrement : rien sur le disque
+    fs.writeFile(offlineFile(), vault.encrypt(JSON.stringify(offline ?? [])), () => {});
   }, 1500);
 }
 const OFF_LABEL = { game: '📷 Capture du jeu', screen: '🖥 Commentaire de l’écran', twitch: '💬 Chat du stream', event: '' };
@@ -1115,7 +1123,7 @@ function integrationsCfg() {
 function decryptSecret(id) {
   const enc = settings.mcpSecrets?.[id];
   if (!enc) return null;
-  try { return safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(Buffer.from(enc, 'base64')) : null; } catch { return null; }
+  try { return vault.decrypt(enc); } catch { return null; }
 }
 // Jetons de connexion par compte (OAuth), chiffrés comme les clés.
 const oauthCache = new Map();
@@ -1125,7 +1133,7 @@ function oauthStore(id) {
       if (!oauthCache.has(id)) {
         const enc = settings.mcpOAuth?.[id];
         let v = {};
-        try { if (enc) v = JSON.parse(safeStorage.decryptString(Buffer.from(enc, 'base64'))); } catch { v = {}; }
+        try { if (enc) v = JSON.parse(vault.decrypt(enc)); } catch { v = {}; }
         oauthCache.set(id, v);
       }
       return oauthCache.get(id);
@@ -1133,8 +1141,8 @@ function oauthStore(id) {
     set: patch => {
       const v = { ...oauthCache.get(id), ...patch };
       oauthCache.set(id, v);
-      if (!safeStorage.isEncryptionAvailable()) return;
-      settings = { ...settings, mcpOAuth: { ...settings.mcpOAuth, [id]: safeStorage.encryptString(JSON.stringify(v)).toString('base64') } };
+      if (!vault.ready()) return;
+      settings = { ...settings, mcpOAuth: { ...settings.mcpOAuth, [id]: vault.encrypt(JSON.stringify(v)) } };
       saveSettings();
     },
   };
@@ -1290,10 +1298,10 @@ const platCfg = () => ({ kick: {}, youtube: {}, tiktok: {}, streamerbot: { host:
 function secretGet(name) {
   const enc = settings.platformSecrets?.[name];
   if (!enc) return null;
-  try { return JSON.parse(safeStorage.decryptString(Buffer.from(enc, 'base64'))); } catch { return null; }
+  try { return JSON.parse(vault.decrypt(enc)); } catch { return null; }
 }
 function secretSet(name, value) {
-  const enc = value == null ? undefined : safeStorage.encryptString(JSON.stringify(value)).toString('base64');
+  const enc = value == null ? undefined : vault.encrypt(JSON.stringify(value));
   settings = { ...settings, platformSecrets: { ...settings.platformSecrets, [name]: enc } };
   saveSettings();
 }
@@ -1672,6 +1680,14 @@ function demoSources() {
     thumb: nativeImage.createFromPath(f).resize({ width: 240, quality: 'good' }).toDataURL(),
   }));
 }
+// Portail Wayland : oublier un choix (« game: » ou « share »), puis redemander le partage.
+ipcMain.handle('screen:portal', ok(() => usesPortal && !DEMO));
+ipcMain.handle('screen:repick', ok(async (kind, exe) => {
+  const key = kind === 'share' ? 'share' : `game:${String(exe ?? '').toLowerCase()}`; // sans exe : tous les jeux
+  await portalForget(key);
+  if (kind === 'share' || exe) await portalCapture(key, 1600);
+  return true;
+}));
 ipcMain.handle('screen:status', ok(() => share.status));
 ipcMain.handle('screen:toggle', ok(async on => { if (on) await startShare(); else share.stop(); return share.status; }));
 ipcMain.handle('screen:now', ok(async () => { if (!shareSlot) shareSlot = await currentSlot(); return share.tick(true); }));
@@ -1720,7 +1736,7 @@ ipcMain.handle('mcp:refresh', ok(() => mcp.refresh().then(() => mcp.status())));
 // Secret d'un serveur : { key, env, headers } (ou une clé seule) ; null = tout oublier.
 function setMcpSecret(id, value) {
   if (value == null) { forgetMcpSecrets(id); return; }
-  if (!safeStorage.isEncryptionAvailable()) throw new Error(t('Chiffrement indisponible : clé non enregistrée.'));
+  if (!vault.ready()) throw new Error(t('Chiffrement indisponible : clé non enregistrée.'));
   let obj = typeof value === 'string' ? { key: value } : value;
   // Modification : une valeur null garde celle déjà enregistrée ; clé non fournie = gardée.
   if (obj.merge) {
@@ -1729,7 +1745,7 @@ function setMcpSecret(id, value) {
     obj = { key: obj.key === undefined ? old.key : obj.key, env: keep(obj.env, old.env), headers: keep(obj.headers, old.headers) };
   }
   const v = JSON.stringify({ key: obj.key ?? null, env: obj.env ?? {}, headers: obj.headers ?? {} });
-  settings = { ...settings, mcpSecrets: { ...settings.mcpSecrets, [id]: safeStorage.encryptString(v).toString('base64') } };
+  settings = { ...settings, mcpSecrets: { ...settings.mcpSecrets, [id]: vault.encrypt(v) } };
   saveSettings();
 }
 ipcMain.handle('mcp:setSecret', ok((id, value) => { setMcpSecret(id, value); return true; }));
@@ -1829,14 +1845,9 @@ ipcMain.handle('voice:pickFile', ok(async () => {
 ipcMain.handle('voice:upload', ok(opts => characters.uploadVoice(opts)));
 ipcMain.handle('device:api', ok((method, sub, body) => dev().request(method, `/v1/api/data/user${sub}`, body)));
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   setLanguage(resolveLanguage(settings.language, app.getLocale()));
-  if (safeStorage.isEncryptionAvailable()) {
-    setProtector({
-      encrypt: s => safeStorage.encryptString(s).toString('base64'),
-      decrypt: s => safeStorage.decryptString(Buffer.from(s, 'base64')),
-    });
-  }
+  if (await vault.init(safeStorage, appHome())) setProtector(vault);
   if (!SHOTS) createTray();
   // Le démarrage automatique peut aussi être coupé dans le Gestionnaire des tâches.
   try { settings.startAtLogin = isStartAtLogin(); } catch { /* non pris en charge */ }
