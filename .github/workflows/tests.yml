@@ -1,0 +1,59 @@
+# Lance les tests sur chaque pull request vers main.
+#
+# « pull_request » (et surtout pas « pull_request_target ») : le code d'un fork
+# s'exécute sans aucun secret et avec un jeton en lecture seule.
+# Ni artefact ni cache : rien ne s'accumule dans le stockage du compte.
+name: Tests
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Un nouvel envoi sur la même pull request annule les tests précédents.
+concurrency:
+  group: tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Tests (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest }
+          - { name: Linux, os: ubuntu-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Linux : testé dès que package.json contient « build.linux ». Le nom de la
+      # vérification existe déjà, pour pouvoir la rendre obligatoire sans blocage.
+      - id: support
+        env:
+          SYSTEM: ${{ matrix.name }}
+        run: |
+          if [ "$SYSTEM" = Linux ] && ! jq -e .build.linux package.json > /dev/null; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Linux n'est pas encore pris en charge : tests ignorés"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.support.outputs.run == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - if: steps.support.outputs.run == 'true'
+        run: npm ci
+      - if: steps.support.outputs.run == 'true'
+        run: npm test
