@@ -2596,5 +2596,7 @@
   "Zoom": "缩放",
   "Zoom de la frise : molette sur la frise (Maj + molette ou bouton droit glissé pour naviguer), touches + et −, 0 pour tout voir": "时间轴缩放：在时间轴上滚动滚轮（Shift + 滚轮或右键拖拽以导航），使用 + 和 − 键，按 0 查看完整画面",
   "Zoomer (molette)": "缩放（滚轮）",
-  "Zoomer la frise (+)": "放大时间轴 (+)"
+  "Zoomer la frise (+)": "放大时间轴 (+)",
+  "Personnage dans une fenêtre flottante, au lieu du fond d’écran": "在悬浮窗口中显示角色（代替壁纸）",
+  "La fenêtre se déplace à la souris ; taille et premier plan se règlent par clic droit sur l’icône de la barre des tâches. Arrière-plan, scènes et position horizontale / verticale ne s’appliquent pas.": "用鼠标拖动即可移动窗口；右键单击任务栏图标可设置大小和置顶。背景、场景以及水平/垂直位置不适用。"
 }

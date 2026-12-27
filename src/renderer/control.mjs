@@ -36,6 +36,7 @@ function render() {
     el.nextElementSibling.textContent = fmt(id, el.value);
   }
   $('lookAtCursor').checked = !!settings.lookAtCursor;
+  $('floating').checked = !!settings.floating;
   $('startAtLogin').checked = !!settings.startAtLogin;
   $('updateMode').value = settings.updates ?? 'auto';
   $('speech').value = settings.speech ?? 'client';
@@ -57,6 +58,9 @@ for (const id of SLIDERS) {
     set({ [id]: Number(e.target.value) });
   });
 }
+// Linux is always floating: the choice only exists on Windows.
+$('floatingRow').hidden = !navigator.platform.startsWith('Win');
+$('floating').onchange = e => set({ floating: e.target.checked });
 $('lookAtCursor').onchange = e => set({ lookAtCursor: e.target.checked });
 $('startAtLogin').onchange = e => set({ startAtLogin: e.target.checked });
 $('updateMode').onchange = e => set({ updates: e.target.value });
