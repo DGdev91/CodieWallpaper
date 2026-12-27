@@ -5,11 +5,11 @@ const $ = id => document.getElementById(id);
 const api = window.codie;
 
 let info = null;            // { slot, name, portrait }
-let cursor = null;          // page d'historique suivante
-let pending = null;         // tour lancé depuis cette fenêtre : { turnId, el }
-let attachment = null;      // data URL JPEG/PNG prête à envoyer
+let cursor = null;          // next page of history
+let pending = null;         // turn started from this window: { turnId, el }
+let attachment = null;      // JPEG/PNG data URL ready to send
 let speech = 'client';
-const screenTurns = new Map(); // turnId -> bulle d'un commentaire d'écran
+const screenTurns = new Map(); // turnId -> bubble of a screen comment
 
 const STATUS = {
   Idle: ['ok', 'Disponible'], Thinking: ['busy', 'Réfléchit…'], Talking: ['busy', 'Parle…'],
@@ -33,7 +33,7 @@ function setAvatar(el) {
   else { el.style.backgroundImage = ''; el.textContent = (info?.name ?? '?').trim().charAt(0).toUpperCase(); }
 }
 
-// Mise en forme légère : **gras**, *italique*, `code`, liens https.
+// Light formatting: **bold**, *italic*, `code`, https links.
 function render(text) {
   const esc = text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   return esc
@@ -80,7 +80,7 @@ function bubble({ role, text = '', at, typing = false, image = null, imageId = n
     img.src = image;
     body.append(img);
   } else if (imageId) {
-    // Photo de l'historique : demandée au Pod ; si elle n'y est plus, « 📷 Photo ».
+    // History photo: requested from the Pod; if it is no longer there, "📷 Photo".
     const img = document.createElement('img');
     img.className = 'photo loading';
     img.alt = t('📷 Photo');
@@ -127,7 +127,7 @@ function withDays(nodes) {
 function scrollToEnd() { const s = $('scroller'); s.scrollTop = s.scrollHeight; }
 function updateEmpty() { $('empty').hidden = $('messages').children.length > 0; }
 
-// ---- Mémoire : historique du Pod, ou conversation hors mémoire (gardée sur ce PC) ----------------
+// ---- Memory: Pod history, or off-memory conversation (kept on this PC) ----------------
 let memory = { mode: 'on', reason: null };
 function offlineBanner() {
   const b = document.createElement('div');
@@ -157,7 +157,7 @@ async function showOffline() {
   updateEmpty();
   requestAnimationFrame(scrollToEnd);
 }
-// Le réglage ou le stream change : la discussion bascule d'elle-même.
+// The setting or the stream changes: the chat switches by itself.
 function applyMemory(m = { mode: 'on' }) {
   const changed = m.mode !== memory.mode || m.reason !== memory.reason || m.game !== memory.game;
   memory = m;
@@ -181,7 +181,7 @@ async function loadHistory(older = false) {
       s.scrollTop = s.scrollHeight - before;
     } else {
       box.replaceChildren(...withDays(nodes));
-      for (const c of confirmCards.values()) box.append(c.card); // demande d'autorisation en attente : elle reste
+      for (const c of confirmCards.values()) box.append(c.card); // pending permission request: it stays
       requestAnimationFrame(scrollToEnd);
     }
     updateEmpty();
@@ -246,9 +246,9 @@ function finish(el, turn) {
 }
 
 const TERMINAL = ['completed', 'failed', 'cancelled'];
-// Tours du micro du PC : ta phrase (transcrite par le Pod), puis sa réponse.
+// Turns from the PC microphone: your sentence (transcribed by the Pod), then her answer.
 const micTurns = new Map(); // turnId -> { user, bot }
-// Reprise de phrase : la bulle de la première phrase est reprise par le tour fusionné.
+// Sentence resumption: the bubble of the first sentence is taken over by the merged turn.
 const mergedAway = new Set();
 let carried = null;
 api.on('mic:merged', ({ from }) => {
@@ -285,7 +285,7 @@ function micTurn(tu) {
   if (!m.bot && (tu.text || ['thinking', 'responding'].includes(tu.state))) { m.bot = bubble({ role: 'bot', typing: true }); append(m.bot); }
   if (m.bot && tu.text) contentOf(m.bot).innerHTML = render(tu.text);
   if (TERMINAL.includes(tu.state)) {
-    // Annulé avant d'avoir rien dit (clic trop bref, Échap) : la bulle disparaît.
+    // Cancelled before saying anything (click too short, Esc): the bubble disappears.
     if (tu.state === 'cancelled' && !tu.transcript && !tu.text) { m.user.remove(); m.bot?.remove(); micTurns.delete(tu.turnId); return; }
     if (!tu.transcript && m.said.classList.contains('transcribing')) m.said.textContent = t('(rien compris)');
     if (m.bot) finish(m.bot, tu);
@@ -294,7 +294,7 @@ function micTurn(tu) {
   scrollToEnd();
 }
 
-// Demande d'autorisation d'un outil (MCP) : carte avec boutons. Seul un clic ici répond.
+// Permission request for a tool (MCP): card with buttons. Only a click here answers.
 const confirmCards = new Map();
 api.on('confirm:ask', c => showConfirm(c));
 function showConfirm(c) {
@@ -321,7 +321,7 @@ function showConfirm(c) {
   confirmCards.set(c.id, { card, row, timer });
   append(card);
 }
-// Storybook : ?preview&confirm=1 affiche une demande fictive.
+// Storybook: ?preview&confirm=1 shows a fictional request.
 if (new URLSearchParams(location.search).get('confirm')) setTimeout(() => showConfirm({ id: 'demo', title: t('Autoriser « {tool} » ?', { tool: 'browser_navigate' }), body: t('Le Pod veut utiliser {server}.', { server: 'Navigateur' }), detail: '{\n "url": "https://www.google.ca"\n}', seconds: 10 }), 0);
 if (new URLSearchParams(location.search).get('confirm')) setTimeout(scrollToEnd, 3000);
 api.on('confirm:done', ({ id, yes, why }) => {
@@ -338,13 +338,13 @@ api.on('confirm:done', ({ id, yes, why }) => {
 
 api.on('chat:turn', t => {
   if (t.source === 'mic') { micTurn(t); return; }
-  if (t.source === 'fool') return; // réaction affichée dans la fenêtre du Jeu du Fou
-  // Commentaire du partage d'écran : sa propre bulle, marquée.
+  if (t.source === 'fool') return; // reaction displayed in the Fool's game window
+  // Screen sharing comment: its own bubble, marked.
   if (t.source === 'screen' || t.source === 'twitch' || t.source === 'event' || t.source === 'game') {
     let el = screenTurns.get(t.turnId);
     if (!el) {
       el = bubble({ role: 'bot', typing: true, tag: t.source === 'twitch' ? '📺 Chat Twitch' : t.source === 'game' ? (t.meta?.game ? ['🎮 À propos de {game}', { game: t.meta.game }] : '🎮 À propos de ton jeu') : t.meta?.kind === 'break' ? '⏰ Pause' : t.source === 'event' ? '⭐ Remerciement' : '👁 À propos de ton écran' });
-      // Les messages du chat auxquels elle répond.
+      // The chat messages she is answering.
       const tag = el.querySelector('.tag');
       for (const p of t.meta?.picked ?? []) {
         const q = document.createElement('div');
@@ -358,7 +358,7 @@ api.on('chat:turn', t => {
     }
     if (t.text) contentOf(el).innerHTML = render(t.text);
     if (TERMINAL.includes(t.state)) {
-      // Rien à dire : on retire la bulle plutôt que d'afficher un vide.
+      // Nothing to say: the bubble is removed rather than showing an empty one.
       if (t.state === 'completed' && !t.text) el.remove();
       else if (t.state !== 'completed') finish(el, t);
       screenTurns.delete(t.turnId);
@@ -375,9 +375,8 @@ api.on('chat:turn', t => {
 
 api.on('character:state', s => setStatus(s.state));
 
-// ---- Pièces jointes -----------------------------------------------------------
-// Les images sont réduites (1600 px max) et compressées en JPEG sous 1 Mo,
-// la limite du Pod.
+// ---- Attachments -----------------------------------------------------------
+// Images are reduced (1600 px max) and compressed to JPEG under 1 MB, the Pod limit.
 async function prepareImage(src) {
   const img = new Image();
   img.src = src;
@@ -435,7 +434,7 @@ document.addEventListener('drop', e => {
   const f = [...e.dataTransfer.files].find(x => x.type.startsWith('image/'));
   if (f) attachBlob(f);
 });
-// Clic sur une photo : agrandissement.
+// Click on a photo: enlargement.
 document.addEventListener('click', e => {
   const img = e.target.closest('.msg .photo');
   if (img) {
@@ -450,7 +449,7 @@ document.addEventListener('click', e => {
   if (a) { e.preventDefault(); api.openExternal(a.href); }
 });
 
-// ---- Saisie ---------------------------------------------------------------
+// ---- Input ---------------------------------------------------------------
 function autosize() { const t = $('input'); t.style.height = 'auto'; t.style.height = `${Math.min(t.scrollHeight, 180)}px`; }
 $('input').addEventListener('input', () => { autosize(); refreshSend(); });
 $('input').addEventListener('keydown', e => {
@@ -474,9 +473,9 @@ $('voiceBtn').onclick = () => {
   renderVoice();
 };
 
-// ---- Mode streaming : bandeau « en direct » (les réglages sont dans Réglages › Streaming)
+// ---- Streaming mode: "live" banner (the settings are in Settings › Streaming)
 let shareStatus = { enabled: false };
-let shareSource = null; // source d'écran choisie (Réglages › Streaming), pour la capture jointe
+let shareSource = null; // chosen screen source (Settings › Streaming), for the attached capture
 const SHARE_TEXT = { watching: 'En direct', waiting: 'En direct : en attente que tu aies fini de parler', commenting: 'Réagit…' };
 
 function renderShare() {
@@ -505,7 +504,7 @@ $('shareChatBtn').onclick = () => api.screenChatNow().catch(e => { shareStatus =
 $('shareStopBtn').onclick = async () => { shareStatus = await api.screenToggle(false); renderShare(); };
 api.on('screen:status', s => { shareStatus = s; renderShare(); });
 
-// ---- Sélecteur de personnage et de tenue -------------------------------------
+// ---- Character and outfit selector -------------------------------------
 const PROGRESS = {
   switch: 'Changement de personnage…', outfit: 'Changement de tenue…',
   download: 'Téléchargement du modèle…', upload: 'Envoi du modèle…',
@@ -614,7 +613,7 @@ api.on('character:progress', p => {
   $('statusText').textContent = `${t(PROGRESS[p.step] ?? 'Un instant…')}${p.status && p.status !== 'SUCCESS' ? ` (${String(p.status).toLowerCase()})` : ''}`;
 });
 
-// ---- Démarrage ----------------------------------------------------------------
+// ---- Startup ----------------------------------------------------------------
 async function init() {
   const env = await api.windowEnv();
   if (!env.mica) document.body.classList.add('solid');

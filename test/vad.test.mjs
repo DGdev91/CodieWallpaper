@@ -6,7 +6,7 @@ const frame = amp => { const f = new Int16Array(320); for (let i = 0; i < f.leng
 
 test('parole : début après quelques blocs forts, pré-enregistrement, fin après le silence', () => {
   const v = new Vad({ silenceMs: 200, startFrames: 3, preRollMs: 100 });
-  for (let i = 0; i < 50; i++) assert.equal(v.feed(frame(0.002)), null); // bruit de fond
+  for (let i = 0; i < 50; i++) assert.equal(v.feed(frame(0.002)), null); // background noise
   assert.equal(v.feed(frame(0.3)), null);
   assert.equal(v.feed(frame(0.3)), null);
   const s = v.feed(frame(0.3));
@@ -58,10 +58,10 @@ test('reprise de phrase : seulement pendant sa réflexion', async () => {
   const now = 100000;
   const prev = { at: now - 2000, ms: 3000, responded: false, done: false };
   assert.equal(canMerge(prev, now), true);
-  assert.equal(canMerge({ ...prev, responded: true }, now), false); // elle a commencé à répondre
+  assert.equal(canMerge({ ...prev, responded: true }, now), false); // she started answering
   assert.equal(canMerge({ ...prev, done: true }, now), false);
   assert.equal(canMerge(prev, now, { enabled: false }), false);
   assert.equal(canMerge({ ...prev, at: now - MERGE_WINDOW_MS - 1 }, now), false);
-  assert.equal(canMerge({ ...prev, ms: 27000 }, now), false); // plus de place dans le tour
+  assert.equal(canMerge({ ...prev, ms: 27000 }, now), false); // no more room in the turn
   assert.equal(canMerge(null, now), false);
 });

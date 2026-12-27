@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Serveur MCP (stdio) de l'éditeur d'animations : permet à Claude de lire et
-// modifier l'animation ouverte, de regarder la vue 3D et d'analyser la fluidité.
-// Il relaie chaque appel au pont HTTP local de l'éditeur (bridge.json).
-//   claude mcp add codie-anim -- node <chemin>/mcp-server.mjs
-// Aucune dépendance : JSON-RPC 2.0, un message par ligne.
+// MCP server (stdio) of the animation editor: lets Claude read and modify the open
+// animation, look at the 3D view and analyse smoothness.
+// It relays each call to the local HTTP bridge of the editor (bridge.json).
+//   claude mcp add codie-anim -- node <path>/mcp-server.mjs
+// No dependency: JSON-RPC 2.0, one message per line.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -53,7 +53,7 @@ const TOOLS = [
 function readBridge() {
   try {
     const b = JSON.parse(fs.readFileSync(BRIDGE(), 'utf8'));
-    try { process.kill(b.pid, 0); } catch { return null; } // processus disparu
+    try { process.kill(b.pid, 0); } catch { return null; } // process gone
     return b;
   } catch { return null; }
 }
@@ -73,7 +73,7 @@ async function callEditor(tool, args) {
 async function openEditor({ hidden = false, model } = {}) {
   if (readBridge()) return { already_open: true };
   const require = createRequire(import.meta.url);
-  const electron = require('electron'); // chemin du binaire
+  const electron = require('electron'); // path of the binary
   const env = { ...process.env };
   if (hidden) env.CODIE_AE_HIDDEN = '1';
   if (model) env.CODIE_AE_MODEL = model;
@@ -83,9 +83,9 @@ async function openEditor({ hidden = false, model } = {}) {
   for (let i = 0; i < 80; i++) {
     await new Promise(r => setTimeout(r, 250));
     if (readBridge()) {
-      // Attend que le modèle soit chargé.
+      // Waits until the model is loaded.
       for (let j = 0; j < 80; j++) {
-        try { const s = await callEditor('get_state', {}); if (s?.model_file || j > 60) return { opened: true, hidden, state: s }; } catch { /* pas prêt */ }
+        try { const s = await callEditor('get_state', {}); if (s?.model_file || j > 60) return { opened: true, hidden, state: s }; } catch { /* not ready */ }
         await new Promise(r => setTimeout(r, 250));
       }
     }
@@ -106,7 +106,7 @@ async function runTool(name, args) {
 }
 const text = v => ({ content: [{ type: 'text', text: typeof v === 'string' ? v : JSON.stringify(v, null, 1) }] });
 
-// ---- JSON-RPC sur stdio ------------------------------------------------------------
+// ---- JSON-RPC over stdio ------------------------------------------------------------
 const send = msg => process.stdout.write(JSON.stringify(msg) + '\n');
 async function handle(msg) {
   const { id, method, params } = msg;
@@ -125,12 +125,12 @@ async function handle(msg) {
     case 'tools/list': return reply({ tools: TOOLS });
     case 'tools/call': {
       const { name, arguments: args } = params ?? {};
-      if (!TOOLS.some(t => t.name === name)) return fail(-32602, `outil inconnu : ${name}`);
+      if (!TOOLS.some(t => t.name === name)) return fail(-32602, `unknown tool: ${name}`);
       try { return reply(await runTool(name, args ?? {})); }
       catch (e) { return reply({ content: [{ type: 'text', text: `Erreur : ${e.message}` }], isError: true }); }
     }
     default:
-      if (id !== undefined) fail(-32601, `méthode inconnue : ${method}`);
+      if (id !== undefined) fail(-32601, `unknown method: ${method}`);
   }
 }
 
@@ -148,5 +148,5 @@ process.stdin.on('data', chunk => {
     handle(msg).catch(e => process.stderr.write(`${e.stack}\n`));
   }
 });
-// Fin de stdin : on laisse la boucle se vider (process.exit ici plante libuv sous Windows).
+// End of stdin: we let the loop drain (process.exit here crashes libuv on Windows).
 process.stdin.on('end', () => { process.exitCode = 0; });

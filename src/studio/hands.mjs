@@ -1,11 +1,11 @@
-// Préréglages de position des doigts.
+// Finger position presets.
 //
-// Chaque préréglage décrit la main GAUCHE de façon sémantique ; la main droite
-// en est le miroir. Les axes de flexion sont calculés sur le squelette réel du
-// modèle (direction de repos de chaque doigt, paume vers -Y en pose en T), ce
-// qui s'adapte aux pouces orientés différemment selon les modèles.
-//   doigt : { c: [flexion phalange 1, 2, 3] en degrés, s: écart (vers le pouce > 0) }
-//   pouce : { c: [flexion 1, 2, 3], s: écart hors de la paume, t: rotation sur lui-même }
+// Each preset describes the LEFT hand semantically; the right hand is its mirror.
+// The flexion axes are computed on the real skeleton of the model (rest direction of
+// each finger, palm towards -Y in T pose), which adapts to thumbs oriented
+// differently depending on the model.
+//   finger: { c: [flexion of phalanx 1, 2, 3] in degrees, s: spread (towards the thumb > 0) }
+//   thumb : { c: [flexion 1, 2, 3], s: spread out of the palm, t: rotation on itself }
 import * as THREE from 'three';
 import { mirrorQuat, util } from './rig.mjs';
 
@@ -28,7 +28,7 @@ export const PRESETS = {
     contact: { bone: 'IndexDistal', at: 1, offset: [0, -0.006, 0] } },
   heart: { label: 'Cœur (moitié, à deux mains)', fingers: { Index: F(25, 62, 40, -2), Middle: F(28, 64, 40, 0), Ring: F(30, 66, 40, 2), Little: F(32, 68, 40, 3) }, thumb: { c: [8, 12, 12], s: 14, t: 0 } },
   fingerHeart: { label: 'Cœur pouce + index (coréen)', fingers: { Index: F(48, 22, 8, 6), Middle: FIST, Ring: FIST, Little: FIST }, thumb: { c: [20, 5, 0], s: -30, t: 30 },
-    // Le bout du pouce croise le milieu de l'index, côté paume.
+    // The tip of the thumb crosses the middle of the index, on the palm side.
     contact: { bone: 'IndexIntermediate', at: 0.5, offset: [0, -0.009, -0.006] } },
   oshinokoHeart: { label: 'Cœur index + majeur (Oshi no Ko / idol)', fingers: { Index: F(85, 8, 5, 3), Middle: F(8, 88, 35, -3), Ring: FIST, Little: FIST }, thumb: { c: [30, 45, 45], s: -18, t: 15 } },
   grope: { label: 'Groping (main qui saisit)', fingers: { Index: F(35, 45, 30, 9), Middle: F(38, 48, 30, 2), Ring: F(40, 50, 30, -5), Little: F(42, 52, 30, -12) }, thumb: { c: [26, 18, 12], s: 8, t: 10 } },
@@ -38,7 +38,7 @@ export const PRESETS = {
 
 const JOINTS = { Thumb: ['Metacarpal', 'Proximal', 'Distal'], Index: ['Proximal', 'Intermediate', 'Distal'], Middle: ['Proximal', 'Intermediate', 'Distal'], Ring: ['Proximal', 'Intermediate', 'Distal'], Little: ['Proximal', 'Intermediate', 'Distal'] };
 const deg = THREE.MathUtils.degToRad;
-const PALM = new THREE.Vector3(0, -1, 0); // normale de la paume gauche en pose en T
+const PALM = new THREE.Vector3(0, -1, 0); // normal of the left palm in T pose
 
 function axes(rig, finger) {
   const j = JOINTS[finger];
@@ -48,8 +48,8 @@ function axes(rig, finger) {
   const d2 = rig.has.has(c) ? rig.offset[c].clone().normalize() : d;
   const curl = new THREE.Vector3().crossVectors(d, PALM).normalize();
   if (finger === 'Thumb') {
-    // Base du pouce : opposition (sous la paume) et un peu en travers.
-    // Phalanges : flexion surtout en travers de la paume, vers l'auriculaire.
+    // Base of the thumb: opposition (under the palm) and a bit across.
+    // Phalanges: flexion mostly across the palm, towards the little finger.
     const Yup = new THREE.Vector3(0, 1, 0);
     const down2 = new THREE.Vector3().crossVectors(d2, PALM).normalize();
     const base = curl.clone().multiplyScalar(0.83).addScaledVector(Yup, 0.55).normalize();
@@ -59,9 +59,9 @@ function axes(rig, finger) {
   return { names: [a, b, c], curl: [curl, curl, curl], spread: PALM.clone() };
 }
 
-// Préréglages avec `contact` : les angles du pouce sont cherchés pour que son
-// bout touche le point indiqué (os du doigt, position le long de l'os, décalage
-// dans le repère de l'os), ce qui s'adapte à chaque modèle. Résultat mis en cache.
+// Presets with `contact`: the thumb angles are searched so that its tip touches the
+// indicated point (finger bone, position along the bone, offset in the bone frame),
+// which adapts to each model. Result cached.
 const fitCache = new WeakMap();
 function fitThumb(rig, def) {
   let cache = fitCache.get(rig);
@@ -76,7 +76,7 @@ function fitThumb(rig, def) {
   const b = `left${bone}`, child = rig.children[b]?.[0];
   const A = w0.pos[b], B = child ? w0.pos[child] : A.clone().add(rig.tipOffset(b).applyQuaternion(w0.rot[b]));
   const target = A.clone().lerp(B, at).add(new THREE.Vector3(...offset).applyQuaternion(w0.rot[b]));
-  // Chaîne du pouce seule, à partir de la main.
+  // Thumb chain alone, from the hand.
   const handP = w0.pos.leftHand, handQ = w0.rot.leftHand;
   const tipLocal = rig.tipOffset(names[2]);
   const cost = p => {
@@ -103,9 +103,9 @@ function fitThumb(rig, def) {
   return thumb;
 }
 
-// Quaternions locaux (repère canonique) des doigts d'une main.
-// `def` : préréglage ou objet sémantique { fingers, thumb } ; amount : 0..1.
-// Remplace `contact` par les angles du pouce calculés pour ce modèle.
+// Local quaternions (canonical frame) of the fingers of one hand.
+// `def`: preset or semantic object { fingers, thumb }; amount: 0..1.
+// Replaces `contact` with the thumb angles computed for this model.
 export function resolveContact(rig, def) {
   if (!def.contact) return def;
   const { contact, ...rest } = def;

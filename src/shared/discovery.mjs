@@ -1,6 +1,6 @@
-// Recherche des Pods CODE27 sur le réseau local (mDNS, service _codie-config._tcp).
-// L'adresse vient du champ TXT « ipv4 » (liste séparée par des virgules) :
-// la résolution .local est peu fiable sous Windows.
+// Search for CODE27 Pods on the local network (mDNS, service _codie-config._tcp).
+// The address comes from the TXT field "ipv4" (comma-separated list): .local
+// resolution is unreliable on Windows.
 import os from 'node:os';
 import { Bonjour } from 'bonjour-service';
 
@@ -17,8 +17,8 @@ function fromService(svc) {
   return { deviceId, name: get('name') || svc.name || 'Codie', host, port: svc.port || 8081 };
 }
 
-// Interfaces IPv4 réelles : sous Windows, le multicast peut partir sur un
-// adaptateur virtuel, on interroge donc chaque interface.
+// Real IPv4 interfaces: on Windows, multicast may leave on a virtual adapter, so
+// each interface is queried.
 function interfaces() {
   return [...new Set(Object.values(os.networkInterfaces()).flat()
     .filter(a => a && !a.internal && (a.family === 'IPv4' || a.family === 4) && !a.address.startsWith('169.254.'))
@@ -30,7 +30,7 @@ function scanOn(address, ms) {
     const found = new Map();
     let bonjour, browser;
     const done = () => {
-      try { browser?.stop(); bonjour?.destroy(); } catch { /* déjà fermé */ }
+      try { browser?.stop(); bonjour?.destroy(); } catch { /* already closed */ }
       resolve([...found.values()]);
     };
     try {

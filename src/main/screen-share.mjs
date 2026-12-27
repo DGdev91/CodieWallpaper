@@ -1,8 +1,8 @@
-// Mode streaming : le personnage regarde l'écran (ou une fenêtre) et réagit
-// quand la scène change, et/ou répond au chat Twitch, en alternant les deux,
-// sans interrompre une conversation en cours. Les captures restent en mémoire : seule l'image
-// envoyée au Pod quitte l'application, et rien n'est enregistré sur le Pod
-// par défaut (retention « none »).
+// Streaming mode: the character watches the screen (or a window) and reacts when
+// the scene changes, and/or answers the Twitch chat, alternating between the two,
+// without interrupting a conversation in progress. Captures stay in memory: only the
+// image sent to the Pod leaves the application, and nothing is recorded on the Pod
+// by default (retention "none").
 import { desktopCapturer } from 'electron';
 import { usesPortal, portalCapture, portalHas } from './linux-desktop.mjs';
 import { ChatQueue, TwitchChat } from './twitch.mjs';
@@ -12,7 +12,7 @@ import { judge, fillPhrase, Grouper, InterruptLimiter } from '../shared/stream-e
 const MAX_BYTES = 1024 * 1024;
 const MAX_SIDE = 1280;
 
-// Empreinte perceptuelle (dHash 9×8) : distance de Hamming entre deux images.
+// Perceptual hash (dHash 9×8): Hamming distance between two images.
 export function dhash(img) {
   const small = img.resize({ width: 9, height: 8, quality: 'good' });
   const px = small.toBitmap(); // BGRA
@@ -26,7 +26,7 @@ export function dhash(img) {
 }
 export const distance = (a, b) => { let x = a ^ b, n = 0; while (x) { n += Number(x & 1n); x >>= 1n; } return n; };
 
-// JPEG de moins de 1 Mio, plus grand côté ≤ 1280 px.
+// JPEG under 1 MiB, longest side ≤ 1280 px.
 export function toJpeg(img) {
   let { width, height } = img.getSize();
   if (!width || !height) throw new Error('capture vide');
@@ -53,24 +53,24 @@ export const DEFAULT_TWITCH_PROMPT = 'On est en direct sur Twitch. Réagis à vo
 
 const EVENT_PHRASE = { sub: 'Merci {user} pour l’abonnement !', resub: '{user}, {count} mois avec nous, merci !', giftsub: 'Waouh, {user} offre {count} abonnements ! Merci !', bits: 'Merci {user} pour les {count} bits !', raid: 'Un raid de {user} avec {count} personnes ! Bienvenue à tous !' };
 const ROLE = r => (r?.broadcaster ? t('streamer') : r?.mod ? t('modo') : r?.vip ? 'VIP' : r?.sub ? t('abonné·e') : null);
-// Consignes par défaut, dans la langue de l'interface.
+// Default instructions, in the interface language.
 export const defaultPrompt = () => t(DEFAULT_PROMPT);
 export const defaultTwitchPrompt = () => t(DEFAULT_TWITCH_PROMPT);
 
 export class ScreenShare {
-  // chat : ChatService ; config() : réglages ; context() : { slot, speech, names } ; emit(canal, données)
-  // hooks : { speaking(), stopVoice(), onEvent(group) } (voix du PC, expressions, lumières).
+  // chat: ChatService; config(): settings; context(): { slot, speech, names }; emit(channel, data)
+  // hooks: { speaking(), stopVoice(), onEvent(group) } (PC voice, expressions, lights).
   constructor({ chat, config, context, emit, hooks = {}, log = () => {} }) {
     Object.assign(this, { chat, config, context, emit, hooks, log });
     this.grouper = null;
     this.limiter = new InterruptLimiter();
     this.intenseUntil = 0;
     this.timer = null;
-    this.lastHash = null;      // dernière image vue
+    this.lastHash = null;      // last image seen
     this.lastScreenAt = 0;
     this.lastChatAt = 0;
-    this.lastKind = null;      // 'screen' | 'twitch' : pour alterner
-    this.remarks = [];         // derniers commentaires, pour éviter les répétitions
+    this.lastKind = null;      // 'screen' | 'twitch': to alternate
+    this.remarks = [];         // latest comments, to avoid repetitions
     this.busy = false;
     this.queue = new ChatQueue(() => this.config().twitch ?? {});
     this.twitch = new TwitchChat({
@@ -84,7 +84,7 @@ export class ScreenShare {
   }
 
   async sources() {
-    // Portail : seule la source déjà choisie ; ouvrir les réglages ne doit rien demander.
+    // Portal: only the source already chosen; opening the settings must not ask for anything.
     if (usesPortal) {
       if (!await portalHas('share')) return [];
       const img = await portalCapture('share');
@@ -118,16 +118,16 @@ export class ScreenShare {
     if (m.kind === 'delete') { this.queue.removeMessage(m.id); return; }
     if (m.kind === 'purge') { this.queue.removeUser(m.login); this.emit('twitch:purge', { login: m.login }); return; }
     if (m.kind === 'clear') { this.queue.clear(); return; }
-    // Abonnements, bits, raids : seuils et actions des remerciements.
+    // Subscriptions, bits, raids: thresholds and actions of the thank-yous.
     const ev = judge(m, this.config().events?.rules ?? {});
     if (ev || m.kind === 'event') {
       this.emit('twitch:message', { id: m.id, user: m.user, login: m.login, text: m.text, color: m.color, kind: m.kind, kept: !!ev });
       if (ev) { this.#group().add({ ...ev, user: m.user, login: m.login, amount: m.amount, said: m.said ?? (m.bits ? m.text : ''), text: m.text }); return; }
-      if (m.kind === 'event') return; // sous le seuil ou désactivé
+      if (m.kind === 'event') return; // below the threshold or disabled
     }
     const kept = this.queue.push(m);
     this.emit('twitch:message', { id: m.id, user: m.user, login: m.login, text: m.text, color: m.color, kind: m.kind, kept });
-    // Le compteur du bandeau, sans inonder la fenêtre.
+    // The banner counter, without flooding the window.
     if (!this.feedTimer) this.feedTimer = setTimeout(() => { this.feedTimer = null; this.#setStatus({ pending: this.queue.pending }); }, 700);
   }
 
@@ -138,8 +138,8 @@ export class ScreenShare {
     return this.grouper;
   }
 
-  // Un événement (regroupé) : selon l'action, elle coupe tout, finit sa phrase,
-  // ou le garde pour le prochain moment libre (file du chat, priorité haute).
+  // An event (grouped): depending on the action, she cuts everything, finishes her
+  // sentence, or keeps it for the next free moment (chat queue, high priority).
   async #onEvent(g) {
     const ec = this.config().events ?? {};
     let action = this.limiter.action(g.rule.action, (ec.maxInterrupt ?? 60) * 1000);
@@ -149,7 +149,7 @@ export class ScreenShare {
       this.#setStatus({ pending: this.queue.pending });
       return;
     }
-    // Moment intense du jeu : le remerciement attend la fin de l'action (quelques secondes au plus).
+    // Intense moment of the game: the thank-you waits for the action to end (a few seconds at most).
     if (!ec.duringIntense && Date.now() < this.intenseUntil) await new Promise(r => setTimeout(r, Math.min(8000, this.intenseUntil - Date.now())));
     if (action === 'sentence') {
       for (let i = 0; i < 20 && this.hooks.speaking?.(); i++) await new Promise(r => setTimeout(r, 300));
@@ -162,7 +162,7 @@ export class ScreenShare {
     await this.#send({ text, interrupt: true, source: 'event', meta: { picked: [{ user: g.user, text: phrase, event: true }] } });
   }
 
-  // Messages des autres plateformes (YouTube, Kick, Streamer.bot) : même file, mêmes règles.
+  // Messages from the other platforms (YouTube, Kick, Streamer.bot): same queue, same rules.
   pushExternal(m) { this.#onTwitch(m); }
   get externalChat() { return this.hooks.externalConnected?.() ?? false; }
   get chatConnected() { return (this.readingChat && this.twitch.state === 'connected') || this.externalChat; }
@@ -194,7 +194,7 @@ export class ScreenShare {
     if (this.status.enabled) this.#setStatus({ enabled: false, state: 'off', pending: 0 });
   }
 
-  // Réglages changés pendant le direct : reconnexion si la chaîne a changé.
+  // Settings changed during the live: reconnection if the channel changed.
   reconfigure() {
     if (!this.status.enabled) return;
     const t = this.config().twitch;
@@ -203,13 +203,13 @@ export class ScreenShare {
     this.#setStatus({ watchScreen: this.watchingScreen });
   }
 
-  // force : commentaire d'écran immédiat (raccourci ou bouton) ; 'twitch' : réaction au chat immédiate.
+  // force: immediate screen comment (shortcut or button); 'twitch': immediate chat reaction.
   async tick(force = false) {
     if (this.busy) return;
     const cfg = this.config();
     if (cfg.silent && !force) return;
     const now = Date.now();
-    // Ne pas couper la parole : on attend que le Pod et la discussion soient libres.
+    // Do not cut her off: we wait until the Pod and the chat are free.
     if (!force && (this.chat.busy || !['Idle', null].includes(this.chat.lastState))) {
       if (this.status.enabled) this.#setStatus({ state: 'waiting' });
       return;
@@ -218,7 +218,7 @@ export class ScreenShare {
     const pending = this.chatConnected ? this.queue.pending : 0;
     const hasEvent = this.queue.items.some(i => i.kind === 'event');
     const intense = cfg.liveMix?.quietIntense && now < this.intenseUntil;
-    // Écoute seule : elle lit le chat sans jamais y répondre (les remerciements restent).
+    // Listen only: she reads the chat without ever answering it (thank-yous remain).
     const chatReady = pending > 0 && (hasEvent || (!tw.listenOnly && !intense && now - this.lastChatAt >= (tw.cooldown ?? 20) * 1000));
     const screenReady = this.watchingScreen && !cfg.screenPaused && now - this.lastScreenAt >= (cfg.interval ?? 25) * 1000;
 
@@ -228,7 +228,7 @@ export class ScreenShare {
     else if (chatReady && screenReady) {
       if (hasEvent) order = ['twitch', 'screen'];
       else if (cfg.live) {
-        // Live gaming : priorités de l'utilisateur, puis équilibre jeu / chat.
+        // Live gaming: user priorities, then game / chat balance.
         const named = this.queue.items.some(i => i.mention);
         const prio = cfg.liveMix?.order ?? [];
         const chatFirst = named && prio.indexOf('named') >= 0 && prio.indexOf('named') < prio.indexOf('gameComments')
@@ -276,10 +276,10 @@ export class ScreenShare {
     const hash = dhash(shot.img);
     const dist = this.lastHash === null ? 0 : distance(hash, this.lastHash);
     const changed = this.lastHash === null || dist >= (cfg.sensitivity ?? 8);
-    // Moment intense : image qui change beaucoup d'une capture à l'autre.
+    // Intense moment: image changing a lot from one capture to the next.
     if (dist >= Math.max(20, (cfg.sensitivity ?? 8) * 2.5)) this.intenseUntil = Date.now() + 10000;
     if (!force && !changed) return false;
-    // Consignes du Prompt Studio pour les commentaires de jeu (texte de l'utilisateur).
+    // Prompt Studio instructions for game comments (user text).
     const guide = cfg.gameGuidance ? `\n${t('Consignes de l’utilisateur pour commenter')} : ${cfg.gameGuidance}` : '';
     const text = `[${t('Partage d’écran : {name}', { name: shot.name })}] ${cfg.prompt?.trim() || defaultPrompt()}${guide}${this.#recent()}`;
     const ok = await this.#send({ text, image: { data: toJpeg(shot.img), mime: 'image/jpeg' }, interrupt: force, source: 'screen' });
@@ -304,26 +304,26 @@ export class ScreenShare {
         hash = dhash(shot.img);
         image = { data: toJpeg(shot.img), mime: 'image/jpeg' };
         where = `\n${t('L’image jointe montre l’écran du stream en ce moment ({name}), si ça t’aide à répondre.', { name: shot.name })}`;
-      } catch { /* pas d'image, tant pis */ }
+      } catch { /* no image, never mind */ }
     }
     const text = `[${t('Stream – chat de {channel}', { channel: this.twitch.channel || t('ta chaîne') })}] ${tw.prompt?.trim() || defaultTwitchPrompt()}\n`
       + `${t('Messages du chat :')}\n${lines.join('\n')}${where}${this.#recent()}`;
     const meta = { picked: picked.map(i => ({ user: i.user, text: i.text, event: i.kind === 'event' })) };
-    // Réponse « dans le chat seulement » : pas de voix.
+    // Answer "in the chat only": no voice.
     const ok = await this.#send({ text, image, interrupt: force, source: 'twitch', meta, ...(tw.textOnly ? { speech: 'none' } : {}) });
     if (ok) {
       this.lastChatAt = Date.now();
       this.lastKind = 'twitch';
-      if (hash !== null) this.lastHash = hash; // elle vient de voir l'écran
+      if (hash !== null) this.lastHash = hash; // she just saw the screen
       this.#setStatus({ pending: this.queue.pending });
     } else {
-      this.queue.items.unshift(...picked);   // Pod occupé : on réessaiera
+      this.queue.items.unshift(...picked);   // Pod busy: we will try again
       for (const i of picked) this.queue.answered.delete(i.login);
     }
     return ok;
   }
 
-  // Appelé à la fin d'un tour de commentaire.
+  // Called at the end of a comment turn.
   onTurnDone(t) {
     if (t.source !== 'screen' && t.source !== 'twitch' && t.source !== 'event') return;
     if (t.state === 'completed' && t.text) {

@@ -1,8 +1,8 @@
-// Projets lumineux du Pod (API /light-projects, format version 2) : validation
-// des limites, rendu approximatif image par image pour l'aperçu de l'éditeur
-// (et pour le serveur MCP), et modèles prêts à l'emploi.
-// Le rendu réel est fait par le Pod (« Aperçu sur le Pod ») : les effets
-// procéduraux sont ici imités au plus près, pas reproduits à l'identique.
+// Light projects of the Pod (/light-projects API, format version 2): validation of
+// the limits, approximate frame-by-frame rendering for the editor preview (and for
+// the MCP server), and ready-to-use templates.
+// The real rendering is done by the Pod ("Preview on the Pod"): the procedural
+// effects are imitated here as closely as possible, not reproduced identically.
 
 export const LED_COUNT = 17;
 export const LIMITS = { segments: 6, layersPerSegment: 16, segmentMin: 300, segmentMax: 60000, totalMax: 60000, fpsMax: 30, framesMax: 10800 };
@@ -18,31 +18,31 @@ const BLACK = rgb();
 export function hex(c) { return `#${[c.r, c.g, c.b].map(v => v.toString(16).padStart(2, '0')).join('')}`; }
 export function fromHex(h) { const n = parseInt(String(h).replace('#', ''), 16); return rgb((n >> 16) & 255, (n >> 8) & 255, n & 255); }
 
-// Période d'un effet selon la vitesse (1 lent … 100 rapide), en ms.
+// Period of an effect according to speed (1 slow … 100 fast), in ms.
 export const periodMs = speed => 6000 / (1 + (clamp(speed ?? 50, 1, 100) - 1) * 0.12);
 
 // ---- Validation ---------------------------------------------------------------------
-// Renvoie la liste des problèmes (vide si le projet respecte les limites du Pod).
-export function validate(p) {
+// Returns the list of problems (empty if the project respects the Pod limits).
+export function validate(p, t = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k])) {
   const out = [];
   const segs = p.segments ?? [];
-  if (segs.length > LIMITS.segments) out.push(`${segs.length} segments (6 au plus)`);
+  if (segs.length > LIMITS.segments) out.push(t('{n} segments (6 au plus)', { n: segs.length }));
   let total = 0, frames = 0;
   for (const [i, s] of segs.entries()) {
     total += s.durationMs ?? 0;
-    if (s.durationMs < LIMITS.segmentMin || s.durationMs > LIMITS.segmentMax) out.push(`segment ${i + 1} : durée ${s.durationMs} ms (300 à 60000)`);
-    if ((s.layers?.length ?? 0) > LIMITS.layersPerSegment) out.push(`segment ${i + 1} : ${s.layers.length} calques (16 au plus)`);
+    if (s.durationMs < LIMITS.segmentMin || s.durationMs > LIMITS.segmentMax) out.push(t('segment {i} : durée {ms} ms (300 à 60000)', { i: i + 1, ms: s.durationMs }));
+    if ((s.layers?.length ?? 0) > LIMITS.layersPerSegment) out.push(t('segment {i} : {n} calques (16 au plus)', { i: i + 1, n: s.layers.length }));
     for (const l of s.layers ?? []) {
       const r = l.ledRange ?? { start: 0, endInclusive: LED_COUNT - 1 };
-      if (r.start < 0 || r.endInclusive > LED_COUNT - 1 || r.start > r.endInclusive) out.push(`calque ${l.layerId} : plage de LED ${r.start}–${r.endInclusive}`);
+      if (r.start < 0 || r.endInclusive > LED_COUNT - 1 || r.start > r.endInclusive) out.push(t('calque {id} : plage de LED {a}–{b}', { id: l.layerId, a: r.start, b: r.endInclusive }));
       if (l.kind === 'frame_patch') {
-        if (!(l.fps >= 1 && l.fps <= LIMITS.fpsMax)) out.push(`calque ${l.layerId} : ${l.fps} images/s (1 à 30)`);
+        if (!(l.fps >= 1 && l.fps <= LIMITS.fpsMax)) out.push(t('calque {id} : {fps} images/s (1 à 30)', { id: l.layerId, fps: l.fps }));
         frames += l.frames?.length ?? 0;
-      } else if (!TYPES.includes(l.type)) out.push(`calque ${l.layerId} : effet ${l.type} inconnu`);
+      } else if (!TYPES.includes(l.type)) out.push(t('calque {id} : effet {type} inconnu', { id: l.layerId, type: l.type }));
     }
   }
-  if (total > LIMITS.totalMax) out.push(`durée totale ${total} ms (60000 au plus)`);
-  if (frames > LIMITS.framesMax) out.push(`${frames} images peintes (10800 au plus)`);
+  if (total > LIMITS.totalMax) out.push(t('durée totale {ms} ms (60000 au plus)', { ms: total }));
+  if (frames > LIMITS.framesMax) out.push(t('{n} images peintes (10800 au plus)', { n: frames }));
   return out;
 }
 
@@ -55,7 +55,7 @@ export function budget(p) {
   };
 }
 
-// Recalcule startMs : les segments se suivent sans trou.
+// Recomputes startMs: the segments follow each other without gaps.
 export function layout(p) {
   let t = 0;
   for (const s of p.segments ?? []) { s.startMs = t; t += s.durationMs; }
@@ -63,7 +63,7 @@ export function layout(p) {
   return p;
 }
 
-// ---- Rendu -----------------------------------------------------------------------------
+// ---- Rendering -----------------------------------------------------------------------------
 function proceduralColor(l, i, t, range) {
   const a = l.primaryColor ?? rgb(255, 255, 255), b = l.secondaryColor ?? BLACK;
   const P = periodMs(l.speed);
@@ -74,7 +74,7 @@ function proceduralColor(l, i, t, range) {
     case 'PULSE': return mix(b, a, ph < 0.15 ? ph / 0.15 : Math.exp(-(ph - 0.15) * 5));
     case 'BLINK': return ph < 0.5 ? a : b;
     case 'CHASE': {
-      // Un groupe de LED allumées qui avance, avec une traîne.
+      // A group of lit LEDs moving forward, with a trail.
       const head = ph * n;
       const d = (head - k + n) % n;
       return d < 1 ? a : d < 3 ? mix(b, a, 1 - (d - 1) / 2) : b;
@@ -83,7 +83,7 @@ function proceduralColor(l, i, t, range) {
   }
 }
 
-// Couleurs des 17 LED à l'instant t (ms depuis le début du projet).
+// Colours of the 17 LEDs at time t (ms since the start of the project).
 export function renderAt(p, t) {
   const leds = Array.from({ length: LED_COUNT }, () => BLACK);
   const seg = (p.segments ?? []).find(s => t >= s.startMs && t < s.startMs + s.durationMs) ?? null;
@@ -100,7 +100,7 @@ export function renderAt(p, t) {
       const colors = frames[idx].colors ?? [];
       for (let i = r.start; i <= r.endInclusive; i++) {
         const c = colors[i - r.start];
-        // Une LED noire d'une image peinte laisse voir le calque du dessous.
+        // A black LED of a painted frame lets the layer below show through.
         if (c && (c.r || c.g || c.b)) leds[i] = scale(c, k);
       }
     } else {
@@ -110,14 +110,14 @@ export function renderAt(p, t) {
   return leds;
 }
 
-// Image du projet entier : une ligne de 17 couleurs toutes les stepMs (frise, MCP).
+// Image of the whole project: a row of 17 colours every stepMs (timeline, MCP).
 export function filmstrip(p, stepMs = 100) {
   const rows = [];
   for (let t = 0; t < (p.durationMs ?? 0); t += stepMs) rows.push(renderAt(p, t));
   return rows;
 }
 
-// ---- Modèles ---------------------------------------------------------------------------
+// ---- Templates ---------------------------------------------------------------------------
 let n = 0;
 const id = pfx => `${pfx}${Date.now().toString(36)}${(n++).toString(36)}`;
 const all = { start: 0, endInclusive: LED_COUNT - 1 };
@@ -126,7 +126,7 @@ export const C = { red: rgb(255, 20, 20), green: rgb(20, 200, 60), white: rgb(25
 export function procedural(type, primary, secondary = BLACK, extra = {}) {
   return { layerId: id('l'), kind: 'procedural', type, primaryColor: primary, secondaryColor: secondary, brightness: 255, speed: 50, ledRange: { ...all }, priority: 'IDLE', enabled: true, ...extra };
 }
-// Étincelles déterministes (même résultat à chaque génération).
+// Deterministic sparkles (same result at each generation).
 export function sparkles(color, { fps = 12, seconds = 4, density = 0.18, seed = 7 } = {}) {
   let s = seed; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
   const count = Math.round(fps * seconds);

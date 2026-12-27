@@ -1,13 +1,13 @@
-// Mises en scène : calques (arrière-plan / avant-plan), positions et poses du
-// personnage, éclairage. Une scène est un dossier { scene.json, assets/ } ;
-// elle se partage en un seul fichier .codiescene (ZIP). Une scène ne contient
-// que des données (aucun script) : l'import vérifie les chemins, les types de
-// fichiers et les valeurs.
+// Stagings: layers (background / foreground), positions and poses of the character,
+// lighting. A scene is a folder { scene.json, assets/ }; it is shared as a single
+// .codiescene file (ZIP). A scene only contains data (no script): the import checks
+// the paths, the file types and the values.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { unzipSync, zipSync } from 'fflate';
+import { t } from '../shared/i18n.mjs';
 
 export const FORMAT = 'codie-scene';
 export const VERSION = 1;
@@ -31,10 +31,10 @@ const uid = () => crypto.randomBytes(4).toString('hex');
 const num = (v, min, max, def) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
 const str = (v, max, def = '') => (typeof v === 'string' ? v.slice(0, max) : def);
 const color = (v, def) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : def);
-// Couleur avec transparence facultative (#rrggbbaa), pour les dégradés.
+// Colour with optional transparency (#rrggbbaa), for gradients.
 const colorA = (v, def) => (typeof v === 'string' && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v) ? v.toLowerCase() : def);
 const oneOf = (v, list, def) => (list.includes(v) ? v : def);
-// Chemin d'asset relatif, sans remontée ni chemin absolu.
+// Relative asset path, without going up nor absolute path.
 export function assetPath(v) {
   if (typeof v !== 'string') return null;
   const p = v.replace(/\\/g, '/');
@@ -76,7 +76,7 @@ function cleanPose(p) {
   if (type === 'builtin' || type === 'library') out.id = str(p.id, 80);
   if (type === 'asset') out.src = assetPath(p.src);
   if (type !== 'idle' && type !== 'calm') out.hold = p.hold === null || p.hold === undefined || p.hold === '' ? null : num(p.hold, 0, 600, 0);
-  // Lecture : en boucle, une seule fois, ou selon le mouvement (scènes d'avant la 2.1.2).
+  // Playback: looped, once, or according to movement (scenes from before 2.1.2).
   if (type !== 'idle' && type !== 'calm') out.playback = oneOf(p.playback, PLAYBACKS, 'auto');
   if ((type === 'asset' && !out.src) || ((type === 'builtin' || type === 'library') && !out.id)) return { type: 'idle' };
   return out;
@@ -88,12 +88,12 @@ function cleanSpot(s, i) {
     id: str(s?.id, 24) || `s${i}${uid()}`, name: str(s?.name, 40) || `Position ${i + 1}`,
     x: num(s?.x, -1.5, 1.5, 0.25), y: num(s?.y, -1.5, 1.5, 0), zoom: num(s?.zoom, 0.2, 6, 1),
     rotation: num(s?.rotation, -180, 180, 0), tilt: num(s?.tilt, -60, 75, 0), duration: num(s?.duration, 3, 3600, 30),
-    // Rester ici sans limite de temps, même si la scène a d'autres positions.
+    // Stay here with no time limit, even if the scene has other positions.
     stay: s?.stay === true,
-    // Gestes de parole et de salut ; par défaut, une animation choisie n'est pas interrompue.
+    // Speech and greeting gestures; by default, a chosen animation is not interrupted.
     react: typeof s?.react === 'boolean' ? s.react : pose.type === 'idle' || pose.type === 'calm',
     pose, lookAtCursor: s?.lookAtCursor !== false,
-    // Regard quand il ne suit pas la souris : vers l'écran, droit devant, ou un point fixe (fractions de l'écran).
+    // Gaze when it does not follow the mouse: towards the screen, straight ahead, or a fixed point (screen fractions).
     gaze: oneOf(s?.gaze, ['screen', 'neutral', 'point'], 'screen'),
     gazePoint: { x: num(s?.gazePoint?.x, 0, 1, 0.5), y: num(s?.gazePoint?.y, 0, 1, 0.4) },
   };
@@ -108,7 +108,7 @@ export const DEFAULT_LIGHTING = {
   rim: { color: '#ffffff', intensity: 0, azimuth: 180, elevation: 20 },
 };
 
-// Renvoie une scène valide (valeurs bornées, chemins sûrs, un seul calque personnage).
+// Returns a valid scene (bounded values, safe paths, a single character layer).
 export function sanitizeScene(raw) {
   const s = raw && typeof raw === 'object' ? raw : {};
   let layers = (Array.isArray(s.layers) ? s.layers : []).slice(0, 40).map(cleanLayer).filter(Boolean);
@@ -138,7 +138,7 @@ export function sanitizeScene(raw) {
   };
 }
 
-// Fichiers d'assets utilisés par une scène.
+// Asset files used by a scene.
 export function usedAssets(scene) {
   const out = new Set();
   for (const l of scene.layers) if (l.src) out.add(l.src);
@@ -146,7 +146,7 @@ export function usedAssets(scene) {
   return [...out];
 }
 
-// ---- Stockage --------------------------------------------------------------------
+// ---- Storage --------------------------------------------------------------------
 export class SceneStore {
   constructor(root) {
     this.root = root;
@@ -165,7 +165,7 @@ export class SceneStore {
         const s = sanitizeScene(JSON.parse(fs.readFileSync(path.join(this.dir(id), 'scene.json'), 'utf8')));
         const thumb = path.join(this.dir(id), 'thumbnail.jpg');
         out.push({ id, name: s.name, author: s.author, description: s.description, thumb: fs.existsSync(thumb) ? `${pathToFileURL(thumb).href}?v=${fs.statSync(thumb).mtimeMs}` : null });
-      } catch { /* dossier étranger */ }
+      } catch { /* foreign folder */ }
     }
     return out.sort((a, b) => a.name.localeCompare(b.name));
   }
@@ -197,9 +197,9 @@ export class SceneStore {
     return copy;
   }
 
-  // Copie un fichier dans les assets de la scène ; renvoie son chemin relatif.
+  // Copies a file into the scene assets; returns its relative path.
   addAsset(id, file) {
-    if (!ALLOWED.has(ext(file))) throw new Error(`type de fichier non pris en charge : .${ext(file)}`);
+    if (!ALLOWED.has(ext(file))) throw new Error(t('type de fichier non pris en charge : .{ext}', { ext: ext(file) }));
     const dir = path.join(this.dir(id), 'assets');
     fs.mkdirSync(dir, { recursive: true });
     const base = path.basename(file, path.extname(file)).replace(/[^\w.-]+/g, '_').slice(0, 60) || 'fichier';
@@ -211,14 +211,14 @@ export class SceneStore {
 
   setThumbnail(id, jpeg) { fs.writeFileSync(path.join(this.dir(id), 'thumbnail.jpg'), jpeg); }
 
-  // Supprime les assets qui ne sont plus utilisés.
+  // Deletes the assets that are no longer used.
   prune(id) {
     const used = new Set(usedAssets(this.get(id)).map(p => p.slice('assets/'.length)));
     const dir = path.join(this.dir(id), 'assets');
     for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) if (!used.has(f)) fs.rmSync(path.join(dir, f), { force: true });
   }
 
-  // Scène prête pour le rendu : URL file:// des images et vidéos, chemins des animations.
+  // Scene ready for rendering: file:// URLs of images and videos, animation paths.
   resolve(id, scene = this.get(id)) {
     const dir = this.dir(id);
     const abs = p => (p ? path.join(dir, ...p.split('/')) : null);
@@ -257,7 +257,7 @@ export class SceneStore {
     for (const [name, data] of Object.entries(entries)) {
       if (name === 'thumbnail.jpg') { this.setThumbnail(id, data); continue; }
       const rel = assetPath(name);
-      if (!rel) continue; // tout le reste est ignoré
+      if (!rel) continue; // everything else is ignored
       total += data.length;
       if (total > MAX_IMPORT) { this.remove(id); throw new Error('contenu trop lourd'); }
       fs.writeFileSync(path.join(this.dir(id), ...rel.split('/')), data);

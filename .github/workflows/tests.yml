@@ -1,8 +1,8 @@
-# Lance les tests sur chaque pull request vers main.
+# Runs the tests on every pull request to main.
 #
-# « pull_request » (et surtout pas « pull_request_target ») : le code d'un fork
-# s'exécute sans aucun secret et avec un jeton en lecture seule.
-# Ni artefact ni cache : rien ne s'accumule dans le stockage du compte.
+# "pull_request" (and definitely not "pull_request_target"): the code of a fork
+# runs without any secret and with a read-only token.
+# No artifact and no cache: nothing piles up in the account storage.
 name: Tests
 
 on:
@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 
-# Un nouvel envoi sur la même pull request annule les tests précédents.
+# A new push to the same pull request cancels the previous tests.
 concurrency:
   group: tests-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -36,8 +36,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # Linux : testé dès que package.json contient « build.linux ». Le nom de la
-      # vérification existe déjà, pour pouvoir la rendre obligatoire sans blocage.
+      # Linux: tested as soon as package.json contains "build.linux". The name of the
+      # check already exists, so it can be made required without blocking anything.
       - id: support
         env:
           SYSTEM: ${{ matrix.name }}

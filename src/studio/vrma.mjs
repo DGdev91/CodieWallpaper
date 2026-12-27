@@ -1,9 +1,9 @@
-// Export VRM Animation (.vrma) : glTF binaire + extension VRMC_vrm_animation 1.0.
+// VRM Animation export (.vrma): binary glTF + VRMC_vrm_animation 1.0 extension.
 //
-// Les nœuds reprennent le squelette du modèle d'édition en pose en T avec des
-// rotations identité : les quaternions canoniques de l'éditeur sont donc
-// écrits tels quels, et three-vrm-animation les reconvertit pour les modèles
-// VRM 0 à la lecture. L'animation est cuite à `rate` images/s (vitesse réelle).
+// The nodes take up the skeleton of the edited model in T pose with identity
+// rotations: the canonical quaternions of the editor are therefore written as is, and
+// three-vrm-animation converts them back for VRM 0 models at reading. The animation
+// is baked at `rate` frames/s (real speed).
 import { fkAt, leadOf } from './anim.mjs';
 import { EXPRESSIONS } from './anim.mjs';
 import { withBreath } from './breath.mjs';
@@ -14,15 +14,15 @@ export function buildVrma(anim, rig, { rate = 30 } = {}) {
   for (let i = 0; i < n; i++) times[i] = Math.min(anim.duration, i / rate);
   const frames = [], lead = leadOf(anim);
   for (let i = 0; i < n; i++) {
-    // Le dernier échantillon d'une boucle reprend exactement le premier.
+    // The last sample of a loop repeats the first one exactly.
     const t = anim.loop && i === n - 1 ? 0 : times[i];
     const f = fkAt(anim, rig, t);
-    // Respiration automatique : ajoutée à l'export, absente des clés.
+    // Automatic breathing: added at export, absent from the keys.
     if (f) f.fk = withBreath(anim, f.fk, t, rig.order);
     frames.push(f);
   }
 
-  // Nœuds : un par os humanoïde, dans l'ordre du squelette.
+  // Nodes: one per humanoid bone, in skeleton order.
   const nodes = [], index = {};
   for (const b of rig.order) {
     index[b] = nodes.length;
@@ -33,12 +33,12 @@ export function buildVrma(anim, rig, { rate = 30 } = {}) {
     const p = rig.parent[b];
     if (p) (nodes[index[p]].children ??= []).push(index[b]);
   }
-  // Expressions animées : nœuds dont translation.x porte le poids.
+  // Animated expressions: nodes whose translation.x carries the weight.
   const usedExpr = EXPRESSIONS.filter(e => frames.some(f => (f.expr?.[e] ?? 0) > 1e-3));
   const exprIndex = {};
   for (const e of usedExpr) { exprIndex[e] = nodes.length; nodes.push({ name: `expression_${e}` }); }
 
-  // Données binaires.
+  // Binary data.
   const chunks = [];
   let byteLength = 0;
   const bufferViews = [], accessors = [];
@@ -93,8 +93,8 @@ export function buildVrma(anim, rig, { rate = 30 } = {}) {
     scene: 0,
     scenes: [{ nodes: [index.hips, ...usedExpr.map(e => exprIndex[e])] }],
     nodes,
-    // extras.loop : le fond d'écran sait s'il doit boucler ou passer à la suite.
-    // extras.lead : entrée et sortie libres, raccordées à la pose du moment.
+    // extras.loop: the wallpaper knows whether it must loop or move on.
+    // extras.lead: free entry and exit, joined to the pose of the moment.
     animations: [{ name: anim.name || 'animation', channels, samplers, extras: { loop: !!anim.loop, ...(lead.in || lead.out ? { lead } : {}) } }],
     accessors, bufferViews,
     buffers: [{ byteLength }],

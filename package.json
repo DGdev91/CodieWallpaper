@@ -106,7 +106,11 @@
         "en_US",
         "ja_JP",
         "zh_CN",
-        "es_ES"
+        "es_ES",
+        "it_IT",
+        "de_DE",
+        "pt_BR",
+        "ko_KR"
       ],
       "multiLanguageInstaller": true,
       "uninstallDisplayName": "Codie Wallpaper",

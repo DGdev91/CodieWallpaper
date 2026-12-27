@@ -1,4 +1,4 @@
-// Respiration automatique du studio.
+// Automatic breathing of the studio.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { breathCycles, breathValue, withBreath, withoutBreath } from '../src/studio/breath.mjs';
@@ -6,14 +6,14 @@ import { breathCycles, breathValue, withBreath, withoutBreath } from '../src/stu
 const anim = (duration, bpm, extra = {}) => ({ duration, loop: true, breath: { on: true, intensity: 1, bpm }, ...extra });
 
 test('cycles : nombre le plus proche du rythme, tous de la même durée', () => {
-  // 15/min sur 10 s = 2,5 → 3 cycles de 3,33 s.
+  // 15/min over 10 s = 2.5 → 3 cycles of 3.33 s.
   let c = breathCycles(10, 15);
   assert.equal(c.n, 3);
   assert.ok(c.cycles.every(([, d]) => Math.abs(d - 10 / 3) < 1e-9));
-  // 9 s à 15/min = 2,25 → 2 cycles de 4,5 s.
+  // 9 s at 15/min = 2.25 → 2 cycles of 4.5 s.
   c = breathCycles(9, 15);
   assert.deepEqual(c.cycles, [[0, 4.5], [4.5, 4.5]]);
-  // Très court : au moins un cycle sur toute la durée.
+  // Very short: at least one cycle over the whole duration.
   assert.deepEqual(breathCycles(1, 14).cycles, [[0, 1]]);
   for (const d of [3, 7.3, 12.9, 60]) {
     const { cycles } = breathCycles(d, 14);
@@ -22,7 +22,7 @@ test('cycles : nombre le plus proche du rythme, tous de la même durée', () => 
 });
 
 test('souffle : repos au début, entre les cycles et à la fin', () => {
-  const a = anim(9, 15); // cycles de 4,5 s
+  const a = anim(9, 15); // cycles of 4.5 s
   assert.equal(breathValue(a, 0), 0);
   assert.ok(breathValue(a, 4.5) < 1e-9, 'repos entre deux cycles');
   assert.ok(breathValue(a, 9 - 1e-6) < 1e-6, 'fin = repos');
@@ -32,7 +32,7 @@ test('souffle : repos au début, entre les cycles et à la fin', () => {
 });
 
 test('pose : torse bombé, clé d’origine intacte, inverse exact', () => {
-  const a = anim(4, 15); // 1 cycle de 4 s, sommet à 1,6 s
+  const a = anim(4, 15); // 1 cycle of 4 s, peak at 1.6 s
   const fk = { hp: [0, 1, 0], r: { chest: [0, 0, 0, 1], neck: [0.1, 0, 0, Math.sqrt(1 - 0.01)] } };
   const out = withBreath(a, fk, 1.6);
   assert.ok(out.r.chest[0] < 0, 'poitrine vers l’arrière');

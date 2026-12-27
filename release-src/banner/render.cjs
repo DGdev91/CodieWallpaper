@@ -1,6 +1,6 @@
-// Génère les bannières (fenêtres cachées) : banniere-<langue>.png et .jpg
-//   npx electron render.cjs <dossier de banner.html> [dossier de sortie]
-// LANG_BANNER=fr limite le rendu à une langue.
+// Generates the banners (hidden windows): banniere-<language>.png and .jpg
+//   npx electron render.cjs <folder of banner.html> [output folder]
+// LANG_BANNER=fr limits the rendering to one language.
 const { app, BrowserWindow } = require('electron');
 const fs = require('fs'); const path = require('path'); const { pathToFileURL } = require('url');
 const args = process.argv.slice(process.argv.findIndex(a => a.endsWith('render.cjs')) + 1);
@@ -8,7 +8,7 @@ const dir = path.resolve(args[0] || __dirname);
 const out = path.resolve(args[1] || dir);
 const langs = process.env.LANG_BANNER ? [process.env.LANG_BANNER] : ['fr', 'en', 'es', 'ja', 'zh-CN'];
 app.commandLine.appendSwitch('force-device-scale-factor', '1');
-app.on('window-all-closed', () => {}); // on ferme chaque fenêtre avant la suivante
+app.on('window-all-closed', () => {}); // each window is closed before the next one
 app.whenReady().then(async () => {
   fs.mkdirSync(out, { recursive: true });
   for (const lang of langs) {

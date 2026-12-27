@@ -1,5 +1,5 @@
-// Mode Vivant du studio : diagramme de nœuds (boucles, expressions, lectures
-// seules, groupes aléatoires), réglages du nœud choisi et simulation en direct.
+// Alive mode of the studio: node diagram (loops, expressions, read only, random
+// groups), settings of the chosen node and live simulation.
 import { t } from '../renderer/i18n.mjs';
 import { GRID, PORTS, branchOf, connect, disconnect, edgeId, edgesOf, exHeight, hiddenNodes, layout, loopsOf, newGroup, newLoop, newPlay, nodeOf, ownerOf, portsOf, removeNode, usesOf } from '../shared/alive.mjs';
 import { EMOTIONS } from '../shared/emotions.mjs';
@@ -40,16 +40,16 @@ function select(options, value, onchange, props = {}) {
   return s;
 }
 
-// ctx : { store, model(), toast, create(infos), edit(item) }
+// ctx: { store, model(), toast, create(infos), edit(item) }
 export class AliveUI {
   constructor(ctx) {
     this.ctx = ctx;
     this.alive = null; this.undoStack = []; this.redoStack = [];
-    this.sel = null;  // { id } un nœud, { id, ex: true } ses expressions, { edge: { from, port, to } } un lien
-    this.face = null; // expression simulée { name, until }
+    this.sel = null;  // { id } a node, { id, ex: true } its expressions, { edge: { from, port, to } } a link
+    this.face = null; // simulated expression { name, until }
     this.clock = 0;
-    this.view = null; // { x, y, k } : déplacement et zoom du diagramme
-    this.ghost = new Map(); // places pendant un déplacement
+    this.view = null; // { x, y, k }: panning and zoom of the diagram
+    this.ghost = new Map(); // positions during a move
     this.buildStatic();
   }
   get director() { return this.live.director; }
@@ -78,15 +78,15 @@ export class AliveUI {
       onStep: () => this.showNow(), onError: e => this.ctx.toast(t('Erreur : {error}', { error: e.message }), 5000),
     });
   }
-  // Nouveau modèle ou ouverture du mode : la simulation repart de zéro.
+  // New model or opening of the mode: the simulation starts from scratch.
   async reset() {
     if (!this.alive || !this.ctx.model().rig) return;
     await this.live.start(this.ctx.model().rig, { loop: this.director.loop });
     this.render();
   }
 
-  // ---- Modifications ----------------------------------------------------------
-  // Tant que rien n'a été déplacé à la main, le diagramme se range tout seul.
+  // ---- Changes ----------------------------------------------------------
+  // As long as nothing has been moved by hand, the diagram arranges itself.
   change(fn) {
     this.undoStack.push(JSON.stringify(this.alive)); if (this.undoStack.length > 100) this.undoStack.shift();
     this.redoStack = [];
@@ -114,7 +114,7 @@ export class AliveUI {
     try { await window.ae.saveAlive(this.alive); $('aliveSaved').textContent = t('Enregistré'); }
     catch (e) { $('aliveSaved').textContent = t('Non enregistré'); this.ctx.toast(t('Erreur : {error}', { error: e.message }), 5000); }
   }
-  // Ajoute un nœud, relié à une sortie si `link` = { from, port }.
+  // Adds a node, linked to an output if `link` = { from, port }.
   add(kind, { link = null, at = null, extra = {} } = {}) {
     const n = kind === 'loop' ? newLoop(t('Nouvelle boucle'), extra) : kind === 'group' ? newGroup(extra) : newPlay(extra);
     if (at) { n.x = at.x; n.y = at.y; if (n.ex) n.ex = { x: at.x + GRID.COL, y: at.y }; }
@@ -141,7 +141,7 @@ export class AliveUI {
     this.change(a => removeNode(a, n.id));
   }
 
-  // ---- Lecture ------------------------------------------------------------------
+  // ---- Reading ------------------------------------------------------------------
   apply(step) { return this.live.apply(step); }
   tick(dt) {
     if (!this.player?.take) return null;
@@ -164,7 +164,7 @@ export class AliveUI {
   }
   goTo(id) { this.live.goTo(id); }
   preview(id, upper = false) { return this.live.preview(id, upper); }
-  // Joue une branche depuis sa boucle, après un court instant dans la pose de départ.
+  // Plays a branch from its loop, after a short moment in the start pose.
   async run(id) {
     const n = this.node(id);
     if (!n) return;
@@ -177,7 +177,7 @@ export class AliveUI {
   showNow() {
     const s = this.director.step, d = this.director;
     $('nowLabel').textContent = `${this.name(d.loop)} · ${!s || s.type === 'rest' ? t('au repos') : s.type === 'move' ? `→ ${this.name(s.to)}` : this.labelOf(s.id)}`;
-    // Branche repliée : c'est sa boucle qui s'allume.
+    // Folded branch: its loop lights up.
     const at = s?.node && hiddenNodes(this.alive).has(s.node) ? ownerOf(this.alive, s.node)?.id : s?.node;
     for (const c of document.querySelectorAll('.stance, #graph .node')) {
       c.classList.toggle('here', c.dataset.id === d.loop);
@@ -231,7 +231,7 @@ export class AliveUI {
     }
     $('libList').replaceChildren(...list);
   }
-  // Zone où déposer une animation de la bibliothèque.
+  // Area where a library animation can be dropped.
   drop(node, add) {
     if (node.id !== 'graph') node.classList.add('drop');
     node.ondragover = e => { if (e.dataTransfer.types.includes(DRAG)) { e.preventDefault(); node.classList.add('over'); } };
@@ -248,7 +248,7 @@ export class AliveUI {
   }
   field(label, ...kids) { return [el('span', { textContent: label }), ...kids]; }
   check(value, label, set, title = '') { const c = el('input', { type: 'checkbox', checked: value, onchange: () => set(c.checked) }); return el('label', { className: 'check', title }, c, label); }
-  // Animations d'un groupe : fréquence, ajout par liste ou par glisser-déposer.
+  // Animations of a group: frequency, adding from a list or by drag and drop.
   animList(n) {
     const box = el('div'), get = a => nodeOf(a, n.id).items, l = this.owner(n), standing = l.pose.id === 'pose:stand';
     n.items.forEach((x, i) => {
@@ -275,7 +275,7 @@ export class AliveUI {
     return el('div', { className: 'pair' }, f(0), t('à'), f(1), 's');
   }
 
-  // ---- Panneau de droite ------------------------------------------------------------
+  // ---- Right panel ------------------------------------------------------------
   renderInspector() {
     const box = $('inspector'), top = box.scrollTop, e = this.sel?.edge, n = this.node(this.sel?.id) ?? this.loop(this.alive.start);
     box.replaceChildren(...(e ? this.edgePanel(e) : n.kind === 'loop' ? (this.sel.ex ? [this.exPanel(n)] : [this.loopPanel(n), this.exPanel(n)]) : n.kind === 'play' ? [this.playPanel(n)] : [this.groupPanel(n)]));
@@ -320,7 +320,7 @@ export class AliveUI {
     box.append(el('p', { className: 'hint', textContent: t('Plusieurs liens sur une émotion : un est tiré au hasard. Sur « Au repos », chaque groupe suit son propre rythme.') }));
     return box;
   }
-  // Suite et pose de départ, communs aux lectures seules et aux groupes.
+  // Next step and start pose, common to read-only nodes and groups.
   flowFields(n) {
     const at = a => nodeOf(a, n.id), back = ownerOf(this.alive, n.id);
     return [
@@ -367,8 +367,8 @@ export class AliveUI {
       el('div', { className: 'row wrap' }, go(from, t('Régler le début')), go(to, t('Régler la suite')), this.removeButton()))];
   }
 
-  // ---- Création d'une animation --------------------------------------------------------
-  // Ouvre le mode Animation, déjà relié aux boucles qui entourent le nœud.
+  // ---- Creation of an animation --------------------------------------------------------
+  // Opens the Animation mode, already linked to the loops surrounding the node.
   create(id, name) {
     const n = this.node(id), l = this.owner(n);
     if (n.kind === 'loop') return this.ctx.create({ start: `stance:${l.id}`, name: name ?? l.name, place: { node: id, stance: l.id }, loop: true });
@@ -376,16 +376,16 @@ export class AliveUI {
     const emotion = PORTS.slice(1).find(e => l.outs[e]?.includes(id));
     return this.ctx.create({ start: `stance:${l.id}`, end: `stance:${(to ?? l).id}`, name: name ?? (to ? `${l.name} → ${to.name}` : `${l.name} - ${emotion ? t(EMO[emotion][1]) : n.name || t('repos')}`), place: { node: id, stance: l.id, to: to?.id }, duration: to ? 1.6 : 2 });
   }
-  // Nœud qui recevra une animation demandée par le pont MCP.
+  // Node that will receive an animation requested through the MCP bridge.
   prepare({ stance, to, emotion }) {
     const l = this.loop(stance);
-    if (!l) throw new Error(`boucle inconnue : ${stance}`);
-    if (to && !this.loop(to)) throw new Error(`boucle inconnue : ${to}`);
-    if (emotion && (emotion === 'idle' || !PORTS.includes(emotion))) throw new Error(`émotion inconnue : ${emotion}`);
+    if (!l) throw new Error(t('boucle inconnue : {name}', { name: stance }));
+    if (to && !this.loop(to)) throw new Error(t('boucle inconnue : {name}', { name: to }));
+    if (emotion && (emotion === 'idle' || !PORTS.includes(emotion))) throw new Error(t('émotion inconnue : {name}', { name: emotion }));
     if (!to && !emotion) return (l.outs.idle ?? []).find(id => this.node(id).items.length) ?? this.add('group', { link: { from: stance, port: 'idle' } }).id;
     return this.add('play', { link: { from: stance, port: emotion ?? 'idle' }, extra: { next: to ?? null } }).id;
   }
-  // Animation enregistrée depuis le mode Animation : mise dans le nœud demandé.
+  // Animation saved from the Animation mode: put in the requested node.
   put(id, place) {
     const n = this.node(place.node);
     if (!n) return false;
@@ -398,15 +398,15 @@ export class AliveUI {
     return true;
   }
 
-  // ---- Diagramme ------------------------------------------------------------------------
+  // ---- Diagram ------------------------------------------------------------------------
   pos(n) { return this.ghost.get(n.id) ?? n; }
   exPos(l) { return this.ghost.get(`${l.id}:ex`) ?? l.ex; }
   world(ev) { const r = $('graph').getBoundingClientRect(), v = this.view; return { x: (ev.clientX - r.left - v.x) / v.k, y: (ev.clientY - r.top - v.y) / v.k }; }
-  // Suit la souris jusqu'au relâchement. Sans déplacement, c'est un clic.
+  // Follows the mouse until release. Without movement, it is a click.
   follow(ev, { move, up, click }) {
     if (ev.button) return;
     ev.preventDefault(); ev.stopPropagation(); this.closeMenu();
-    if (document.activeElement !== document.body) document.activeElement?.blur(); // les champs gardent leur valeur
+    if (document.activeElement !== document.body) document.activeElement?.blur(); // the fields keep their value
     let moved = false;
     const m = e => { if (!moved && Math.hypot(e.clientX - ev.clientX, e.clientY - ev.clientY) < 4) return; moved = true; move?.(e); };
     const end = e => { removeEventListener('pointermove', m); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); if (!moved) click?.(e); else up?.(e); };
@@ -427,7 +427,7 @@ export class AliveUI {
     });
   }
   shown() { const hidden = hiddenNodes(this.alive); return this.alive.nodes.filter(n => !hidden.has(n.id)); }
-  // Nœud, ou ligne d'un nœud d'expressions, sous un point.
+  // Node, or row of an expressions node, under a point.
   hit(p) {
     const inside = (o, h) => p.x >= o.x && p.x <= o.x + W && p.y >= o.y && p.y <= o.y + h;
     for (const n of this.shown().reverse()) {
@@ -450,7 +450,7 @@ export class AliveUI {
     this.view = { k, x: (g.clientWidth - (b.x1 - b.x0) * k) / 2 - b.x0 * k, y: 14 - b.y0 * k };
     this.renderGraph();
   }
-  // Amène un nœud dans la partie visible, sans bouger s'il y est déjà.
+  // Brings a node into the visible part, without moving if it is already there.
   reveal(id) {
     const n = this.node(id), g = $('graph'), v = this.view;
     if (!n || !v || !g.clientWidth) return;
@@ -462,7 +462,7 @@ export class AliveUI {
     this.moveView();
   }
   closeMenu() { $('nodeMenu').hidden = true; }
-  // Petit menu à l'endroit de la souris : [libellé, action].
+  // Small menu at the mouse position: [label, action].
   menu(ev, list) {
     const m = $('nodeMenu'), r = $('graphWrap').getBoundingClientRect();
     m.replaceChildren(...list.map(([label, run]) => el('button', { textContent: label, onclick: () => { this.closeMenu(); run(); } })));
@@ -471,7 +471,7 @@ export class AliveUI {
     m.style.left = `${Math.max(4, Math.min(ev.clientX - r.left, r.width - m.offsetWidth - 6))}px`;
     m.style.top = `${Math.max(4, Math.min(ev.clientY - r.top, r.height - m.offsetHeight - 6))}px`;
   }
-  // Ce qu'on peut placer au bout d'une sortie.
+  // What can be placed at the end of an output.
   linkMenu(ev, from, port) {
     const link = { from, port }, idle = port === 'idle', at = this.alive.free ? (({ x, y }) => ({ x: Math.round(x), y: Math.round(y - H / 2) }))(this.world(ev)) : null;
     this.menu(ev, [
@@ -489,7 +489,7 @@ export class AliveUI {
       click: e => this.linkMenu(e, from, port),
     });
   }
-  // Déplacer une boucle emmène son nœud d'expressions et toute sa branche.
+  // Moving a loop takes its expressions node and its whole branch with it.
   startDrag(ev, n, ex) {
     const from = this.world(ev), parts = new Map(ex ? [[`${n.id}:ex`, { ...n.ex }]] : [[n.id, { x: n.x, y: n.y }]]);
     if (!ex && n.kind === 'loop') { parts.set(`${n.id}:ex`, { ...n.ex }); for (const id of branchOf(this.alive, n)) { const b = this.node(id); parts.set(id, { x: b.x, y: b.y }); } }
@@ -537,7 +537,7 @@ export class AliveUI {
       }
       const out = { x: p.x + W, y: p.y + H / 2 }, to = this.node(n.next), id = edgeId(n.id, 'next', n.next);
       if (!to) { const back = ownerOf(this.alive, n.id); if (back) tag(out, `↩ ${short(back.name, 16)}`, id, null); }
-      // Vers la droite : un trait. Vers l'arrière : une étiquette, pour que le diagramme reste lisible.
+      // Towards the right: a line. Backwards: a label, so that the diagram stays readable.
       else if (visible.has(to.id) && this.pos(to).x >= out.x + 10) { const q = this.pos(to); line(out, { x: q.x, y: q.y + H / 2 }, { from: n.id, port: 'next', to: to.id }); } else tag(out, `→ ${short(this.nameOf(to), 18)}`, id, to.id);
     }
     const port = (x, y, from, name) => {
@@ -545,7 +545,7 @@ export class AliveUI {
       c.onpointerdown = ev => { const o = ev.currentTarget.parentNode.transform.baseVal.consolidate().matrix; this.startLink(ev, from, name, { x: o.e + x, y: o.f + y }); };
       return c;
     };
-    // Émotions qui mènent à chaque nœud : rappelées sur le nœud, loin de leur ligne.
+    // Emotions leading to each node: recalled on the node, far from their line.
     const faces = new Map();
     for (const l of this.loops) for (const p of portsOf(l)) if (p !== 'idle') for (const to of l.outs[p]) if (this.node(to).kind !== 'loop') faces.set(to, (faces.get(to) ?? new Set()).add(EMO[p][0]));
     const frame = (n, p, h, cls, on) => svg('g', { class: `node ${cls}${on ? ' on' : ''}`, 'data-id': cls === 'ex' ? `${n.id}:ex` : n.id, transform: `translate(${p.x} ${p.y})` },

@@ -1,4 +1,4 @@
-// Pastilles des couleurs du thème (variables CSS de theme.css).
+// Swatches of the theme colours (CSS variables of theme.css).
 const box = document.getElementById('swatches');
 for (const v of ['--accent', '--bg', '--surface', '--surface-2', '--line', '--text', '--muted', '--danger', '--bubble-user']) {
   const el = document.createElement('div');

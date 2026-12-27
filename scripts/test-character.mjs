@@ -1,5 +1,5 @@
-// Vérifie les appels du service Personnage sans rien changer : lecture, puis
-// écritures avec les valeurs déjà enregistrées.
+// Checks the calls of the Character service without changing anything: reads, then
+// writes with the values already saved.
 //   npx electron scripts/test-character.mjs
 import { app, safeStorage } from 'electron';
 import { Device, API, appHome, setProtector } from '../src/shared/device.mjs';

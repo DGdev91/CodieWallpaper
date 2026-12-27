@@ -1,6 +1,6 @@
-// Appairage en ligne de commande.
-//   node scripts/pair.mjs request [ip]      -> affiche un code sur le Codie
-//   node scripts/pair.mjs confirm <code>    -> termine l'appairage
+// Command-line pairing.
+//   node scripts/pair.mjs request [ip]      -> shows a code on the Codie
+//   node scripts/pair.mjs confirm <code>    -> completes the pairing
 import fs from 'node:fs';
 import path from 'node:path';
 import { Device, appHome } from '../src/shared/device.mjs';

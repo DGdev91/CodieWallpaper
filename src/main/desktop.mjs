@@ -1,12 +1,12 @@
-// Place une fenêtre derrière les icônes du bureau (technique WorkerW).
-// Windows 10 / 11 < 24H2 : WorkerW est une fenêtre de premier niveau, sœur de
-// celle qui contient SHELLDLL_DefView. Windows 11 24H2+ : WorkerW est un
-// enfant de Progman, placé sous SHELLDLL_DefView.
-// Les HWND sont manipulés comme des entiers (intptr) : plus simple et sans
-// conversion de types de pointeurs koffi.
+// Places a window behind the desktop icons (WorkerW technique).
+// Windows 10 / 11 < 24H2: WorkerW is a top-level window, sibling of the one that
+// contains SHELLDLL_DefView. Windows 11 24H2+: WorkerW is a child of Progman,
+// placed below SHELLDLL_DefView.
+// HWNDs are handled as integers (intptr): simpler and without koffi pointer type
+// conversions.
 import koffi from 'koffi';
 
-// Windows seulement : sous Linux, des coquilles jamais appelées (voir main.mjs).
+// Windows only: on Linux, stubs that are never called (see main.mjs).
 const user32 = process.platform === 'win32' ? koffi.load('user32.dll') : { func: () => () => 0 };
 const FindWindowW = user32.func('intptr __stdcall FindWindowW(str16 cls, str16 name)');
 const FindWindowExW = user32.func('intptr __stdcall FindWindowExW(intptr parent, intptr after, str16 cls, str16 name)');
@@ -20,19 +20,19 @@ const SetWindowLongPtrW = user32.func('intptr __stdcall SetWindowLongPtrW(intptr
 const SetWindowRgn = user32.func('int __stdcall SetWindowRgn(intptr h, intptr rgn, bool redraw)');
 const SystemParametersInfoW = user32.func('bool __stdcall SystemParametersInfoW(uint32 a, uint32 p, _Out_ uint16 *buf, uint32 w)');
 
-// Windows 11 arrondit les coins des fenêtres sans cadre : on le désactive
+// Windows 11 rounds the corners of frameless windows: this is disabled
 // (DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWCP_DONOTROUND = 1).
 let DwmSetWindowAttribute = null;
 try {
   DwmSetWindowAttribute = koffi.load('dwmapi.dll').func('int32 __stdcall DwmSetWindowAttribute(intptr h, uint32 attr, _In_ uint32 *val, uint32 size)');
-} catch { /* dwmapi absent : rien à faire */ }
+} catch { /* dwmapi missing: nothing to do */ }
 function disableRoundedCorners(h) {
-  try { DwmSetWindowAttribute?.(h, 33, [1], 4); } catch { /* Windows 10 : attribut inconnu, sans effet */ }
+  try { DwmSetWindowAttribute?.(h, 33, [1], 4); } catch { /* Windows 10: unknown attribute, no effect */ }
 }
-// Une fois enfant du bureau, Chromium découpe la fenêtre avec une région aux
-// coins arrondis : on la retire pour garder un rectangle plein écran.
+// Once a child of the desktop, Chromium clips the window with a region with
+// rounded corners: it is removed to keep a full-screen rectangle.
 function clearWindowRegion(h) { SetWindowRgn(h, 0, true); }
-// À rappeler après l'affichage : Chromium remet sa région au moment du show.
+// To be called again after showing: Chromium restores its region at show time.
 export function squareCorners(win) { clearWindowRegion(hwndOf(win)); }
 
 const GWL_STYLE = -16;
@@ -48,11 +48,11 @@ const hwndOf = win => {
 export function findWallpaperHost() {
   const progman = FindWindowW('Progman', null);
   if (!progman) return null;
-  // Demande à Explorer de créer la WorkerW derrière les icônes.
+  // Asks Explorer to create the WorkerW behind the icons.
   SendMessageTimeoutW(progman, 0x052C, 0xD, 0x1, 0, 1000, [0]);
   SendMessageTimeoutW(progman, 0x052C, 0, 0, 0, 1000, [0]);
 
-  // 24H2 : enfant de Progman.
+  // 24H2: child of Progman.
   const child = FindWindowExW(progman, 0, 'WorkerW', null);
   if (child) return { host: child, mode: 'progman-child' };
 
@@ -72,7 +72,7 @@ function setChildStyle(h, child) {
   SetWindowLongPtrW(h, GWL_STYLE, style);
 }
 
-// bounds en pixels physiques, relatifs au coin haut-gauche de l'écran virtuel.
+// bounds in physical pixels, relative to the top-left corner of the virtual screen.
 export function attachToDesktop(win, bounds) {
   const found = findWallpaperHost();
   if (!found) throw new Error('Progman introuvable : Explorer ne tourne pas ?');
@@ -82,7 +82,7 @@ export function attachToDesktop(win, bounds) {
   if (!SetParent(h, found.host)) throw new Error('SetParent a échoué');
   if (bounds) SetWindowPos(h, 0, bounds.x, bounds.y, bounds.width, bounds.height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
   clearWindowRegion(h);
-  // Chromium peut remettre sa région après un redimensionnement : on la retire de nouveau.
+  // Chromium may restore its region after a resize: it is removed again.
   win.on('resize', () => clearWindowRegion(h));
   return found.mode;
 }
@@ -99,7 +99,7 @@ export function moveInDesktop(win, b) {
   clearWindowRegion(h);
 }
 
-// Chemin du fond d'écran Windows actuel (SPI_GETDESKWALLPAPER).
+// Path of the current Windows wallpaper (SPI_GETDESKWALLPAPER).
 export function currentWallpaperPath() {
   const buf = new Uint16Array(520);
   if (!SystemParametersInfoW(0x0073, buf.length, buf, 0)) return null;

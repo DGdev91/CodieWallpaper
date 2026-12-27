@@ -1,16 +1,17 @@
-// Serveurs MCP reliés au Pod : Codie Wallpaper est client MCP (programmes
-// locaux en stdio, serveurs web en HTTP) et expose au Pod les outils que
-// l'utilisateur autorise, regroupés par serveur (une ou deux places d'outil).
-// Les décisions de sécurité (contamination, mode streaming, confirmation sur
-// le PC) sont prises par l'appelant (main.mjs), voir CLAUDE.md.
+// MCP servers linked to the Pod: Codie Wallpaper is an MCP client (local programs
+// over stdio, web servers over HTTP) and exposes to the Pod the tools the user
+// allows, grouped by server (one or two tool slots).
+// Security decisions (tainting, streaming mode, confirmation on the PC) are taken
+// by the caller (main.mjs), see CLAUDE.md.
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
 import { OAuthProvider, waitForCode, freePort } from './mcp-auth.mjs';
+import { t } from '../shared/i18n.mjs';
 
 export const riskOf = t => (t.annotations?.readOnlyHint ? 'read' : t.annotations?.destructiveHint ? 'consequential' : 'reversible');
-// Permission par défaut d'un outil découvert : lecture « demander d'abord », le reste masqué.
+// Default permission of a discovered tool: read "ask first", the rest hidden.
 export const defaultPerm = t => (riskOf(t) === 'read' ? 'ask' : 'hidden');
 export function slugOf(name, used = new Set()) {
   let s = String(name ?? 'mcp').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 14) || 'mcp';
@@ -20,9 +21,9 @@ export function slugOf(name, used = new Set()) {
   used.add(k);
   return k;
 }
-// Secret enregistré : ancienne forme (clé seule) ou { key, env, headers }.
-// Arguments devinés par le modèle du Pod (« regex: false » pour un texte, « "5" » pour un nombre) :
-// ajustés au schéma de l'outil. Une option facultative de mauvais type sans équivalent est retirée.
+// Saved secret: old form (single key) or { key, env, headers }.
+// Arguments guessed by the Pod model ("regex: false" for a text, "\"5\"" for a number):
+// adjusted to the tool schema. An optional parameter of the wrong type with no equivalent is removed.
 export function coerceArgs(args, schema) {
   const props = schema?.properties ?? {};
   const required = new Set(schema?.required ?? []);
@@ -45,7 +46,7 @@ export function coerceArgs(args, schema) {
   }
   return out;
 }
-// Ce qui demande de rouvrir la connexion (pas le nom, la note ni les permissions des outils).
+// What requires reopening the connection (not the name, the note or the tool permissions).
 export const connKey = sv => JSON.stringify([sv.kind, sv.command, sv.args, sv.env, sv.url, sv.auth, sv.headers]);
 export function normSecret(v) {
   if (!v) return { key: null, env: {}, headers: {} };
@@ -55,8 +56,8 @@ export function normSecret(v) {
 const text = r => (r?.content ?? []).map(c => c.type === 'text' ? c.text : c.type === 'resource' ? c.resource?.text ?? '' : `[${c.type}]`).join('\n').trim();
 
 export class McpManager {
-  // servers() : liste des serveurs (réglages) ; secret(id) : { key, env, headers } déchiffrés ;
-  // oauth(id) : { get, set } des jetons de connexion ; openUrl(url) : navigateur ; onChange() ; log
+  // servers(): list of servers (settings); secret(id): decrypted { key, env, headers };
+  // oauth(id): { get, set } of the login tokens; openUrl(url): browser; onChange(); log
   constructor({ servers, secret, oauth = () => null, openUrl = () => {}, onChange = () => {}, log = () => {} }) {
     Object.assign(this, { servers, secret, oauth, openUrl, onChange, log });
     this.live = new Map(); // id -> { client, transport, tools, state, error }
@@ -76,8 +77,8 @@ export class McpManager {
     this.onChange();
   }
 
-  // Ouvre une connexion (sans l'enregistrer). interactive : la connexion par compte
-  // peut ouvrir le navigateur ; sinon, un serveur qui la demande lève NEEDS_LOGIN.
+  // Opens a connection (without registering it). interactive: account login may open
+  // the browser; otherwise, a server that asks for it throws NEEDS_LOGIN.
   async open(sv, { interactive = false } = {}) {
     const sec = normSecret(this.secret(sv.id));
     const timeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what)), ms))]);
@@ -88,14 +89,14 @@ export class McpManager {
       transport.stderr?.on('data', d => { errText = (errText + d).slice(-600); });
       const c = client();
       try { await timeout(c.connect(transport), 30000, 'le serveur ne répond pas (30 s)'); } catch (e) {
-        const hint = /ENOENT|not recognized|n’est pas reconnu|introuvable/i.test(`${e.message} ${errText}`) ? `programme « ${sv.command} » introuvable` : null;
+        const hint = /ENOENT|not recognized|n’est pas reconnu|introuvable/i.test(`${e.message} ${errText}`) ? t('programme « {name} » introuvable', { name: sv.command }) : null;
         throw new Error(hint ?? (errText.trim().split('\n').pop() || e.message));
       }
       return { client: c, transport, oauth: false };
     }
     const headers = { ...sec.headers };
     if (sec.key) headers.Authorization = /^\w+ /.test(sec.key) ? sec.key : `Bearer ${sec.key}`;
-    // Sans clé : connexion par compte si le serveur la demande.
+    // Without a key: account login if the server asks for it.
     const store = !headers.Authorization && sv.auth !== 'none' ? this.oauth(sv.id) : null;
     const port = store ? await freePort(store.get().port) : null;
     const provider = store ? new OAuthProvider({ store, port }) : null;
@@ -108,7 +109,7 @@ export class McpManager {
       if (!(e instanceof UnauthorizedError) || !provider) throw e.message?.includes('401') ? Object.assign(new Error('accès refusé : vérifie la clé'), { code: 'AUTH' }) : e;
       if (!interactive || !provider.authUrl) throw Object.assign(new Error('connexion au compte nécessaire'), { code: 'NEEDS_LOGIN' });
     }
-    // Connexion par compte : le navigateur s'ouvre, le code revient sur 127.0.0.1.
+    // Account login: the browser opens, the code comes back on 127.0.0.1.
     const wait = waitForCode(port);
     await wait.listening;
     this.log(`MCP : ${sv.name} : connexion au compte dans le navigateur`);
@@ -122,13 +123,13 @@ export class McpManager {
     return { client: c, transport, oauth: true };
   }
 
-  // Test avant d'enregistrer : connexion, liste des outils, déconnexion.
+  // Test before saving: connection, list of tools, disconnection.
   async probe(sv, opts = {}) {
     const { client } = await this.open(sv, opts);
     try {
       const { tools } = await client.listTools();
       return (tools ?? []).map(t => ({ name: t.name, description: t.description ?? '', risk: riskOf(t) }));
-    } finally { try { await client.close(); } catch { /* fermé */ } }
+    } finally { try { await client.close(); } catch { /* closed */ } }
   }
 
   async connect(sv, opts = {}) {
@@ -159,7 +160,7 @@ export class McpManager {
   async close(id) {
     const l = this.live.get(id);
     this.live.delete(id);
-    try { await l?.client?.close(); } catch { /* fermé */ }
+    try { await l?.client?.close(); } catch { /* closed */ }
   }
   async closeAll() { for (const id of [...this.live.keys()]) await this.close(id); }
 
@@ -174,8 +175,8 @@ export class McpManager {
     return out;
   }
 
-  // Déclarations pour le Pod : pour chaque serveur en ligne, un outil « autorisé »
-  // et un outil « demander d'abord » (confirmation du Pod), selon les permissions.
+  // Declarations for the Pod: for each online server, an "allowed" tool and an
+  // "ask first" tool (Pod confirmation), according to the permissions.
   podSpecs() {
     const used = new Set();
     const out = [];
@@ -187,19 +188,19 @@ export class McpManager {
       for (const [kind, confirm] of [['allow', false], ['ask', true]]) {
         const tools = l.tools.filter(t => perm(t.name) === kind);
         if (!tools.length) continue;
-        // La liste détaillée va dans la description du paramètre « tool » : celle de l'outil
-        // est limitée à 512 caractères par le Pod.
-        // Chaque outil garde son nom et ses paramètres ; les descriptions se partagent la place.
+        // The detailed list goes into the description of the "tool" parameter: that of the
+        // tool is limited to 512 characters by the Pod.
+        // Each tool keeps its name and parameters; the descriptions share the room.
         const room = Math.max(30, Math.min(120, Math.floor(3400 / tools.length) - 60));
         const list = tools.map(t => `${t.name}(${Object.keys(t.inputSchema?.properties ?? {}).join(', ')}): ${String(t.description ?? '').split('\n')[0].slice(0, room)}`).join(' | ').slice(0, 3800);
         out.push({
           serverId: sv.id, kind,
           spec: {
-            // La confirmation est faite par Codie Wallpaper sur le PC (fenêtre), pas par le Pod :
-            // celle du Pod n'apparaît nulle part de façon fiable.
+            // Confirmation is done by Codie Wallpaper on the PC (window), not by the Pod:
+            // the Pod's one does not reliably appear anywhere.
             name: `mcp_${slug}${confirm ? '_ask' : ''}`.slice(0, 24), version: '1', idempotent: false, confirmation_required: false, timeout_ms: 20000,
             risk: tools.some(t => riskOf(t) === 'consequential') ? 'consequential' : tools.some(t => riskOf(t) === 'reversible') ? 'reversible' : 'read',
-            // Le Pod n'accepte qu'un lot de 3 appels au plus par message : le modèle doit le savoir.
+            // The Pod only accepts a batch of 3 calls at most per message: the model must know it.
             description: `Tools of "${sv.name}"${sv.note ? ` (${sv.note.slice(0, 120)})` : ''} on the user's PC. Only ONE batch of at most 3 calls per user message: plan them together, then answer with what you got (no second round).${confirm ? ' The user approves each call on their PC; do not ask first.' : ''}${tools.some(t => t.name === 'browser_navigate') ? ' browser_navigate already returns the page text.' : ''} "tool": ${tools.map(t => t.name).join(', ')}`.slice(0, 500),
             parameters: { type: 'object', additionalProperties: false, required: ['tool'], properties: {
               tool: { type: 'string', enum: tools.map(t => t.name), description: `Tool to call. ${list}` },

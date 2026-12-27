@@ -27,10 +27,10 @@ scene.add(sun);
 const rim = new THREE.DirectionalLight(0xffffff, 0);
 scene.add(rim, sun.target, rim.target);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
-// Source navigateur OBS : personnage seul, fond transparent, éclairage neutre.
+// OBS browser source: character alone, transparent background, neutral lighting.
 const OBS = !!window.codie.obs;
 if (OBS) document.body.classList.add('obs');
-// Linux : fenêtre transparente posée sur le bureau, déplacée en la faisant glisser.
+// Linux: transparent window placed on the desktop, moved by dragging it.
 if (new URLSearchParams(location.search).has('overlay')) document.documentElement.classList.add('overlay');
 if (PREVIEW) document.body.classList.add('preview');
 
@@ -38,26 +38,26 @@ const lookTarget = new THREE.Object3D();
 scene.add(lookTarget);
 
 let settings = null, vrm = null, loadedFile = null, modelHeight = 1.6;
-// Mise en scène active (ou null) et position courante du personnage.
+// Active staging (or null) and current position of the character.
 const stage = { scene: null, spot: 0, timer: null, swap: null, run: 0, pending: null, pinned: null, play: false, clips: new Map(), poseKey: null };
 const cursor = { x: 0.5, y: 0.4 };
 const clock = new THREE.Clock();
 let nextBlink = 2;
 let motion = null;
-// Mode Vivant : diagramme fait dans le studio (alive.json), joué quand aucune pose
-// de scène n'est imposée.
+// Alive mode: diagram made in the studio (alive.json), played when no scene pose is
+// imposed.
 let live = null, body = null, rig = null, items = [];
-const heads = new Map();              // hauteur de la tête dans chaque boucle
+const heads = new Map();              // height of the head in each loop
 const night = { next: 0 };
 const store = new TakeStore({ model: () => ({ vrm, rig }), read: f => window.codie.readModel(f), clip: id => motion?.find(id)?.action.getClip() ?? null });
-const debugHold = new URLSearchParams(location.search).get('pose'); // ex. ?pose=wave@1.5
+const debugHold = new URLSearchParams(location.search).get('pose'); // e.g. ?pose=wave@1.5
 const presence = { awaySince: 0, lastWave: 0 };
-// Parole : quand le Pod parle (discussion ou voix), la bouche s'anime.
+// Speech: when the Pod speaks (chat or voice), the mouth moves.
 const speaking = { on: false, level: 0, target: 0, next: 0, lastTalk: 0 };
 
-// ---- Voix jouée sur le PC -----------------------------------------------------
-// Les segments (≈ phrases) arrivent dans l'ordre ; on les décode à la suite et
-// on les enchaîne sans trou. L'analyseur donne le volume réel pour la bouche.
+// ---- Voice played on the PC -----------------------------------------------------
+// The segments (≈ sentences) arrive in order; they are decoded one after the other
+// and chained without gap. The analyser gives the real volume for the mouth.
 const voice = { ctx: null, gain: null, analyser: null, data: null, next: 0, turn: null, sources: new Set(), chain: Promise.resolve() };
 function ensureVoice() {
   if (voice.ctx) return;
@@ -70,7 +70,7 @@ function ensureVoice() {
   voice.gain.connect(voice.ctx.destination);
 }
 function stopVoice() {
-  for (const s of voice.sources) { try { s.stop(); } catch { /* fini */ } }
+  for (const s of voice.sources) { try { s.stop(); } catch { /* finished */ } }
   voice.sources.clear();
   voice.next = 0;
 }
@@ -93,7 +93,7 @@ function playSegment(seg) {
     talkGesture();
   }).catch(e => console.error(`voix : segment illisible (${seg.format}) : ${e.message}`));
 }
-// Volume de la voix en cours (0..1), ou null si rien ne joue.
+// Volume of the current voice (0..1), or null if nothing is playing.
 function voiceLevel() {
   if (!voice.ctx || !voice.sources.size) return null;
   voice.analyser.getFloatTimeDomainData(voice.data);
@@ -111,18 +111,18 @@ function resize() {
 }
 window.addEventListener('resize', () => { resize(); renderLayers(); });
 
-// Fenêtre déplacée (Linux) : le personnage et la caméra parcourent ensemble le
-// même chemin dans le monde 3D. À l'écran rien ne bouge dans la fenêtre, mais
-// les cheveux et les vêtements (spring bones) subissent l'inertie.
+// Window moved (Linux): the character and the camera travel together along the same
+// path in the 3D world. On screen nothing moves inside the window, but the hair and
+// clothes (spring bones) are subject to inertia.
 const sway = { x: 0, y: 0, toX: 0, toY: 0 };
-const SWAY = 0.3; // intensité : à 1, un geste vif retourne les vêtements
+const SWAY = 0.3; // intensity: at 1, a sharp move flips the clothes
 window.codie.on('window:move', ({ dx, dy }) => {
-  if (Math.hypot(dx, dy) > 600) return; // saut (autre écran, repositionnement) : pas d'à-coup
+  if (Math.hypot(dx, dy) > 600) return; // jump (other screen, repositioning): no jolt
   const perPixel = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / window.innerHeight * SWAY;
   sway.toX += dx * perPixel;
   sway.toY -= dy * perPixel;
 });
-// Les positions arrivent par à-coups : on les rejoint en douceur.
+// Positions arrive in jerks: we catch up with them smoothly.
 function followWindow(dt) {
   const k = Math.min(1, dt * 15), x = (sway.toX - sway.x) * k, y = (sway.toY - sway.y) * k;
   sway.x += x; sway.y += y;
@@ -130,20 +130,20 @@ function followWindow(dt) {
   vrm?.scene.position.set(sway.x, sway.y, 0);
 }
 
-// Cadrage : la caméra vise le haut du corps ; le zoom rapproche, le décalage
-// déplace le personnage à l'écran (en part de l'écran, indépendant du zoom).
+// Framing: the camera aims at the upper body; zoom gets closer, offset moves the
+// character on screen (fraction of the screen, independent of zoom).
 function applyView() {
   if (!settings) return;
   const w = window.innerWidth, h = window.innerHeight;
   const v = placement();
   const z = Math.max(0.2, v.zoom);
-  // Zoom 1 : le personnage entier tient à l'écran avec une petite marge
-  // (hauteur visible ≈ 1,15 × la taille du modèle). Plus on zoome, plus le
-  // point visé remonte vers le visage.
+  // Zoom 1: the whole character fits the screen with a small margin (visible height
+  // ≈ 1.15 × the model size). The more we zoom, the more the aimed point rises towards
+  // the face.
   const visible = modelHeight * 1.15 / z;
   const dist = visible / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   const focusY = Math.min(modelHeight * 0.5 + (modelHeight * 0.4) * (1 - 1 / z), modelHeight * 0.9);
-  // Inclinaison : positive = caméra au-dessus (plongée), négative = en dessous (contre-plongée).
+  // Tilt: positive = camera above (high angle), negative = below (low angle).
   const tilt = THREE.MathUtils.degToRad(v.tilt ?? 0);
   camera.position.set(0, focusY + Math.sin(tilt) * dist, Math.cos(tilt) * dist);
   camera.lookAt(0, focusY, 0);
@@ -154,7 +154,7 @@ function applyView() {
   placeLights();
 }
 
-// Position du personnage : celle de la scène si elle existe, sinon les réglages.
+// Character position: that of the scene if there is one, otherwise the settings.
 function currentSpot() { return stage.scene?.character.spots[stage.spot] ?? null; }
 function placement() {
   const sp = currentSpot();
@@ -162,7 +162,7 @@ function placement() {
   return { x: settings?.offsetX ?? 0, y: settings?.offsetY ?? 0, zoom: settings?.zoom ?? 1, rotation: settings?.rotationY ?? 0, tilt: 0, lookAtCursor: !!settings?.lookAtCursor, gaze: 'screen' };
 }
 
-// ---- Éclairage -----------------------------------------------------------------
+// ---- Lighting -----------------------------------------------------------------
 const DEFAULT_LIGHT = { ambient: { color: '#ffffff', intensity: 0.9 }, key: { color: '#ffffff', intensity: 1.6, azimuth: 17, elevation: 35 }, rim: { color: '#ffffff', intensity: 0, azimuth: 180, elevation: 20 } };
 function lightDir(l, out) {
   const az = THREE.MathUtils.degToRad(l.azimuth ?? 0), el = THREE.MathUtils.degToRad(l.elevation ?? 30);
@@ -179,7 +179,7 @@ function placeLights() {
   rim.position.copy(center).add(lightDir(L.rim, new THREE.Vector3()));
 }
 
-// ---- Calques de la scène --------------------------------------------------------------
+// ---- Scene layers --------------------------------------------------------------
 const layerBox = document.getElementById('layers');
 const layerEls = new Map(); // id -> { el, key }
 const FIT = { cover: 'cover', contain: 'contain', fill: '100% 100%', none: 'auto' };
@@ -208,7 +208,7 @@ function renderLayers() {
     }
     const el = rec.el;
     rec.layer = l;
-    // Sous le personnage : 0..charIdx ; au-dessus : après le canevas.
+    // Below the character: 0..charIdx; above: after the canvas.
     el.style.zIndex = String(i < charIdx ? i : 10 + i);
     el.style.display = l.hidden ? 'none' : '';
     el.style.opacity = String(l.opacity ?? 1);
@@ -229,7 +229,7 @@ function renderLayers() {
   stage.charOpacity = ch?.opacity ?? 1;
   renderer.domElement.style.opacity = String(stage.fading ? 0 : stage.charOpacity);
 }
-// Parallaxe : les calques glissent un peu avec la souris.
+// Parallax: the layers slide a little with the mouse.
 function parallax() {
   for (const rec of layerEls.values()) {
     const p = rec.layer?.parallax ?? 0;
@@ -239,14 +239,14 @@ function parallax() {
   }
 }
 
-// ---- Positions et poses --------------------------------------------------------------------
+// ---- Positions and poses --------------------------------------------------------------------
 async function applyPose({ cut = false } = {}) {
   if (!motion) return;
   const m = motion;
   const sp = currentSpot();
   const pose = sp?.pose ?? { type: 'idle' };
   motion.reactive = sp?.react ?? null;
-  // Dans l'éditeur, hors lecture, la pose choisie tourne en boucle pour rester visible.
+  // In the editor, outside playback, the chosen pose loops to stay visible.
   const playback = PREVIEW && !stage.play ? 'loop' : pose.playback ?? 'auto';
   const key = JSON.stringify([pose, loadedFile, playback]);
   if (key === stage.poseKey) return;
@@ -260,7 +260,7 @@ async function applyPose({ cut = false } = {}) {
       if (!e) {
         const model = vrm;
         const clip = await loadExternalClip(pose.file, await window.codie.readModel(pose.file), model);
-        if (m !== motion) return; // modèle changé entre-temps
+        if (m !== motion) return; // model changed in the meantime
         e = m.entryFor(clip);
         stage.clips.set(pose.file, e);
       }
@@ -273,19 +273,19 @@ async function applyPose({ cut = false } = {}) {
   if (body && !!motion.fixed !== !!entry) body.cut = cut;
   motion.setFixed(entry, {
     hold: pose.hold ?? null, playback, cut,
-    // Fin d'une animation sans boucle : position suivante ; s'il n'y en a pas,
-    // le personnage s'efface, réapparaît et la même animation recommence.
+    // End of a non-looping animation: next position; if there is none, the character
+    // fades out, reappears and the same animation starts again.
     lead: next !== null && samePlace(next) ? BLEND : fadeTime(next ?? stage.spot, entry) / 2,
     onEnd: () => {
-      if (stage.poseKey !== key) return; // une autre pose arrive
-      goToSpot(nextSpot() ?? stage.spot); // recalculé : la scène a pu être modifiée
+      if (stage.poseKey !== key) return; // another pose is arriving
+      goToSpot(nextSpot() ?? stage.spot); // recomputed: the scene may have been modified
     },
   });
   if (playsOnce()) clearTimeout(stage.timer);
 }
 const playsOnce = () => !!motion?.fixed?.once;
 
-// Position suivante selon l'enchaînement de la scène, ou null si elle ne change pas.
+// Next position according to the scene sequence, or null if it does not change.
 function nextSpot() {
   const c = stage.scene?.character, n = c?.spots.length ?? 0;
   if (n < 2 || currentSpot()?.stay || (PREVIEW ? !stage.play : c.cycle === 'fixed')) return null;
@@ -293,13 +293,13 @@ function nextSpot() {
   const i = Math.floor(Math.random() * (n - 1));
   return i >= stage.spot ? i + 1 : i;
 }
-// Durée du fondu vers une position. Quand la même animation recommence, il reste
-// plus court qu'elle : sinon une animation brève ne serait jamais visible.
+// Duration of the fade towards a position. When the same animation starts again, it
+// stays shorter than it: otherwise a brief animation would never be visible.
 function fadeTime(i, entry = motion?.fixed?.entry) {
   const t = stage.scene?.character.transition ?? 1;
   return i === stage.spot && entry ? Math.min(t, entry.action.getClip().duration / 2) : t;
 }
-// Même cadrage que la position courante : seule la pose change.
+// Same framing as the current position: only the pose changes.
 function samePlace(i) {
   const a = currentSpot(), b = stage.scene?.character.spots[i];
   return !!a && !!b && ['x', 'y', 'zoom', 'rotation', 'tilt'].every(k => (a[k] ?? 0) === (b[k] ?? 0));
@@ -307,17 +307,17 @@ function samePlace(i) {
 
 function scheduleSpot() {
   clearTimeout(stage.timer);
-  // Une animation jouée une fois décide elle-même du moment (voir applyPose).
+  // An animation played once decides the moment itself (see applyPose).
   if (nextSpot() === null || playsOnce()) return;
   stage.timer = setTimeout(() => {
     const next = nextSpot();
     if (next !== null) goToSpot(next);
   }, (currentSpot()?.duration ?? 30) * 1000);
 }
-// Changement de position : fondu du personnage, déplacement, nouvelle pose. Au
-// même endroit, le personnage reste visible et passe d'une pose à l'autre.
+// Position change: character fade, move, new pose. At the same place, the character
+// stays visible and goes from one pose to the other.
 function goToSpot(i, instant = false) {
-  if (i >= (stage.scene?.character.spots.length ?? 0)) i = 0; // scène modifiée entre-temps
+  if (i >= (stage.scene?.character.spots.length ?? 0)) i = 0; // scene modified in the meantime
   clearTimeout(stage.timer);
   clearTimeout(stage.swap);
   const run = ++stage.run;
@@ -328,8 +328,8 @@ function goToSpot(i, instant = false) {
   const swap = () => {
     stage.spot = i;
     applyView();
-    if (playsOnce()) stage.poseKey = null; // la même animation peut être rejouée
-    // Le personnage réapparaît une fois sa nouvelle pose prête.
+    if (playsOnce()) stage.poseKey = null; // the same animation can be replayed
+    // The character reappears once its new pose is ready.
     applyPose({ cut: !blend }).finally(() => {
       if (run !== stage.run) return;
       stage.fading = false;
@@ -344,7 +344,7 @@ function goToSpot(i, instant = false) {
   stage.swap = setTimeout(swap, (t / 2) * 1000);
 }
 
-// Animation demandée pendant un fondu : jouée dès que le personnage est revenu.
+// Animation requested during a fade: played as soon as the character is back.
 function playNow(id) { if (stage.fading) stage.pending = id; else playAnimation(id); }
 function playAnimation(id) {
   if (!body?.alive) return motion?.play(id);
@@ -361,7 +361,7 @@ function applyScene(sc, preview) {
   const prevId = stage.scene?.id;
   const changed = sc?.id !== prevId;
   stage.scene = sc ?? null;
-  // Un changement de position en cours ne concerne plus la nouvelle scène.
+  // A position change in progress no longer concerns the new scene.
   if (changed) { clearTimeout(stage.swap); stage.run++; stage.fading = false; stage.pending = null; stage.poseKey = null; }
   if (!sc) { if (body && motion.fixed) body.cut = changed; motion?.setFixed(null, { cut: changed }); if (motion) motion.reactive = null; calm(false); stage.poseKey = null; clearTimeout(stage.timer); }
   renderLayers();
@@ -380,7 +380,7 @@ function applyScene(sc, preview) {
   } else applyView();
 }
 
-// Vidéo d'arrière-plan : en boucle, sans son, derrière le canevas 3D.
+// Background video: looped, muted, behind the 3D canvas.
 const video = document.getElementById('bgVideo');
 function applyBackground(bg) {
   document.body.style.backgroundColor = bg?.type === 'color' ? bg.value : bg?.type === 'transparent' ? 'transparent' : '#000';
@@ -421,13 +421,13 @@ async function loadModel(file) {
     if (vrm) { motion?.dispose(); scene.remove(vrm.scene); VRMUtils.deepDispose(vrm.scene); }
     vrm = next;
     scene.add(vrm.scene);
-    // Requis par les .vrma qui animent le regard.
+    // Required by the .vrma that animate the gaze.
     if (vrm.lookAt) {
       const proxy = new VRMLookAtQuaternionProxy(vrm.lookAt);
       proxy.name = 'VRMLookAtQuaternionProxy';
       vrm.scene.add(proxy);
     }
-    rig = Rig.fromVRM(vrm); // avant toute animation : lit la pose de repos
+    rig = Rig.fromVRM(vrm); // before any animation: reads the rest pose
     store.clear();
     motion = new Motion(vrm, { log: m => console.log(m) });
     live = body = null;
@@ -457,9 +457,9 @@ async function loadModel(file) {
 let externalKey = null, externalRun = 0;
 async function loadExternalAnimations(force = false) {
   if (!motion) return;
-  // Seules les animations activées dans la bibliothèque sont chargées.
+  // Only the animations enabled in the library are loaded.
   items = (await window.codie.listAnimations().catch(() => [])).filter(a => a.enabled);
-  // Les animations sont adaptées à un modèle : un autre modèle les recharge.
+  // Animations are adapted to a model: another model reloads them.
   const key = JSON.stringify([loadedFile, items.map(a => a.id)]);
   if (!force && key === externalKey) return;
   externalKey = key;
@@ -472,7 +472,7 @@ async function loadExternalAnimations(force = false) {
   for (const a of items) {
     try {
       const clip = await loadExternalClip(a.file, await window.codie.readModel(a.file), model);
-      if (stale()) return; // autre modèle ou nouvelle liste : un autre chargement a pris le relais
+      if (stale()) return; // other model or new list: another loading has taken over
       m.addExternal(clip, a);
       console.log(`animation ajoutée : ${a.id}`);
       window.codie.animationStatus(a.id, { ok: true });
@@ -483,12 +483,12 @@ async function loadExternalAnimations(force = false) {
   }
   if (stale()) return;
   window.codie.reportAnimations(m.list());
-  // Seule une pose de la bibliothèque dépend de ce chargement.
+  // Only a pose from the library depends on this loading.
   if (currentSpot()?.pose?.type === 'library') stage.poseKey = null;
   applyPose();
 }
 
-// Position de la tête à l'écran (0..1), pour réagir au curseur.
+// Position of the head on screen (0..1), to react to the cursor.
 const _head = new THREE.Vector3();
 function headOnScreen() {
   vrm.humanoid.getNormalizedBoneNode('head')?.getWorldPosition(_head);
@@ -518,10 +518,10 @@ function animate(t, dt) {
   const em = vrm.expressionManager;
   if (em) {
     for (const [k, v] of Object.entries(expressions)) em.setValue(k, v);
-    // Mouvements de bouche approximatifs : syllabes de 80 à 200 ms.
+    // Approximate mouth movements: syllables of 80 to 200 ms.
     const live = voiceLevel();
     if (live !== null) {
-      // Bouche pilotée par le son réel (seuil pour fermer entre les mots).
+      // Mouth driven by the real sound (threshold to close between words).
       speaking.target = live < 0.06 ? 0 : 0.15 + live * 0.85;
     } else if (speaking.on) {
       speaking.next -= dt;
@@ -531,7 +531,7 @@ function animate(t, dt) {
       }
     } else speaking.target = 0;
     speaking.level += (speaking.target - speaking.level) * Math.min(1, dt * 18);
-    // Émotion de la réponse : expression ajoutée en fondu (Réglages › Animations).
+    // Emotion of the answer: expression added with a blend (Settings › Animations).
     const nowMs = performance.now();
     if (emo.until && nowMs > emo.until) { emo.target = 0; emo.until = 0; }
     emo.level += (emo.target - emo.level) * Math.min(1, dt * (emo.target > emo.level ? 6 : 2.5));
@@ -544,12 +544,12 @@ function animate(t, dt) {
     let b = 0;
     if (nextBlink < 0.15 && nextBlink > 0) b = 1 - Math.abs(nextBlink - 0.075) / 0.075;
     if (nextBlink <= 0) nextBlink = 2 + Math.random() * 4;
-    // Pas de clignement pendant un sourire yeux fermés ; sinon on ferme en douceur.
-    // Une animation qui anime elle-même les paupières garde la main.
+    // No blinking during an eyes-closed smile; otherwise we close gently.
+    // An animation that animates the eyelids itself keeps control.
     if (posed ? !(posed.blink > 0.01) : !motion.animatesBlink()) em.setValue('blink', closeEyes ? Math.min(1, (em.getValue('blink') ?? 0) + dt * 5) : b);
   }
 
-  // Regard : la souris, un point fixe de l'écran, droit devant (yeux au centre) ou vers l'écran.
+  // Gaze: the mouse, a fixed point of the screen, straight ahead (eyes centred) or towards the screen.
   const pl = placement();
   const gaze = pl.lookAtCursor ? 'cursor' : pl.gaze;
   if (vrm?.lookAt) vrm.lookAt.target = gaze === 'neutral' ? null : lookTarget;
@@ -557,13 +557,13 @@ function animate(t, dt) {
     const at = gaze === 'cursor' ? cursor : pl.gazePoint;
     const ndc = new THREE.Vector3(at.x * 2 - 1, -(at.y * 2 - 1), 0.5).unproject(camera);
     const dir = ndc.sub(camera.position).normalize();
-    // Point visé sur un plan devant le visage : sur celui du personnage, quelques
-    // centimètres d'écart avec les yeux suffisaient à les pousser à fond.
+    // Point aimed at on a plane in front of the face: on the character's own plane, a few
+    // centimetres away from the eyes were enough to push them all the way.
     const plane = Math.min(modelHeight * 0.5, camera.position.z * 0.5);
     const pt = camera.position.clone().add(dir.multiplyScalar((camera.position.z - plane) / -dir.z));
     lookTarget.position.lerp(pt, 0.15);
   } else if (gaze === 'neutral') {
-    // Sans cible, les yeux reviennent doucement au centre et suivent la tête.
+    // Without a target, the eyes gently return to the centre and follow the head.
     if (vrm?.lookAt) { vrm.lookAt.yaw *= 0.85; vrm.lookAt.pitch *= 0.85; }
     lookTarget.position.set(sway.x, sway.y + modelHeight * 0.9, 3);
   } else {
@@ -574,9 +574,9 @@ function animate(t, dt) {
   nightCheck(performance.now());
 }
 
-// Pause automatique (plein écran, GPU occupé…) : plus aucun rendu, vidéos
-// arrêtées ; la dernière image reste affichée. Ralenti : 5 images/s. Quand
-// elle parle, elle reprend vie le temps de la réponse.
+// Automatic pause (fullscreen, busy GPU…): no more rendering, videos stopped; the
+// last image stays displayed. Slowed down: 5 frames/s. When she speaks, she comes
+// back to life for the duration of the answer.
 const perf = { paused: false, slow: false, held: false };
 const talkingNow = () => speaking.on || voice.sources.size > 0;
 function holdVideos(hold) {
@@ -590,9 +590,9 @@ window.codie.on('perf:pause', p => {
 });
 
 const emo = { face: null, target: 0, level: 0, until: 0 };
-// Réaction choisie dans le diagramme (émotion, salut, parole), sauf si la position
-// de la scène n'autorise pas les gestes. Pendant une pose de scène, le geste se
-// joue par-dessus, sans changer de boucle. Vrai si un geste est joué.
+// Reaction chosen in the diagram (emotion, greeting, speech), unless the scene
+// position does not allow gestures. During a scene pose, the gesture plays on top,
+// without changing loop. True if a gesture is played.
 function react(port, { polite = false } = {}) {
   if (!motion?.mayReact || !live) return false;
   if (body.alive) return stage.fading ? false : !!live.react(port, { polite });
@@ -605,7 +605,7 @@ function react(port, { polite = false } = {}) {
 function talkGesture() {
   if (performance.now() - speaking.lastTalk > 8000 && react('talk', { polite: true })) speaking.lastTalk = performance.now();
 }
-// La nuit (23 h à 6 h), un peu de fatigue de temps en temps.
+// At night (11 pm to 6 am), a bit of tiredness from time to time.
 function nightCheck(now) {
   const h = new Date().getHours();
   if (h < 23 && h >= 6) { night.next = 0; return; }
@@ -614,14 +614,14 @@ function nightCheck(now) {
   night.next = now + (120 + Math.random() * 240) * 1000;
   react('tired', { polite: true });
 }
-// Pose « Calme » d'une scène : la boucle de départ, sans vie spontanée.
+// "Calm" pose of a scene: the start loop, without spontaneous life.
 function calm(on) {
   if (!live) return;
   live.director.auto = !on;
   if (on) live.goTo(live.director.alive.start);
 }
-// La tête reste-t-elle à l'écran dans cette boucle ? Sinon, elle n'y va pas d'elle-même
-// (cadrage serré sur le visage : à genoux, elle sortirait de l'image).
+// Does the head stay on screen in this loop? If not, she does not go there on her own
+// (tight framing on the face: on her knees, she would leave the image).
 function staysInView(loop) {
   const y = heads.get(loop);
   if (y === undefined || !vrm) return true;
@@ -674,7 +674,7 @@ function loop(now) {
   renderer.render(scene, camera);
 }
 
-// Aperçu : repère du point de regard, et choix de ce point au clic.
+// Preview: marker of the gaze point, and choice of that point by clicking.
 const gazeMarker = document.getElementById('gazeMarker');
 function showGazeMarker(p) {
   if (!gazeMarker) return;
@@ -704,9 +704,9 @@ window.codie.on('character:state', ({ state }) => {
   if (speaking.on) talkGesture();
 });
 window.codie.on('debug:hold', pose => { const [id, t] = pose.split('@'); if (motion) motion.hold = { id, t: Number(t) || 1 }; });
-// Aperçu de l'éditeur : souris locale, glisser pour déplacer, molette pour zoomer.
+// Editor preview: local mouse, drag to move, wheel to zoom.
 if (PREVIEW) {
-  // Clic gauche : déplacer ; clic droit : tourner.
+  // Left click: move; right click: rotate.
   const drag = { on: false, mode: 'move', x: 0, y: 0 };
   window.addEventListener('mousemove', e => {
     cursor.x = e.clientX / window.innerWidth; cursor.y = e.clientY / window.innerHeight;

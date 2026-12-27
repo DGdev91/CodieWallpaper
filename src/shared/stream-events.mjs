@@ -1,7 +1,7 @@
-// Remerciements du stream : type d'événement, seuil, action, regroupement des
-// rafales et limite des interruptions (Réglages › Streaming › Remerciements).
+// Stream thank-yous: event type, threshold, action, grouping of bursts and limit of
+// interruptions (Settings › Streaming › Thank-yous).
 
-// [clé, seuil par défaut, action par défaut, geste (émotion), phrase par défaut]
+// [key, default threshold, default action, gesture (emotion), default sentence]
 export const EVENT_DEFAULTS = {
   sub: { min: 1, action: 'free', gesture: 'joy', phrase: 'Merci {user} pour l’abonnement !' },
   resub: { min: 6, action: 'sentence', gesture: 'proud', phrase: '{user}, {count} mois avec nous, merci !' },
@@ -15,7 +15,7 @@ export const EVENT_DEFAULTS = {
   follow: { min: 0, action: 'ignore', gesture: 'joy', phrase: 'Merci pour le follow, {user} !' },
 };
 
-// Message Twitch (twitch.mjs) → clé d'événement, ou null.
+// Twitch message (twitch.mjs) → event key, or null.
 export function eventKey(item) {
   if (item.kind === 'event') return { sub: 'sub', resub: 'resub', subgift: 'giftsub', submysterygift: 'giftsub', raid: 'raid', superchat: 'superchat', member: 'member', tiktokgift: 'tiktokgift', donation: 'donation' }[item.event] ?? null;
   if (item.kind === 'msg' && item.bits > 0) return 'bits';
@@ -28,7 +28,7 @@ export function ruleFor(key, rules = {}) {
   return { on: d.action !== 'ignore', min: d.min, action: d.action, gesture: d.gesture, phrase: '', ...rules[key] };
 }
 
-// Renvoie { key, count, rule } si l'événement mérite un remerciement, sinon null.
+// Returns { key, count, rule } if the event deserves a thank-you, otherwise null.
 export function judge(item, rules) {
   const key = eventKey(item);
   if (!key) return null;
@@ -43,7 +43,7 @@ export function fillPhrase(template, { user = '', count = '', amount = '' } = {}
   return String(template).replaceAll('{user}', user).replaceAll('{count}', String(count)).replaceAll('{amount}', String(amount));
 }
 
-// Regroupe les événements d'une même personne et d'un même type pendant `windowMs`.
+// Groups the events of the same person and type during `windowMs`.
 export class Grouper {
   constructor(windowMs, onFlush) { this.windowMs = windowMs; this.onFlush = onFlush; this.groups = new Map(); }
   add(ev) {
@@ -57,8 +57,8 @@ export class Grouper {
   clear() { for (const g of this.groups.values()) clearTimeout(g.timer); this.groups.clear(); }
 }
 
-// Au plus une interruption toutes les `everyMs` (0 = sans limite) ; au-delà, l'action
-// « interrompre » devient « au prochain moment libre ».
+// At most one interruption every `everyMs` (0 = no limit); beyond that, the
+// "interrupt" action becomes "at the next free moment".
 export class InterruptLimiter {
   constructor() { this.last = 0; }
   action(wanted, everyMs, now = Date.now()) {

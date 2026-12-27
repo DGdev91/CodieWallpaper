@@ -52,7 +52,7 @@ test('export puis import d’une scène, en ignorant les fichiers étrangers', (
     assert.equal(store.get(id2).layers[0].src, 'assets/ciel.png');
     assert.ok(fs.existsSync(path.join(store.dir(id2), 'assets', 'ciel.png')));
 
-    // Archive piégée : chemins hors du dossier et fichiers non autorisés.
+    // Booby-trapped archive: paths outside the folder and unauthorized files.
     const evil = path.join(root, 'evil.codiescene');
     fs.writeFileSync(evil, zipSync({
       'scene.json': new TextEncoder().encode(JSON.stringify({ format: FORMAT, version: 1, name: 'Piège' })),

@@ -1,6 +1,6 @@
-// Test de la voix sur le PC : un tour silencieux (retention none), on vérifie
-// que les segments audio arrivent et on les enregistre dans un fichier.
-//   npx electron scripts/test-voice.mjs <dossier-de-sortie>
+// Test of the voice on the PC: one silent turn (retention none), checking that
+// the audio segments arrive and saving them to a file.
+//   npx electron scripts/test-voice.mjs <output-folder>
 import { app, safeStorage } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';

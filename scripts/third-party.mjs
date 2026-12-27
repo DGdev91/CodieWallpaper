@@ -1,4 +1,4 @@
-// Liste les bibliothèques livrées avec l'application et leurs licences.
+// Lists the libraries shipped with the application and their licences.
 //   node scripts/third-party.mjs > THIRD_PARTY_NOTICES.txt
 import fs from 'node:fs';
 import path from 'node:path';

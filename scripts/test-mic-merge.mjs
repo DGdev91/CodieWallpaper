@@ -1,7 +1,7 @@
-// Test de la reprise de phrase avec le vrai Pod, en tour silencieux (pas de voix,
-// rien dans l'historique) : la 1re partie est envoyée, puis, pendant la réflexion,
-// la 2e partie relance un tour fusionné. On vérifie la transcription finale.
-//   npx electron scripts/test-mic-merge.mjs <partie1.wav> <partie2.wav>
+// Test of sentence resumption with the real Pod, in a silent turn (no voice,
+// nothing in the history): part 1 is sent, then, while she is thinking, part 2
+// starts a merged turn. The final transcription is checked.
+//   npx electron scripts/test-mic-merge.mjs <part1.wav> <part2.wav>
 import { app, safeStorage } from 'electron';
 import fs from 'node:fs';
 import { Device, API, appHome, setProtector } from '../src/shared/device.mjs';
@@ -32,7 +32,7 @@ app.whenReady().then(async () => {
       activeTurn: () => [...chat.active.keys()].pop() ?? null, stopVoice: () => {}, emit: (ch, d) => ch === 'mic:merged' && console.log('micro : reprise, tour annulé', String(d.from).slice(0, 8)), log: m => console.log(m) });
     const feed = async pcm => { for (let o = 0; o < pcm.length; o += 640) { mic.onChunk(pcm.subarray(o, o + 640)); await sleep(20); } };
     mic.startUtterance(); await feed(pcmOf(w1)); mic.endUtterance(true);
-    // Elle réfléchit : on reprend la parole.
+    // She is thinking: we start talking again.
     for (let i = 0; i < 40 && !['thinking', 'responding'].includes([...states.values()].pop()); i++) await sleep(50);
     console.log('reprise après', [...states.values()].pop());
     mic.startUtterance(); await feed(pcmOf(w2)); mic.endUtterance(true);

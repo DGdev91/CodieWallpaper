@@ -1,14 +1,14 @@
-// Données d'une animation et interpolation entre les clés.
+// Data of an animation and interpolation between keys.
 //
-// Projet (.codieanim, JSON) :
+// Project (.codieanim, JSON):
 //   { format: 'codie-anim', version: 1, name, fps, duration, loop, mode: 'ik'|'fk',
 //     interpolation: 'smooth'|'linear'|'step',
-//     keys: [ { t, body, fingers: { os: quat }, expr: { nom: 0..1 } } ],
-//     edges: { in, out } : poses qui précèdent et suivent (refs), au format d'une
-//     clé. Elles ne servent qu'à régler la vitesse à la première et à la dernière clé. }
-// `fps` ne sert qu'à la grille d'édition : la lecture et l'export restent à la
-// vitesse réelle (les clés sont rangées en secondes).
-// `body` suit `mode` : FK { hp, r } ou IK (voir rig.mjs).
+//     keys: [ { t, body, fingers: { bone: quat }, expr: { name: 0..1 } } ],
+//     edges: { in, out }: poses that precede and follow (refs), in the format of a key.
+//     They are only used to set the speed at the first and last keys. }
+// `fps` only serves the editing grid: playback and export stay at real speed (keys
+// are stored in seconds).
+// `body` follows `mode`: FK { hp, r } or IK (see rig.mjs).
 import * as THREE from 'three';
 import { util } from './rig.mjs';
 
@@ -31,21 +31,21 @@ export const frameCount = anim => Math.round(anim.duration * anim.fps);
 export const sortKeys = anim => anim.keys.sort((a, b) => a.t - b.t);
 export const keyAt = (anim, t) => anim.keys.find(k => Math.abs(k.t - t) < 0.5 / anim.fps) ?? null;
 
-// Entrée et sortie libres (secondes), sans boucle : le temps avant la première
-// clé et après la dernière. Le personnage part de sa pose du moment et rejoint
-// la suite pendant ce temps. Une clé à l'image 0 ou à la fin les supprime.
+// Free entry and exit (seconds), without loop: the time before the first key and
+// after the last one. The character leaves its current pose and joins what follows
+// during this time. A key at frame 0 or at the end removes them.
 export function leadOf(anim) {
   if (anim.loop || !anim.keys.length) return { in: 0, out: 0 };
   const first = anim.keys[0].t, last = anim.keys.at(-1).t, eps = 0.5 / anim.fps, r = v => Math.round(v * 1e4) / 1e4;
-  const single = anim.keys.length === 1 && first < eps; // une seule clé au début : pose tenue
+  const single = anim.keys.length === 1 && first < eps; // a single key at the start: held pose
   return { in: first > eps && first < anim.duration ? r(first) : 0, out: !single && anim.duration - last > eps ? r(anim.duration - last) : 0 };
 }
 
 // ---- Interpolation ------------------------------------------------------------
-// Hermite à tangentes de Catmull-Rom, clés non régulières.
-// Au bout d'une entrée ou d'une sortie libre, le mouvement ne s'arrête pas : la
-// tangente suit le segment (open). Si la pose voisine est connue (near), elle
-// compte aussi : partir d'une pose identique à la clé donne un départ doux.
+// Hermite with Catmull-Rom tangents, non-regular keys.
+// At the end of a free entry or exit, the movement does not stop: the tangent follows
+// the segment (open). If the neighbouring pose is known (near), it counts too:
+// leaving from a pose identical to the key gives a gentle start.
 const ease = (a, b) => (a * b <= 0 ? 0 : 2 * a * b / (a + b));
 function hermite(p0, p1, p2, p3, t0, t1, t2, t3, t, open = {}) {
   const h = t2 - t1, s = (t - t1) / h;
@@ -58,7 +58,7 @@ function hermite(p0, p1, p2, p3, t0, t1, t2, t3, t, open = {}) {
 function lerpArr(vals, times, t, mode, isQuat, open) {
   const [a0, a1, a2, a3] = vals;
   if (isQuat) {
-    // Même hémisphère que a1 pour éviter les retournements.
+    // Same hemisphere as a1 to avoid flips.
     const align = q => (q && q[0] * a1[0] + q[1] * a1[1] + q[2] * a1[2] + q[3] * a1[3] < 0 ? q.map(x => -x) : q);
     vals = [align(a0), a1, align(a2), align(a3)];
   }
@@ -73,9 +73,9 @@ function lerpArr(vals, times, t, mode, isQuat, open) {
 }
 
 const IDQ = [0, 0, 0, 1];
-// Mélange générique de deux structures de pose (objets imbriqués de tableaux).
-// Les tableaux de longueur 4 sont des quaternions, de longueur 3 des positions,
-// les nombres des poids d'expression.
+// Generic blend of two pose structures (nested objects of arrays).
+// Arrays of length 4 are quaternions, of length 3 positions, numbers are expression
+// weights.
 function blend(nodes, times, t, mode, open) {
   const [n0, n1, n2, n3] = nodes;
   if (Array.isArray(n1) || Array.isArray(n2)) {
@@ -95,21 +95,21 @@ function blend(nodes, times, t, mode, open) {
   return out;
 }
 
-// Pose (body, fingers, expr) à l'instant t.
+// Pose (body, fingers, expr) at time t.
 export function evaluate(anim, t) {
   let keys = anim.keys;
   if (!keys.length) return null;
   const D = anim.duration;
-  // En boucle, la fin est le début : une clé posée à t = durée (souvent une
-  // copie de la première) ne compte pas, sinon la tangente au départ s'emballe.
-  // Les clés au-delà de la durée sont ignorées.
+  // When looping, the end is the beginning: a key set at t = duration (often a copy of
+  // the first one) does not count, otherwise the tangent at the start runs away.
+  // Keys beyond the duration are ignored.
   if (anim.loop && keys.length > 1) {
     const inside = keys.filter(k => k.t < D - 1e-6);
     if (inside.length) keys = inside;
   }
   if (keys.length === 1) return structuredClone({ body: keys[0].body, fingers: keys[0].fingers, expr: keys[0].expr });
   const at = i => {
-    // Index étendu (boucle) : clé + décalage de temps.
+    // Extended index (loop): key + time offset.
     const n = keys.length;
     if (anim.loop) {
       const w = Math.floor(i / n), j = ((i % n) + n) % n;
@@ -120,12 +120,12 @@ export function evaluate(anim, t) {
   };
   let tt = t;
   if (anim.loop) tt = ((t % D) + D) % D;
-  // Segment [i, i+1] qui contient tt.
+  // Segment [i, i+1] that contains tt.
   let i = keys.findLastIndex(k => k.t <= tt + 1e-9);
   if (!anim.loop) {
     if (i < 0) return structuredClone(pick(keys[0]));
     if (i >= keys.length - 1) return structuredClone(pick(keys.at(-1)));
-  } else if (i < 0) { i = -1; } // entre la dernière clé (boucle précédente) et la première
+  } else if (i < 0) { i = -1; } // between the last key (previous loop) and the first one
   const lead = leadOf(anim), open = { in: lead.in > 0, out: lead.out > 0 };
   let k0 = at(i - 1), k3 = at(i + 2);
   const k1 = at(i), k2 = at(i + 1);
@@ -133,7 +133,7 @@ export function evaluate(anim, t) {
   if (!k3 && open.out && anim.edges?.out) { k3 = { k: anim.edges.out, t: D }; open.nearOut = true; }
   const mode = anim.interpolation ?? 'smooth';
   const times = [k0?.t ?? 0, k1.t, k2.t, k3?.t ?? 0];
-  // En boucle, la dernière clé rejoint la première à t = D.
+  // When looping, the last key joins the first one at t = D.
   if (k2.t - k1.t < 1e-6) return structuredClone(pick(k1.k));
   const parts = ['body', 'fingers', 'expr'];
   const out = {};
@@ -142,23 +142,23 @@ export function evaluate(anim, t) {
 }
 const pick = k => ({ body: k.body, fingers: k.fingers, expr: k.expr });
 
-// Pose du corps en FK à l'instant t, quel que soit le mode.
+// Body pose in FK at time t, whatever the mode.
 export function fkAt(anim, rig, t) {
   const p = evaluate(anim, t);
   if (!p) return null;
   return { fk: anim.mode === 'ik' ? rig.solve(p.body) : p.body, fingers: p.fingers, expr: p.expr };
 }
 
-// ---- Changement de mode -----------------------------------------------------
+// ---- Mode change -----------------------------------------------------
 export function convertMode(anim, rig, mode) {
   if (anim.mode === mode) return;
   for (const k of [...anim.keys, ...Object.values(anim.edges ?? {})]) if (k) k.body = mode === 'ik' ? rig.ikFromFk(k.body) : rig.solve(k.body);
   anim.mode = mode;
 }
 
-// ---- Analyse de fluidité ----------------------------------------------------
-// Vitesse et accélération des extrémités, échantillonnées à 60 Hz ; signale
-// les à-coups (pics d'accélération) et les rotations trop rapides.
+// ---- Smoothness analysis ----------------------------------------------------
+// Speed and acceleration of the extremities, sampled at 60 Hz; reports jolts
+// (acceleration peaks) and rotations that are too fast.
 export const TRACKED = ['hips', 'head', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot'];
 export function analyze(anim, rig, { from = 0, to = anim.duration, rate = 60 } = {}) {
   const dt = 1 / rate, n = Math.max(3, Math.round((to - from) * rate) + 1);
@@ -181,7 +181,7 @@ export function analyze(anim, rig, { from = 0, to = anim.duration, rate = 60 } =
     for (let i = 1; i < p.length - 1; i++) a.push(p[i + 1].clone().add(p[i - 1]).sub(p[i].clone().multiplyScalar(2)).length() / (dt * dt));
     const maxV = Math.max(...v), meanA = a.reduce((s, x) => s + x, 0) / a.length, maxA = Math.max(...a);
     report.effectors[e] = { maxSpeed: +maxV.toFixed(3), meanAccel: +meanA.toFixed(2), maxAccel: +maxA.toFixed(2) };
-    // Pic : accélération bien au-dessus de la moyenne et significative.
+    // Peak: acceleration well above the average and significant.
     a.forEach((x, i) => {
       if (x > Math.max(6, meanA * 4)) {
         const t = from + (i + 1) * dt;
@@ -203,8 +203,8 @@ export function analyze(anim, rig, { from = 0, to = anim.duration, rate = 60 } =
   return report;
 }
 
-// ---- Réduction des clés -----------------------------------------------------
-// Retire les clés que l'interpolation retrouve à `tolDeg` degrés près.
+// ---- Key reduction -----------------------------------------------------
+// Removes the keys that interpolation recovers within `tolDeg` degrees.
 export function reduceKeys(anim, rig, tolDeg = 2) {
   const tol = THREE.MathUtils.degToRad(tolDeg);
   const err = (a, b) => {
@@ -227,10 +227,10 @@ export function reduceKeys(anim, rig, tolDeg = 2) {
   return removed;
 }
 
-// ---- Lissage --------------------------------------------------------------------
-// Filtre (1/4, 1/2, 1/4) sur les clés voisines, `passes` fois : atténue le
-// tremblement d'une capture. La première et la dernière clé restent en place
-// (sauf en boucle, où le voisinage fait le tour).
+// ---- Smoothing --------------------------------------------------------------------
+// Filter (1/4, 1/2, 1/4) on neighbouring keys, `passes` times: attenuates the shaking
+// of a capture. The first and last keys stay in place (except when looping, where the
+// neighbourhood wraps around).
 function avg3(a, b, c) {
   if (Array.isArray(b)) {
     if (!Array.isArray(a) || !Array.isArray(c) || a.length !== b.length || c.length !== b.length) return b.slice();

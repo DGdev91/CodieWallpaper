@@ -1,11 +1,11 @@
-// Équivalents Linux de perf-native.mjs : processus par /proc, fenêtres signalées
-// par le script KWin, charge GPU par fdinfo (AMD, Intel) ou nvidia-smi.
+// Linux equivalents of perf-native.mjs: processes through /proc, windows reported by
+// the KWin script, GPU load through fdinfo (AMD, Intel) or nvidia-smi.
 import fs from 'node:fs';
 import { execFile } from 'node:child_process';
 import { openWindows } from './linux-windows.mjs';
 
 const nameCache = new Map();
-// Nom du programme (argv[0]), y compris « Z:\…\jeu.exe » sous Wine / Proton.
+// Program name (argv[0]), including "Z:\…\game.exe" under Wine / Proton.
 export function exeName(cmdline) {
   return (cmdline.split('\0')[0] ?? '').split(/[\\/]/).pop().toLowerCase();
 }
@@ -13,7 +13,7 @@ function exeOf(pid) {
   if (!pid) return '';
   if (nameCache.has(pid)) return nameCache.get(pid);
   let name = '';
-  try { name = exeName(fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8')); } catch { /* terminé */ }
+  try { name = exeName(fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8')); } catch { /* ended */ }
   nameCache.set(pid, name);
   return name;
 }
@@ -43,7 +43,7 @@ export function coverage(monitor, _work, ownPids = new Set()) {
   return { fullscreen: !!fullscreen, covered: !!(fullscreen || covered), window: fullscreen ?? covered };
 }
 
-// fdinfo d'un client DRM : temps cumulé (ns) par moteur.
+// fdinfo of a DRM client: cumulated time (ns) per engine.
 export function parseFdinfo(text) {
   const out = { client: null, pdev: '', engines: {} };
   for (const line of text.split('\n')) {
@@ -58,13 +58,13 @@ function readClients() {
   const clients = new Map(); // pdev|client -> { pid, pdev, engines }
   for (const pid of pids()) {
     let fds;
-    try { fds = fs.readdirSync(`/proc/${pid}/fd`); } catch { continue; } // autre utilisateur
+    try { fds = fs.readdirSync(`/proc/${pid}/fd`); } catch { continue; } // other user
     for (const fd of fds) {
       try {
         if (!fs.readlinkSync(`/proc/${pid}/fd/${fd}`).startsWith('/dev/dri/')) continue;
         const c = parseFdinfo(fs.readFileSync(`/proc/${pid}/fdinfo/${fd}`, 'utf8'));
         if (c.client) clients.set(`${c.pdev}|${c.client}`, { pid, ...c });
-      } catch { /* fermé entre-temps */ }
+      } catch { /* closed in the meantime */ }
     }
   }
   return clients;
@@ -74,7 +74,7 @@ export class LinuxGpu {
   constructor() { this.prev = null; this.at = 0; this.nvidia = []; this.busy = false; this.noNvidia = false; }
   reset() { this.prev = null; }
 
-  // Éléments au format des compteurs Windows, pour la même agrégation.
+  // Items in the format of the Windows counters, for the same aggregation.
   items() {
     const now = process.hrtime.bigint(), clients = readClients(), out = [];
     if (this.prev) {
@@ -93,7 +93,7 @@ export class LinuxGpu {
     return out.concat(this.nvidia);
   }
 
-  // Le pilote propriétaire NVIDIA ne remplit pas fdinfo.
+  // The proprietary NVIDIA driver does not fill fdinfo.
   #pollNvidia() {
     if (this.busy || this.noNvidia) return;
     this.busy = true;

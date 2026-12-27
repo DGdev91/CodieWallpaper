@@ -1,5 +1,5 @@
-// Test des remerciements du stream, hors ligne : de faux événements Twitch sont
-// injectés ; un faux service de conversation note ce qui serait envoyé au Pod.
+// Offline test of the stream thank-yous: fake Twitch events are injected;
+// a fake conversation service records what would be sent to the Pod.
 //   npx electron scripts/test-events.mjs
 import { app } from 'electron';
 import { ScreenShare } from '../src/main/screen-share.mjs';
@@ -14,10 +14,10 @@ app.whenReady().then(async () => {
   share.twitch.state = 'connected'; share.twitch.channel = 'test';
   const roles = { sub: false, vip: false, mod: false, broadcaster: false };
   const ev = (event, count, user, extra = {}) => share.twitch.onMessage({ kind: 'event', event, count, said: '', id: `${event}${count}${user}`, at: Date.now(), login: user.toLowerCase(), user, raw: '', text: `${user} ${event}`, roles, bits: 0, ...extra });
-  ev('subgift', 1, 'Alice');                     // 1 offert : sous le seuil (5)
-  ev('submysterygift', 5, 'Bob');                // 5 offerts : interruption
-  share.twitch.onMessage({ kind: 'msg', id: 'b1', at: Date.now(), login: 'chloe', user: 'Chloé', raw: 'cheer100 coucou', text: 'coucou', roles, bits: 100, mention: false }); // 100 bits : simple message
-  ev('raid', 42, 'Dan');                          // raid 42 : interruption
+  ev('subgift', 1, 'Alice');                     // 1 gifted: below the threshold (5)
+  ev('submysterygift', 5, 'Bob');                // 5 gifted: interruption
+  share.twitch.onMessage({ kind: 'msg', id: 'b1', at: Date.now(), login: 'chloe', user: 'Chloé', raw: 'cheer100 coucou', text: 'coucou', roles, bits: 100, mention: false }); // 100 bits: simple message
+  ev('raid', 42, 'Dan');                          // raid 42: interruption
   await new Promise(r => setTimeout(r, 1800));
   console.log('envoyés :', sent.map(s => `${s.source}${s.interrupt ? ' (interrompt)' : ''} : ${s.text.slice(0, 90)}`));
   console.log('annulés :', cancelled.join(', '));

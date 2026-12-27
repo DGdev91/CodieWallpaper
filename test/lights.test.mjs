@@ -20,12 +20,12 @@ test('Noël : trois segments enchaînés, durée totale', () => {
 
 test('rendu : 17 LED, calque peint transparent sur le noir', () => {
   const base = procedural('STATIC', C.green);
-  const top = sparkles(C.white, { seconds: 1, density: 0 }); // aucune étincelle : laisse voir le vert
+  const top = sparkles(C.white, { seconds: 1, density: 0 }); // no sparkle: lets the green show
   const p = layout({ segments: [{ durationMs: 1000, layers: [base, top] }] });
   const leds = renderAt(p, 500);
   assert.equal(leds.length, LED_COUNT);
   assert.ok(leds.every(c => c.g === C.green.g));
-  assert.deepEqual(renderAt(p, 5000).every(c => !c.r && !c.g && !c.b), true); // après la fin : éteint
+  assert.deepEqual(renderAt(p, 5000).every(c => !c.r && !c.g && !c.b), true); // after the end: off
 });
 
 test('clignotement et luminosité', () => {

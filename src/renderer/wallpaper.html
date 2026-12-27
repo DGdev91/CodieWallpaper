@@ -9,14 +9,14 @@
   html.overlay, html.overlay body { background: transparent; -webkit-app-region: drag; cursor: move; }
   canvas { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; z-index: 1; transition: opacity var(--fade, .6s) ease; }
   #bgVideo { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 0; }
-  /* Calques d'une scène : sous le personnage (arrière-plan) ou dessus (avant-plan). */
+  /* Layers of a scene: below the character (background) or above (foreground). */
   .layer { position: fixed; inset: 0; pointer-events: none; background-position: center; background-repeat: no-repeat; will-change: transform; }
   video.layer { width: 100vw; height: 100vh; }
   body.preview canvas { cursor: grab; }
   body.preview.dragging canvas { cursor: grabbing; }
   body.preview.rotating canvas { cursor: move; }
   body.preview.picking canvas { cursor: crosshair; }
-  /* Aperçu de l'éditeur : point fixe que regarde le personnage. */
+  /* Editor preview: fixed point the character looks at. */
   #gazeMarker { position: fixed; z-index: 40; width: 22px; height: 22px; margin: -11px 0 0 -11px; pointer-events: none; border: 2px solid #ff6fd0; border-radius: 50%; box-shadow: 0 0 0 1px #0008, 0 0 8px #ff6fd0; }
   #gazeMarker::before, #gazeMarker::after { content: ''; position: absolute; background: #ff6fd0; left: 50%; top: 50%; }
   #gazeMarker::before { width: 2px; height: 30px; margin: -15px 0 0 -1px; }

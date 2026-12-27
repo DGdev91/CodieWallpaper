@@ -1,14 +1,14 @@
-// Traduit un document Markdown français avec Ollama, section par section.
+// Translates a French Markdown document with Ollama, section by section.
 //   node scripts/translate-doc.mjs release-src/description.fr.md en ja zh-CN es
-// Écrit description.<langue>.md à côté du fichier source.
+// Writes description.<language>.md next to the source file.
 import fs from 'node:fs';
 
 const [src, ...langs] = process.argv.slice(2);
 const MODEL = process.env.OLLAMA_MODEL || 'qwen3.6:latest';
-const NAMES = { en: 'English', ja: 'Japanese', 'zh-CN': 'Simplified Chinese', es: 'Spanish (addressing the reader with "tú")' };
+const NAMES = { en: 'English', ja: 'Japanese', 'zh-CN': 'Simplified Chinese', es: 'Spanish (addressing the reader with "tú")', it: 'Italian', de: 'German (addressing the reader with "du")', pt: 'Brazilian Portuguese', ko: 'Korean' };
 
 const text = fs.readFileSync(src, 'utf8');
-// Sections : on coupe avant chaque titre de niveau 2.
+// Sections: split before each level-2 heading.
 const sections = text.split(/\n(?=## )/);
 
 async function translate(part, lang) {

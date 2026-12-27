@@ -10,7 +10,7 @@ test('connexion par compte : NEEDS_LOGIN sans navigateur, puis connexion, puis j
   let opened = 0;
   const sv = { id: 'o1', name: 'Test', kind: 'http', url: srv.url, enabled: true };
   const m = new McpManager({ servers: () => [sv], secret: () => null, oauth: () => store,
-    // « Navigateur » : la page d'autorisation de test accepte tout de suite et renvoie vers 127.0.0.1.
+    // "Browser": the test authorization page accepts right away and redirects to 127.0.0.1.
     openUrl: async url => {
       opened++;
       const r = await fetch(url, { redirect: 'manual' });
@@ -24,7 +24,7 @@ test('connexion par compte : NEEDS_LOGIN sans navigateur, puis connexion, puis j
     assert.deepEqual(tools.map(t => t.name), ['whoami']);
     assert.equal(opened, 1);
     assert.ok(saved.tokens?.access_token);
-    // Jetons gardés : plus besoin du navigateur.
+    // Tokens kept: no more need for the browser.
     await m.refresh();
     assert.equal(m.status()[0].state, 'online');
     assert.equal(m.status()[0].auth, 'oauth');
@@ -33,5 +33,5 @@ test('connexion par compte : NEEDS_LOGIN sans navigateur, puis connexion, puis j
   } finally { await m.closeAll(); srv.close(); }
 });
 
-// Le serveur d'autorisation de démonstration du SDK ne se ferme pas : on termine le fichier.
+// The demo authorization server of the SDK does not close: we end the file.
 after(() => setTimeout(() => process.exit(process.exitCode ?? 0), 50).unref());

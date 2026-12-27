@@ -1,5 +1,5 @@
-// Jeu du Fou seul, sans le fond d'écran ni le Pod : npm run fool
-// (l'app installée peut continuer de tourner ; le personnage ne réagit pas ici).
+// Fool's game alone, without the wallpaper or the Pod: npm run fool
+// (the installed app can keep running; the character does not react here).
 import { app, BrowserWindow, ipcMain, screen } from 'electron';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,11 +15,11 @@ app.whenReady().then(() => {
   reply('i18n', () => ({ lang: getLanguage(), dict: getDictionary() }));
   const level = ['easy', 'hard'].find(l => process.argv.includes(`--${l}`)) ?? 'normal';
   reply('state', () => ({ settings: { fool: { level, react: false } } }));
-  reply('settings:set', () => null); // le niveau choisi vaut pour cette fenêtre
+  reply('settings:set', () => null); // the chosen level applies to this window
   reply('window:env', () => ({ mica: false }));
   reply('chat:info', () => null);
   reply('fool:react', () => false);
-  // Sur le deuxième écran s'il existe, sans prendre le focus.
+  // On the second screen if there is one, without taking focus.
   const main = screen.getPrimaryDisplay();
   const { workArea: a } = screen.getAllDisplays().find(d => d.id !== main.id) ?? main;
   const width = Math.min(1180, a.width), height = Math.min(820, a.height);

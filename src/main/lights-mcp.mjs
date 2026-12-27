@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Serveur MCP (stdio) de l'éditeur de lumières du Pod : Claude peut lire et
-// composer un projet lumineux (segments, calques, images peintes), le voir
-// sous forme d'image, puis le jouer, l'enregistrer ou l'appliquer sur le Pod.
-// Il relaie chaque appel au pont de Codie Wallpaper (<appHome>/lights/bridge.json) :
-// l'application doit tourner.   claude mcp add codie-lights -- node <chemin>/lights-mcp.mjs
-// Aucune dépendance : JSON-RPC 2.0, un message par ligne.
+// MCP server (stdio) of the Pod light editor: Claude can read and compose a light
+// project (segments, layers, painted frames), see it as an image, then play it,
+// save it or apply it to the Pod.
+// It relays each call to the Codie Wallpaper bridge (<appHome>/lights/bridge.json):
+// the application must be running.   claude mcp add codie-lights -- node <path>/lights-mcp.mjs
+// No dependency: JSON-RPC 2.0, one message per line.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -78,7 +78,7 @@ async function handle(msg) {
     case 'tools/call':
       try { return reply(await runTool(params.name, params.arguments)); }
       catch (e) { return reply({ content: [{ type: 'text', text: e.message }], isError: true }); }
-    default: return fail(-32601, `méthode inconnue : ${method}`);
+    default: return fail(-32601, `unknown method: ${method}`);
   }
 }
 let buf = '';
