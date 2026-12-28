@@ -1,7 +1,7 @@
-# Assemble les captures pour la publication :
-#  - insère l'aperçu (vue intégrée) dans les captures de l'éditeur de scène ;
-#  - copie les captures dans release/screenshots/<langue>/ avec des noms clairs.
-#   python scripts/compose-shots.py <dossier des captures> <dossier de sortie>
+# Assembles the captures for publication:
+# - inserts the preview (embedded view) into the scene editor captures;
+# - copies the captures to release/screenshots/<language>/ with clear names.
+#  python scripts/compose-shots.py <captures folder> <output folder>
 import json, os, shutil, sys
 from PIL import Image
 

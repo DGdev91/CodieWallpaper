@@ -1,5 +1,4 @@
-// Intégration Linux hors rendu : démarrage automatique
-// et capture d'écran sous Wayland.
+// Linux integration outside rendering: automatic startup and screen capture on Wayland.
 import { desktopCapturer, safeStorage, app } from 'electron';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,9 +19,9 @@ export function linuxSetStartAtLogin(on) {
   fs.writeFileSync(file, `[Desktop Entry]\nType=Application\nName=Codie Wallpaper\nExec=${cmd.map(quote).join(' ')} --autostart\nTerminal=false\n`);
 }
 
-// Sous Wayland, la capture passe par le portail (xdg-desktop-portal, PipeWire) :
-// l'utilisateur choisit une fenêtre ou un écran dans la fenêtre du système, et
-// l'application ne voit que cela. Le jeton rendu par le portail évite de redemander.
+// On Wayland, capture goes through the portal (xdg-desktop-portal, PipeWire): the
+// user chooses a window or a screen in the system dialog, and the application only
+// sees that. The token returned by the portal avoids asking again.
 export const usesPortal = WAYLAND;
 const tokenFile = () => path.join(app.getPath('userData'), 'screencast-tokens');
 let tokens = null;
@@ -30,11 +29,11 @@ const pending = new Map(), refused = new Set();
 async function loadTokens() {
   if (tokens) return tokens;
   let read = {};
-  try { read = JSON.parse((await safeStorage.decryptStringAsync(fs.readFileSync(tokenFile()))).result); } catch { /* aucun choix enregistré */ }
+  try { read = JSON.parse((await safeStorage.decryptStringAsync(fs.readFileSync(tokenFile()))).result); } catch { /* no choice saved */ }
   return (tokens ??= read);
 }
 async function saveTokens() {
-  // Sans chiffrement, rien sur le disque : le choix vaut jusqu'à la fermeture.
+  // Without encryption, nothing on disk: the choice lasts until closing.
   if (await safeStorage.isAsyncEncryptionAvailable()) fs.writeFileSync(tokenFile(), await safeStorage.encryptStringAsync(JSON.stringify(tokens)));
 }
 export const portalHas = async key => !!(await loadTokens())[key];
@@ -44,19 +43,19 @@ export async function portalForget(prefix) {
   await saveTokens();
 }
 async function shoot(key, max) {
-  // Après un refus, on ne rouvre pas la fenêtre à chaque capture automatique.
+  // After a refusal, the dialog is not reopened at each automatic capture.
   if (refused.has(key)) throw new Error('partage refusé : choisis de nouveau la fenêtre dans les réglages');
   const saved = await loadTokens();
   let src;
   try {
     [src] = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: max, height: max }, fetchWindowIcons: false, persistMode: 'persistent', restoreToken: saved[key] });
-  } catch { /* fenêtre du système fermée, ou jeton invalide */ }
+  } catch { /* system dialog closed, or invalid token */ }
   if (!src) { delete saved[key]; await saveTokens(); refused.add(key); throw new Error('partage refusé : choisis de nouveau la fenêtre dans les réglages'); }
   const token = desktopCapturer.getRestoreToken(src.id) || src.restoreToken;
   if (token) { saved[key] = token; await saveTokens(); }
   return src.thumbnail;
 }
-// Une seule demande à la fois par clé : les captures suivantes attendent le même choix.
+// Only one request at a time per key: the next captures wait for the same choice.
 export function portalCapture(key, max = 1920) {
   if (!pending.has(key)) pending.set(key, shoot(key, max).finally(() => pending.delete(key)));
   return pending.get(key);

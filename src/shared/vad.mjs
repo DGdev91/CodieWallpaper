@@ -1,7 +1,7 @@
-// Détection de la parole (mains libres) sur des blocs de 20 ms de PCM 16 bits.
-// Seuil adaptatif : le bruit de fond est suivi lentement ; la parole commence
-// après quelques blocs au-dessus du seuil, et finit après `silenceMs` de calme.
-// Les blocs d'avant le début (pré-enregistrement) sont rendus avec 'start'.
+// Speech detection (hands-free) on 20 ms blocks of 16-bit PCM.
+// Adaptive threshold: the background noise is followed slowly; speech starts after a
+// few blocks above the threshold, and ends after `silenceMs` of calm.
+// The blocks before the start (pre-recording) are returned with 'start'.
 
 export const FRAME_MS = 20;
 
@@ -24,12 +24,12 @@ export class Vad {
 
   threshold() { return Math.max(this.minLevel, this.noise * this.ratio); }
 
-  // Renvoie null, { type: 'start', frames: [...pré-enregistrement + bloc] },
-  // { type: 'frame', frame } pendant la parole, ou { type: 'end' }.
+  // Returns null, { type: 'start', frames: [...pre-recording + block] },
+  // { type: 'frame', frame } during speech, or { type: 'end' }.
   feed(frame, level = rms(frame)) {
     const loud = level > this.threshold();
     if (!this.speaking) {
-      if (!loud) this.noise += (level - this.noise) * 0.05; // bruit de fond
+      if (!loud) this.noise += (level - this.noise) * 0.05; // background noise
       this.buffer.push(frame);
       if (this.buffer.length > this.preRoll + this.startFrames) this.buffer.shift();
       this.above = loud ? this.above + 1 : 0;
@@ -48,12 +48,12 @@ export class Vad {
   reset() { this.speaking = false; this.above = 0; this.quiet = 0; this.buffer = []; }
 }
 
-// Raccourci affiché (« Ctrl+Alt+Espace », « Maj+F9 ») → accélérateur Electron.
+// Displayed shortcut ("Ctrl+Alt+Espace", "Maj+F9") → Electron accelerator.
 const KEY_NAMES = { espace: 'Space', space: 'Space', maj: 'Shift', shift: 'Shift', ctrl: 'Ctrl', control: 'Ctrl', alt: 'Alt', entrée: 'Enter', enter: 'Enter', échap: 'Escape', escape: 'Escape' };
 export function toAccelerator(label) {
   return String(label ?? '').split('+').map(p => p.trim()).filter(Boolean).map(p => KEY_NAMES[p.toLowerCase()] ?? (p.length === 1 || /^f\d{1,2}$/i.test(p) ? p.toUpperCase() : p)).join('+');
 }
-// Code de touche virtuelle Windows de la touche principale (pour savoir quand elle est relâchée).
+// Windows virtual key code of the main key (to know when it is released).
 export function mainKeyVk(accel) {
   const k = accel.split('+').pop();
   if (/^[A-Z0-9]$/.test(k)) return k.charCodeAt(0);
@@ -71,9 +71,9 @@ function distance(a, b) {
   for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
   return d[a.length][b.length];
 }
-// La phrase commence-t-elle par le nom d'appel ? La transcription peut l'écrire
-// autrement (« Lilia » pour « Lilya ») : tolérance d'une faute par tranche de 4 lettres,
-// en sautant un petit mot d'adresse (« hé », « dis »).
+// Does the sentence start with the call name? The transcription may write it
+// differently ("Lilia" for "Lilya"): tolerance of one mistake per 4 letters,
+// skipping a small word of address ("hé", "dis").
 export function startsWithName(transcript, name) {
   const n = norm(name);
   if (!n) return true;
@@ -89,21 +89,21 @@ export function startsWithName(transcript, name) {
 }
 
 
-// Que faire si l'utilisateur parle pendant un tour en cours ? Par défaut, le réglage
-// général ; avec « ne pas couper les remerciements », un remerciement ou une rafale
-// (source 'event') va jusqu'au bout et la phrase de l'utilisateur attend.
+// What to do if the user speaks during a turn in progress? By default, the general
+// setting; with "do not cut the thank-yous", a thank-you or a burst (source 'event')
+// goes to the end and the user's sentence waits.
 export function interruptPolicy(cfg, busySource) {
   if (cfg?.eventsWait && busySource === 'event') return 'wait';
   return cfg?.interrupt ?? 'cancel';
 }
 
-// Reprise de phrase : si l'utilisateur recommence à parler pendant qu'elle réfléchit
-// encore à sa phrase précédente (pas encore de texte ni de voix), les deux segments
-// sont fusionnés en un seul tour, comme le fait le Pod avec son propre micro.
-// prev : { at, ms, responded, done } (dernière phrase envoyée) ; now : instant.
+// Sentence resumption: if the user starts speaking again while she is still thinking
+// about their previous sentence (no text nor voice yet), both segments are merged
+// into a single turn, as the Pod does with its own microphone.
+// prev: { at, ms, responded, done } (last sentence sent); now: instant.
 export const MERGE_WINDOW_MS = 15000;
 export function canMerge(prev, now, { enabled = true, maxMs = 29000 } = {}) {
   if (!enabled || !prev || prev.responded || prev.done) return false;
   if (now - prev.at > MERGE_WINDOW_MS) return false;
-  return prev.ms < maxMs - 4000; // il faut garder de la place pour la suite
+  return prev.ms < maxMs - 4000; // room must be kept for what follows
 }

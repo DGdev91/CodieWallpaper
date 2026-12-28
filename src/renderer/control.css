@@ -1,4 +1,4 @@
-/* Réglages : complète theme.css. */
+/* Settings: completes theme.css. */
 body { user-select: none; }
 .titlebar { gap: 12px; }
 .titlebar #mode { font-size: 11.5px; }
@@ -41,7 +41,7 @@ footer.error { color: var(--danger) !important; }
 .dim { opacity: .45; }
 #language { -webkit-app-region: no-drag; font-size: 12px; padding: 2px 6px; margin-right: 4px; background: transparent; }
 
-/* Performances */
+/* Performance */
 #perfSect h3 { font: 600 12px var(--font-display); margin: 12px 0 4px; }
 #perfSect .small { font-size: 11.5px; }
 #perfSect.off #perfOpts { display: none; }
@@ -53,7 +53,7 @@ footer.error { color: var(--danger) !important; }
 .perf-top { display: inline-flex; align-items: center; gap: 4px; margin: 2px 8px 2px 0; }
 .perf-top button { padding: 0 6px !important; font-size: 11px; }
 
-/* ---- Point central : barre latérale + pages ---- */
+/* ---- Central point: sidebar + pages ---- */
 .hub { position: fixed; inset: var(--titlebar) 0 0 0; display: grid; grid-template-columns: 216px 1fr; }
 .side { padding: 10px 8px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; border-right: 1px solid var(--line); }
 .nav-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: 7px; background: transparent !important; color: var(--text) !important; font-weight: 400 !important; text-align: left; position: relative; }
@@ -77,7 +77,7 @@ section h2 { display: flex; align-items: center; gap: 8px; }
 .badge { font: 600 10px var(--font); text-transform: uppercase; letter-spacing: .04em; color: var(--accent); border: 1px solid currentColor; border-radius: 99px; padding: 0 7px; }
 section.soon { opacity: .75; }
 
-/* Connexion */
+/* Connection */
 .pods { margin: 6px 0 0; }
 .pods li { gap: 12px; }
 .pods .pod-ico { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); font-size: 16px; flex: none; }
@@ -89,12 +89,12 @@ section.soon { opacity: .75; }
 .pods button { padding: 4px 10px !important; font-size: 12px; }
 .pods button.ghost, .pods button.link { background: transparent !important; color: var(--text) !important; border: 1px solid var(--line) !important; font-weight: 400 !important; }
 
-/* Clé / valeur */
+/* Key / value */
 .kv { display: grid; grid-template-columns: 170px 1fr; gap: 4px 12px; margin: 0; font-size: 12.5px; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; overflow-wrap: anywhere; user-select: text; }
 
-/* Streaming (repris du panneau de la discussion) */
+/* Streaming (taken from the chat panel) */
 .stream-status { display: flex; align-items: center; gap: 8px; margin: -6px 0 14px; font-size: 12.5px; color: var(--muted); }
 .stream-status .rec { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
 .stream-status.on { color: var(--text); }
@@ -128,7 +128,7 @@ section.soon { opacity: .75; }
 .copy { display: flex; gap: 6px; align-items: center; }
 .copy code { flex: 1; font-size: 12px; padding: 5px 8px; border-radius: 6px; background: var(--surface-2); user-select: all; overflow: hidden; text-overflow: ellipsis; }
 
-/* Intégrations */
+/* Integrations */
 .int-list { display: grid; gap: 8px; margin: 8px 0; }
 .int { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--surface-2); }
 .int .head { display: flex; align-items: center; gap: 8px; font-weight: 600; }
@@ -141,14 +141,14 @@ section.soon { opacity: .75; }
 .providers li { padding: 6px 0; font-size: 12.5px; }
 #podQuietRow label { grid-template-columns: auto 70px; }
 
-/* ---- Fonctions en aperçu (visibles seulement avec ?preview, dans le storybook) ---- */
+/* ---- Preview features (visible only with ?preview, in the storybook) ---- */
 body:not(.show-preview) [data-preview] { display: none !important; }
 body.show-preview .no-preview { display: none !important; }
 .nav-group { font: 600 10.5px var(--font); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); padding: 12px 10px 4px; }
 .pod-chip + .nav-group { padding-top: 4px; }
 body.show-preview .nav-item[data-preview] span::after { content: ' •'; color: var(--accent); }
 
-/* Aide sous chaque option */
+/* Help under each option */
 .help { color: var(--muted); font-size: 11.8px; line-height: 1.45; margin: -2px 0 10px; max-width: 640px; }
 label + .help, .seg + .help { margin-top: -2px; }
 .opt { margin: 4px 0 6px; }
@@ -156,7 +156,7 @@ label + .help, .seg + .help { margin-top: -2px; }
 .opt .help { margin: 0 0 6px 26px; }
 section .help:last-child { margin-bottom: 0; }
 
-/* Choix segmenté */
+/* Segmented choice */
 .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--line); margin: 4px 0 8px; }
 .seg button { border: 0 !important; background: transparent !important; color: var(--text) !important; font-weight: 400 !important; padding: 5px 12px !important; border-radius: 6px !important; }
 .seg button.on { background: var(--accent) !important; color: var(--on-accent) !important; font-weight: 600 !important; }
@@ -165,13 +165,13 @@ section .help:last-child { margin-bottom: 0; }
 button.mini { padding: 3px 8px !important; font-size: 12px; justify-self: start; }
 input.key { font-family: ui-monospace, Consolas, monospace; text-align: center; }
 
-/* Vumètre */
+/* Level meter */
 .meter-row { display: grid; grid-template-columns: 150px 1fr auto; gap: 10px; align-items: center; margin: 8px 0 4px; }
 .meter { position: relative; height: 10px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
 .meter > div { height: 100%; width: 0; background: linear-gradient(90deg, #30a46c, #f5a524 75%, #e5484d); transition: width .08s linear; }
 .meter > i { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text); opacity: .7; left: 18%; }
 
-/* Tableau de bord */
+/* Dashboard */
 .mode-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
 .mode-card { text-align: left; display: grid; gap: 4px; padding: 12px 14px !important; border-radius: var(--radius) !important; background: var(--surface) !important; color: var(--text) !important; border: 1px solid var(--line) !important; font-weight: 400 !important; }
 .mode-card b { font-size: 14px; }
@@ -196,7 +196,7 @@ input.key { font-family: ui-monospace, Consolas, monospace; text-align: center; 
 .activity li time { color: var(--muted); font-variant-numeric: tabular-nums; flex: none; width: 46px; }
 .activity li .tag { flex: none; font-size: 10.5px; font-weight: 600; border-radius: 99px; padding: 1px 7px; background: var(--surface-2); border: 1px solid var(--line); }
 
-/* Cartes (profils de jeu, plateformes, serveurs MCP) */
+/* Cards (game profiles, platforms, MCP servers) */
 .profiles, .platforms, .servers { display: grid; gap: 8px; margin: 6px 0 8px; }
 .platforms { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .card { border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); padding: 10px 12px; }
@@ -220,7 +220,7 @@ input.key { font-family: ui-monospace, Consolas, monospace; text-align: center; 
 .tools-table .risk { font-size: 10.5px; color: var(--muted); }
 .tools-table select { padding: 2px 4px !important; font-size: 11.5px; }
 
-/* Places d'outils */
+/* Tool slots */
 .slots { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; margin: 4px 0 8px; }
 .slots i { height: 18px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line); }
 .slots i.us { background: var(--accent); border-color: var(--accent); }
@@ -237,7 +237,7 @@ input.key { font-family: ui-monospace, Consolas, monospace; text-align: center; 
 .prompt-card .count { font-size: 11px; color: var(--muted); text-align: right; }
 pre.preview { white-space: pre-wrap; font: 11.5px/1.5 ui-monospace, Consolas, monospace; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 6px 0; max-height: 260px; overflow: auto; user-select: text; }
 
-/* Émotions */
+/* Emotions */
 .emo-row { display: grid; grid-template-columns: 22px 1fr 170px 110px; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); }
 .gadd { padding: 2px 10px !important; border: 1px dashed var(--line) !important; background: transparent !important; color: var(--accent) !important; font-weight: 600 !important; font-size: 12px; }
 .emo-table { display: grid; gap: 4px; margin: 6px 0 8px; }
@@ -267,7 +267,7 @@ label.field-col textarea { width: 100%; resize: vertical; font-size: 12.5px; }
 .patience { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; margin-top: 8px; }
 .patience .meter > div { background: linear-gradient(90deg, #e5484d, #f5a524 40%, #30a46c); transition: width .25s; }
 
-/* Événements de stream */
+/* Stream events */
 .ev-table { display: grid; gap: 6px; margin: 6px 0 8px; }
 .ev { border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); padding: 8px 10px; }
 .ev.off { opacity: .55; }
@@ -286,7 +286,7 @@ label.field-col textarea { width: 100%; resize: vertical; font-size: 12.5px; }
 .ev-act-interrupt { color: #e5484d; }
 .ev .plat { white-space: nowrap; display: inline-block; }
 
-/* Pod : IA, à propos, proactivité, alarmes, lumières */
+/* Pod: AI, about, proactivity, alarms, lights */
 .sub-h { font: 600 12px var(--font-display); margin: 12px 0 4px; }
 .routes { display: grid; gap: 4px; }
 .route { display: grid; grid-template-columns: 170px 1fr 1fr; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); font-size: 12.5px; }
@@ -338,7 +338,7 @@ label.field-col textarea { width: 100%; resize: vertical; font-size: 12.5px; }
 .test-result.err { border-color: color-mix(in srgb, var(--danger) 60%, transparent); color: var(--danger); }
 .suggestions { margin-top: 10px; }
 .card.suggest .logo { background: var(--surface-2); font-size: 18px; }
-/* Commentaires en pause (mode recliqué, Ctrl+Alt+P) */
+/* Comments paused (mode clicked again, Ctrl+Alt+P) */
 .mode-card.paused { border-style: dashed !important; opacity: .85; }
 .mode-card.paused b::after { content: '  ⏸'; }
 .mode-hint { margin-top: 6px; }

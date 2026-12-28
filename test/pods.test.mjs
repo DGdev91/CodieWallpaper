@@ -23,11 +23,11 @@ test('passer d’un Pod à l’autre, renommer, oublier', () => {
   assert.equal(loadDevice().secret, 's-old');
   renameDevice('old', '  Pod du salon  ');
   assert.equal(listDevices().find(d => d.deviceId === 'old').label, 'Pod du salon');
-  // Réappairer un Pod connu le remplace sans doublon.
+  // Pairing a known Pod again replaces it without duplicate.
   saveDevice({ ...pod('new', '10.0.0.9') });
   assert.equal(listDevices().length, 2);
   assert.equal(listDevices().find(d => d.deviceId === 'new').host, '10.0.0.9');
-  // Oublier le Pod actif : l'autre prend sa place.
+  // Forgetting the active Pod: the other takes its place.
   forgetDevice('new');
   assert.equal(loadDevice().deviceId, 'old');
   forgetDevice('old');

@@ -1,6 +1,6 @@
-// Fenêtre du Jeu du Fou (prototype) : la partie se déroule ici, contre l'IA locale
-// (shared/fool-ai.mjs). Les règles sont dans shared/fool-game.mjs. Si l'option est
-// activée, le personnage du Pod réagit aux moments forts (sans outils, voir fool:react).
+// Window of the Fool's game (prototype): the game happens here, against the local AI
+// (shared/fool-ai.mjs). The rules are in shared/fool-game.mjs. If the option is
+// enabled, the Pod character reacts to the key moments (without tools, see fool:react).
 import { t, tn, lang } from './i18n.mjs';
 import { RULES, HANDS, PERKS, PERK_IDS, createMatch, makeRng, score, draw, place, takeBack, validate, next, sabotage, choosePerk, viewFor, cardEffect, standing, isJoker, resolveJokers, useAid } from '../shared/fool-game.mjs';
 import { chooseCards, chooseSabotage, chooseFaculty } from '../shared/fool-ai.mjs';
@@ -10,7 +10,7 @@ const api = window.codie;
 const q = new URLSearchParams(location.search);
 const ME = 0, AI = 1;
 const SUIT = { S: '♠\uFE0E', H: '♥\uFE0E', D: '♦\uFE0E', C: '♣\uFE0E', W: '✦' };
-// Aides sur la carte choisie en main (voir useAid).
+// Aids on the card picked in hand (see useAid).
 const AIDS = {
   copy: { name: 'Copier', tip: 'Ajoute à ta main une copie de la carte choisie.' },
   suit: { name: 'Universelle', tip: 'La carte choisie compte dans tous les types, pour un flush.' },
@@ -24,14 +24,14 @@ let cfg = { level: 'normal', react: false };
 let opponent = { name: t('Le Fou'), portrait: null };
 let game = null, rng = makeRng(1);
 let selected = null, sortBy = 'value', news = '';
-let shown = new Set();   // cartes déjà montrées de face sur la table (animation de retournement)
+let shown = new Set();   // cards already shown face up on the table (flip animation)
 let aiTimer = null;
-let leads = [];          // avantage par groupe au début du round, pour annoncer les renversements
-let picks = new Set();   // cartes choisies avec « Main leste »
+let leads = [];          // advantage per group at the start of the round, to announce reversals
+let picks = new Set();   // cards chosen with "Sleight of hand"
 let rulesOpen = false;
-let overShown = false;   // fin de partie : on laisse d'abord voir les dernières cartes
+let overShown = false;   // end of game: the last cards are shown first
 
-// ---- Partie ----------------------------------------------------------------------------
+// ---- Game ----------------------------------------------------------------------------
 function newGame(seed) {
   clearTimeout(aiTimer);
   game = createMatch(seed === undefined ? {} : { seed });
@@ -50,7 +50,7 @@ function aiPlays() {
     if (game.phase !== 'play') afterReveal();
   }
 }
-// L'adversaire prend un instant avant de poser ses cartes, de dos.
+// The opponent takes a moment before placing its cards, face down.
 function scheduleAi() {
   clearTimeout(aiTimer);
   if (game.phase === 'play' && !game.players[ME].pending.length) leads = standing(viewFor(game, ME)).groups.map(g => g.lead);
@@ -86,23 +86,23 @@ function afterReveal() {
   else if (r.final) react(r.final.winner === null ? 'tie' : r.final.winner === AI ? 'won' : 'lost', r.final);
 }
 
-// Réaction du personnage, de son point de vue ; que des identifiants et des nombres.
+// Reaction of the character, from its point of view; only identifiers and numbers.
 function react(event, final = null, more = {}) {
   if (!cfg.react) return;
   const ranks = final && final.winner !== null ? final.groups.filter(g => g.winner === final.winner).map(g => g.scores[final.winner].rank) : [];
   api.foolReact({ event, best: ranks.length ? Math.max(...ranks) : null, damage: final?.damage ?? 0, herHp: game.players[AI].hp, myHp: game.players[ME].hp, ...more }).catch(() => {});
 }
 
-// Une action refusée par les règles s'explique dans le bandeau.
+// An action refused by the rules is explained in the banner.
 const act = fn => (...a) => { try { fn(...a); } catch (e) { news = t(e.message); } render(); };
 const doDraw = act(() => { const c = draw(game, ME); selected = c.id; });
 const doPlace = act((id, g) => { place(game, ME, id, g); selected = null; });
-let aided = { used: 0, manche: 0 }; // aides de la partie, et dernière manche où le personnage en a parlé
+let aided = { used: 0, manche: 0 }; // aids of the game, and last round where the character talked about them
 const doAid = act(kind => {
   const c = game.players[ME].hand.find(x => x.id === selected), made = useAid(game, ME, kind, selected);
   news = kind === 'suit' ? t('{card} compte maintenant dans tous les types.', { card: cardName({ ...c }) }) : t('Ajouté à ta main : {cards}.', { cards: made.map(cardName).join(', ') });
   aided.used++;
-  // Une seule pique par manche, à la première aide.
+  // A single jab per round, at the first aid.
   if (aided.manche !== game.manche) { aided.manche = game.manche; react('aid', null, { aid: kind, used: aided.used }); }
 });
 const doTake = act(id => { takeBack(game, ME, id); selected = id; });
@@ -126,9 +126,9 @@ const doPerk = act(id => {
 });
 const doSabotage = act(() => { sabotage(game, ME, [...picks]); picks = new Set(); scheduleAi(); });
 
-// ---- Affichage --------------------------------------------------------------------------
+// ---- Display --------------------------------------------------------------------------
 const cardName = c => isJoker(c) ? t('Joker') : `${FACE[c.v] ?? c.v}${SUIT[c.s]}`;
-// as : la carte que remplace un joker posé (voir resolveJokers).
+// as: the card replaced by a placed joker (see resolveJokers).
 function cardEl(c, { tag = 'div', cls = '', as = null } = {}) {
   const n = el(tag, `card ${c && 'HD'.includes(c.s) ? 'red' : ''} ${c ? '' : 'back'} ${cls}`);
   if (c && isJoker(c)) {
@@ -140,7 +140,7 @@ function cardEl(c, { tag = 'div', cls = '', as = null } = {}) {
   } else if (c) { if (c.s === 'W') { n.classList.add('wild'); n.title = t('Carte universelle : elle compte dans tous les types.'); } n.append(el('span', 'v', FACE[c.v] ?? String(c.v)), el('span', 's', SUIT[c.s])); n.dataset.key = c.id; n.setAttribute('translate', 'no'); }
   return n;
 }
-// Ce que coûte, inflige ou rend une de tes cartes si tu la poses, selon les facultés en jeu.
+// What one of your cards costs, inflicts or gives back if you place it, according to the abilities in play.
 const effectsOf = (v, c) => ({ curse: cardEffect(v.opp.perks, 'curse', c), strike: cardEffect(v.me.perks, 'strike', c), heal: cardEffect(v.me.perks, 'heal', c) });
 function markEffects(node, v, c) {
   const e = effectsOf(v, c), box = el('span', 'fx'), tips = [];
@@ -172,7 +172,7 @@ function label(center, own, bonus, win) {
   return n;
 }
 
-// Avantage sur un groupe : qui mène et pourquoi, puis ce que l'adversaire peut encore y faire.
+// Advantage on a group: who leads and why, then what the opponent can still do about it.
 function leadEl(g, final) {
   const lead = final ? final.winner : g.lead;
   const who = el('div', `lead ${lead === ME ? 'me' : lead === AI ? 'foe' : ''}`);
@@ -227,7 +227,7 @@ function groupEl(g, i, v, now) {
   box.ondragleave = () => box.classList.remove('over');
   box.ondrop = e => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (v.me.hand.some(c => c.id === id)) doPlace(id, i); };
 
-  // Au centre : les deux cartes communes, entre ses cartes (au-dessus) et les tiennes (en dessous).
+  // In the centre: the two community cards, between its cards (above) and yours (below).
   const center = el('div', 'center');
   center.title = t('Cartes communes : elles comptent pour les deux joueurs.');
   const [who, risk] = leadEl(now, final);
@@ -261,7 +261,7 @@ function render() {
   setText('oppDeck', t('deck : {n}', { n: v.opp.deck }));
   const now = standing(v), live = v.round > 0 && ['play', 'reveal'].includes(v.phase);
   $('groups').replaceChildren(...v.groups.map((g, i) => groupEl(g, i, v, now.groups[i])));
-  // Avantage sur la manche, si elle s'arrêtait maintenant.
+  // Advantage on the round, if it stopped now.
   $('standing').className = `standing ${now.winner === ME ? 'me' : now.winner === AI ? 'foe' : ''}`;
   setText('standing', !live ? '' : now.winner === ME ? t('Tu mènes la manche {a} à {b} ({n} dégâts en vue)', { a: now.won[ME], b: now.won[AI], n: now.damage })
     : now.winner === AI ? t('{name} mène la manche {a} à {b} ({n} dégâts en vue)', { name: opponent.name, a: now.won[AI], b: now.won[ME], n: now.damage }) : t('Manche à égalité'));
@@ -292,7 +292,7 @@ function render() {
   }), el('small', '', !canPlay || chosen ? '' : t('Choisis d’abord une carte de ta main.')));
   const left = v.placeMax - v.me.pending.length;
   setText('placeInfo', !canPlay ? '' : left ? tn(left, 'Encore {n} carte à poser', 'Encore {n} cartes à poser') : t('Toutes tes cartes sont posées'));
-  // Bilan des cartes posées, avant de valider.
+  // Summary of the placed cards, before confirming.
   const sum = { curse: 0, strike: 0, heal: 0 };
   for (const { card } of v.phase === 'play' ? v.me.pending : []) { const e = effectsOf(v, card); for (const k in sum) sum[k] += e[k]; }
   $('forecast').replaceChildren(...[
@@ -371,12 +371,12 @@ function rules(box) {
   box.append(list, table, button(t('Fermer'), 'go', () => { rulesOpen = false; render(); }));
 }
 
-// ---- Commandes ---------------------------------------------------------------------------
+// ---- Controls ---------------------------------------------------------------------------
 $('deck').onclick = doDraw;
 $('go').onclick = doGo;
 $('sortBtn').onclick = () => { sortBy = sortBy === 'value' ? 'suit' : 'value'; render(); };
 $('rulesBtn').onclick = () => { rulesOpen = !rulesOpen; render(); };
-// Deux clics pour abandonner une partie en cours, sans fenêtre de confirmation.
+// Two clicks to abandon a game in progress, without a confirmation window.
 let sure = null;
 $('newBtn').onclick = () => {
   const started = game.phase !== 'over' && (game.manche > 1 || game.round > 1);
@@ -400,16 +400,16 @@ api.on('fool:say', s => {
   sayTimer = setTimeout(() => { $('say').hidden = true; }, 15000);
 });
 const applySettings = s => { cfg = { ...cfg, ...(s?.settings?.fool ?? {}) }; $('level').value = cfg.level; };
-// Le niveau change dès le prochain tour de l'adversaire, sans recommencer la partie.
+// The level changes from the opponent's next turn, without restarting the game.
 $('level').onchange = () => { cfg.level = $('level').value; api.setSettings({ fool: { ...cfg } }).catch(() => {}); };
 api.on('state', applySettings);
 api.windowEnv().then(env => { if (!env?.mica) document.body.classList.add('solid'); }).catch(() => {});
 api.state().then(applySettings).catch(() => {});
-api.chatInfo().then(i => { if (i?.name) { opponent = { name: i.name, portrait: i.portrait }; render(); } }).catch(() => {}); // Pod absent : « Le Fou »
+api.chatInfo().then(i => { if (i?.name) { opponent = { name: i.name, portrait: i.portrait }; render(); } }).catch(() => {}); // Pod absent: "The Fool"
 
 newGame(q.has('seed') ? Number(q.get('seed')) : undefined);
 
-// Storybook : ?seed=…&until=reveal|score|perk|sabotage|over joue toute seule jusqu'à cette étape.
+// Storybook: ?seed=…&until=reveal|score|perk|sabotage|over plays by itself up to that step.
 if (q.has('until')) {
   clearTimeout(aiTimer);
   const until = q.get('until');

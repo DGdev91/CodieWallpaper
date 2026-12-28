@@ -1,4 +1,4 @@
-// Tests du prototype d'éditeur d'animations (squelette, IK, interpolation, export .vrma).
+// Tests of the animation editor prototype (skeleton, IK, interpolation, .vrma export).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -9,7 +9,7 @@ import { newAnimation, evaluate, fkAt, convertMode, analyze, reduceKeys } from '
 import { buildVrma } from '../src/studio/vrma.mjs';
 import { handRotations, PRESETS } from '../src/studio/hands.mjs';
 
-// Squelette humanoïde simplifié (mètres, repère canonique, pose en T).
+// Simplified humanoid skeleton (metres, canonical frame, T pose).
 const REST = {
   hips: [0, 0.95, 0], spine: [0, 1.05, 0], chest: [0, 1.18, 0], upperChest: [0, 1.3, 0], neck: [0, 1.42, 0], head: [0, 1.5, 0],
   leftShoulder: [0.04, 1.38, 0], leftUpperArm: [0.15, 1.38, 0], leftLowerArm: [0.42, 1.38, 0], leftHand: [0.66, 1.38, 0],
@@ -42,11 +42,11 @@ test('FK -> IK -> FK garde les extrémités en place', () => {
   const a = rig.world(fk), b = rig.world(back);
   for (const e of ['leftHand', 'rightHand', 'leftFoot', 'rightFoot', 'head', 'hips']) {
     assert.ok(a.rot[e].angleTo(b.rot[e]) < 1e-3, `${e} tourné`);
-    // La tête bouge un peu : la courbure du dos est redistribuée (dégradation attendue).
+    // The head moves a bit: the curvature of the back is redistributed (expected degradation).
     assert.ok(a.pos[e].distanceTo(b.pos[e]) < (e === 'head' ? 0.03 : 2e-3), `${e} déplacé de ${a.pos[e].distanceTo(b.pos[e])}`);
   }
-  // Les coudes / genoux restent du même côté.
-  // Les coudes suivent les épaules (qui bougent avec le dos), les genoux restent exacts.
+  // Elbows / knees stay on the same side.
+  // Elbows follow the shoulders (which move with the back), knees stay exact.
   for (const j of ['leftLowerArm', 'rightLowerArm']) assert.ok(a.pos[j].distanceTo(b.pos[j]) < 0.03, j);
   for (const j of ['leftLowerLeg', 'rightLowerLeg']) assert.ok(a.pos[j].distanceTo(b.pos[j]) < 2e-3, j);
 });
@@ -75,7 +75,7 @@ test('interpolation lisse et boucle', () => {
   const mid = evaluate(anim, 0.5).body.r.head;
   const a = angle(mid, [0, 0, 0, 1]);
   assert.ok(a > 0.2 && a < 0.3, `milieu : ${a}`);
-  // Boucle : à 1.5 s on revient vers la clé 0 ; à 2 s égal à la clé 0.
+  // Loop: at 1.5 s we come back towards key 0; at 2 s equal to key 0.
   assert.ok(angle(evaluate(anim, 2).body.r.head, [0, 0, 0, 1]) < 1e-6);
   assert.ok(angle(evaluate(anim, 1.5).body.r.head, [0, 0, 0, 1]) < 0.3);
   anim.interpolation = 'step';
@@ -118,7 +118,7 @@ test('préréglages de mains : rotations valides, main droite en miroir', () => 
     assert.ok(Object.keys(l).length >= 3, id);
     assert.deepEqual(r.rightIndexProximal, [l.leftIndexProximal[0], -l.leftIndexProximal[1], -l.leftIndexProximal[2], l.leftIndexProximal[3]]);
   }
-  // Poing : l'index se replie vers la paume (-Y).
+  // Fist: the index folds towards the palm (-Y).
   const fist = handRotations(rig, 'left', PRESETS.fist);
   const fk = rig.restFk();
   const w = rig.world(fk, fist);
@@ -140,7 +140,7 @@ test('export .vrma relu par three-vrm-animation', async () => {
   assert.ok(va.humanoidTracks.rotation.has('leftUpperArm'));
   assert.ok(va.humanoidTracks.translation.has('hips'));
   assert.ok(va.expressionTracks.preset.has('happy'));
-  // Le quaternion lu à t = 0.75 correspond à la pose éditée.
+  // The quaternion read at t = 0.75 matches the edited pose.
   const tr = va.humanoidTracks.rotation.get('leftLowerArm');
   const i = 24;
   const got = Array.from(tr.values.slice(i * 4, i * 4 + 4));
@@ -153,7 +153,7 @@ test('boucle : une clé à t = durée ne crée pas de démarrage brusque', () =>
   const anim = newAnimation(rig, { fps: 12, duration: 2, mode: 'fk' });
   const k = structuredClone(anim.keys[0]); k.t = 1; k.body.r.head = q(0.6, 0, 0); anim.keys.push(k);
   const end = structuredClone(anim.keys[0]); end.t = 2; anim.keys.push(end);
-  // Vitesse angulaire au départ ≈ celle juste avant la fin (boucle continue).
+  // Angular speed at the start ≈ the one just before the end (continuous loop).
   const v = (t0, t1) => angle(evaluate(anim, t0).body.r.head, evaluate(anim, t1).body.r.head) / (t1 - t0);
   const start = v(0, 1 / 60), before = v(2 - 1 / 60, 2);
   assert.ok(Math.abs(start - before) < 0.05, `départ ${start} / fin ${before}`);

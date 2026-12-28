@@ -6,11 +6,11 @@
   html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0d0b20; }
   body { position: relative; color: #fff; font-family: var(--police, "Segoe UI"), "Segoe UI", sans-serif; }
 
-  /* Décor : le bureau de nuit de la vidéo de présentation, un peu agrandi vers l'écran */
+  /* Backdrop: the night desk of the presentation video, slightly zoomed towards the screen */
   .decor { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 100% 52%; transform: scale(1.22); }
   .decor > .bg { position: absolute; inset: 0; background: url("bg.jpg") center / cover; }
 
-  /* Contenu de l'écran, plaqué en perspective sur le moniteur du décor (voir le script) */
+  /* Screen content, mapped in perspective onto the monitor of the backdrop (see the script) */
   .ecran { position: absolute; left: 0; top: 0; width: 1200px; height: 804px; overflow: hidden; transform-origin: 0 0; background: url("ecran.jpg") 60% 50% / cover; }
   .ecran img { position: absolute; left: 300px; top: 40px; height: 1080px; filter: drop-shadow(0 0 30px rgb(190 160 255 / .45)); }
   .ecran::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 40px rgb(10 5 30 / .7);
@@ -19,7 +19,7 @@
     background: radial-gradient(closest-side, rgb(150 130 255 / .28), transparent); }
   .ombre { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(11 9 28 / .8), rgb(11 9 28 / .4) 30%, transparent 44%); }
 
-  /* Texte */
+  /* Text */
   .texte { position: absolute; left: 100px; top: 0; bottom: 0; width: 840px; display: flex; flex-direction: column; justify-content: center; }
   .icone { width: 132px; height: 132px; margin-left: -4px; }
   h1 { margin: 30px 0 0; font: 700 140px/1 "Segoe UI", sans-serif; letter-spacing: -3px; }
@@ -59,8 +59,8 @@
   for (const x of T.f) { const li = document.createElement('li'); li.textContent = x; document.getElementById('liste').append(li); }
   if (T.font) document.body.style.setProperty('--police', `"${T.font}"`);
 
-  // Perspective : amène le rectangle de l'écran sur les quatre coins du moniteur,
-  // mesurés dans bg.jpg (haut gauche, haut droit, bas droit, bas gauche).
+  // Perspective: brings the screen rectangle onto the four corners of the monitor,
+  // measured in bg.jpg (top left, top right, bottom right, bottom left).
   const COINS = [[1218, 384], [1605.5, 406], [1596.5, 684], [1206, 645]];
   const el = document.getElementById('ecran');
   const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = COINS;

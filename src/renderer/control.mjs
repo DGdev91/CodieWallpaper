@@ -5,7 +5,7 @@ import { loadPod, reloadPod } from './settings-pod.mjs';
 import { loadIntegrations } from './settings-integrations.mjs';
 
 const $ = id => document.getElementById(id);
-// Fonctions en aperçu (storybook) : pages et sections marquées data-preview.
+// Preview features (storybook): pages and sections marked data-preview.
 const PREVIEW = new URLSearchParams(location.search).has('preview');
 document.body.classList.toggle('show-preview', PREVIEW);
 const api = window.codie;
@@ -25,7 +25,7 @@ function fmt(id, v) { return id === 'rotationY' ? `${v}°` : id === 'fps' ? v : 
 
 function render() {
   const { settings, device, desktopMode } = state;
-  $('mode').textContent = !desktopMode ? '' : desktopMode.startsWith('erreur') ? t('⚠ Fond d’écran inactif ({error})', { error: desktopMode.slice(8) }) : t('● Fond d’écran actif');
+  $('mode').textContent = !desktopMode ? '' : desktopMode.startsWith('erreur') ? t('⚠ Fond d’écran inactif ({error})', { error: t(desktopMode.slice(8)) }) : t('● Fond d’écran actif');
   $('mode').title = desktopMode ?? '';
   $('pairState').textContent = device.paired ? t('Pod actif : {name} ({host})', { name: device.name ?? device.deviceId ?? '', host: device.host }) : t('Pas encore appairé : ajoute un Pod ci-dessous.');
   $('podChipName').textContent = device.paired ? device.name ?? device.host : t('Aucun Pod');
@@ -73,8 +73,8 @@ $('animImport').onclick = async () => {
   if (r) reportImport(r);
 };
 
-// ---- Bibliothèque ----
-let alive = null; // diagramme du studio, pour dire où chaque animation est placée
+// ---- Library ----
+let alive = null; // studio diagram, to tell where each animation is placed
 
 function reportImport({ added, skipped }) {
   const parts = [];
@@ -160,7 +160,7 @@ api.on('animations:library', renderLibrary);
 api.on('alive:changed', refreshLibrary);
 refreshLibrary();
 
-// Glisser-déposer sur toute la fenêtre.
+// Drag and drop over the whole window.
 document.addEventListener('dragover', e => { e.preventDefault(); $('library').classList.add('drop'); });
 document.addEventListener('dragleave', e => { if (!e.relatedTarget) $('library').classList.remove('drop'); });
 document.addEventListener('drop', async e => {
@@ -195,7 +195,7 @@ $('bgPick').onclick = async () => {
   else render();
 };
 
-// ---- Appairage ----
+// ---- Pairing ----
 async function scan() {
   $('scanBtn').disabled = true;
   status('Recherche des Pods sur le réseau…');
@@ -229,9 +229,9 @@ $('codeBtn').onclick = async () => {
   } catch (e) { status(t('Appairage refusé : {error}', { error: e.message }), true); }
 };
 
-// ---- Personnage affiché ----
-// Le personnage et sa tenue se choisissent dans la discussion ; ici, seulement
-// les fichiers VRM locaux.
+// ---- Displayed character ----
+// The character and its outfit are chosen in the chat; here, only the local VRM
+// files.
 function renderCurrentModel() {
   const m = state.settings.model;
   $('currentModel').textContent = m ? `${m.character} · ${m.outfit} ${m.slot ? t('(emplacement {n})', { n: m.slot }) : t('(fichier local)')}` : t('Aucun modèle : choisis un personnage dans la discussion.');
@@ -265,7 +265,7 @@ $('import').onclick = async () => {
 };
 api.on('character:progress', p => { if (p.step !== 'done') status(p.step === 'download' ? 'Téléchargement du modèle…' : 'Changement de personnage…'); });
 
-// ---- Mise en scène ----
+// ---- Staging ----
 async function loadScenes() {
   const { list, active } = await api.scenesList().catch(() => ({ list: [], active: null }));
   $('scenePick').replaceChildren(new Option('Aucune : arrière-plan simple', ''), ...list.map(x => new Option(x.name, x.id)));
@@ -289,10 +289,10 @@ $('sceneImport').onclick = async () => {
 window.addEventListener('focus', loadScenes);
 loadScenes();
 
-// ---- Langue ----
+// ---- Language ----
 api.i18n().then(({ languages, preference }) => {
   const sel = $('language');
-  sel.replaceChildren(new Option(t('Langue de Windows'), 'auto'), ...languages.map(l => new Option(l.name, l.code)));
+  sel.replaceChildren(new Option(t('Langue du système'), 'auto'), ...languages.map(l => new Option(l.name, l.code)));
   sel.value = preference;
   sel.onchange = () => set({ language: sel.value });
 });
@@ -304,7 +304,7 @@ state = await api.state();
 render();
 if (state.device.paired) loadModels(); else scan();
 
-// ---- Performances ----
+// ---- Performance ----
 const PERF_WHEN = [['running', 'quand elle est ouverte'], ['foreground', 'quand elle est au premier plan'], ['gpu', 'quand elle utilise le GPU']];
 const PERF_REASON = {
   locked: () => t('session verrouillée'),
@@ -360,7 +360,7 @@ $('perfAppAdd').onclick = () => addPerfApp($('perfAppName').value);
 $('perfAppName').onkeydown = e => { if (e.key === 'Enter') addPerfApp($('perfAppName').value); };
 $('perfAppPick').onclick = async () => { const exe = await api.perfPickApp().catch(e => status(e.message, true)); if (exe) addPerfApp(exe); };
 
-// État en direct, une fois par seconde tant que la fenêtre est visible.
+// Live state, once per second while the window is visible.
 async function refreshPerf() {
   if (document.hidden || !state || !perfCfg().enabled) return;
   const s = await api.perfStatus().catch(() => null);
@@ -399,7 +399,7 @@ renderPerf();
 refreshPerf();
 
 
-// ---- Navigation entre les pages ----
+// ---- Navigation between pages ----
 const PAGES = [...document.querySelectorAll('.page')].filter(p => PREVIEW || !p.hasAttribute('data-preview')).map(p => p.dataset.page);
 const shown = new Set();
 function showPage(page) {
@@ -407,7 +407,7 @@ function showPage(page) {
   for (const p of document.querySelectorAll('.page')) p.classList.toggle('on', p.dataset.page === page);
   for (const b of document.querySelectorAll('.nav-item')) b.classList.toggle('on', b.dataset.page === page);
   $('content').scrollTop = 0;
-  try { localStorage.setItem('settings.page', page); } catch { /* stockage indisponible */ }
+  try { localStorage.setItem('settings.page', page); } catch { /* storage unavailable */ }
   if (page === 'streaming') showStreaming();
   if (page === 'pod') loadPod(state.device);
   if (page === 'integrations' && !shown.has(page)) loadIntegrations(state.device);
@@ -418,10 +418,10 @@ for (const b of document.querySelectorAll('.nav-item')) b.onclick = () => showPa
 api.on('settings:page', showPage);
 window.addEventListener('settings:status', e => status(e.detail.text, e.detail.err));
 window.addEventListener('settings:reload-integrations', () => loadIntegrations(state.device));
-// Outils redéclarés au Pod : la liste se met à jour sans clignoter.
+// Tools redeclared to the Pod: the list updates without flickering.
 window.codie.on('tools:changed', () => { if (shown.has('integrations')) loadIntegrations(state.device, { quiet: true }); });
 
-// ---- Pods appairés ----
+// ---- Paired Pods ----
 async function loadPods() {
   const box = $('podsList');
   let pods = [];
@@ -464,7 +464,7 @@ async function loadPods() {
   if (!pods.length) box.innerHTML = `<li class="muted">${t('Aucun Pod appairé.')}</li>`;
 }
 
-// ---- Général ----
+// ---- General ----
 api.appInfo().then(i => {
   const box = $('aboutInfo');
   box.replaceChildren(...[['Version', i.version], ['Electron', i.electron], ['Données', i.home]].flatMap(([k, v]) => {
@@ -475,7 +475,7 @@ api.appInfo().then(i => {
 }).catch(() => {});
 $('openFolder').onclick = () => api.openAppFolder();
 
-// ---- Mises à jour ----
+// ---- Updates ----
 let update = null;
 function renderUpdate(s) {
   update = s;
@@ -494,10 +494,10 @@ $('updateBtn').onclick = () => (['available', 'ready'].includes(update?.state) ?
 api.on('updates', renderUpdate);
 api.updateStatus().then(renderUpdate).catch(() => {});
 
-// Page de départ : ?page=…, sinon la dernière ouverte (Connexion si aucun Pod).
+// Start page: ?page=…, otherwise the last one opened (Connection if no Pod).
 const wanted = new URLSearchParams(location.search).get('page');
 let last = null;
-try { last = localStorage.getItem('settings.page'); } catch { /* aucun */ }
+try { last = localStorage.getItem('settings.page'); } catch { /* none */ }
 await initStreaming(state.settings).catch(e => status(e.message, true));
 api.on('state', s => updateStreamingSettings(s.settings));
 showPage(wanted || (!state.device.paired ? 'connexion' : last) || 'connexion');

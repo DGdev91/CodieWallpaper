@@ -1,6 +1,6 @@
-// Mode démo (CODIE_WP_DEMO=1) : un faux Pod avec Lilya, le personnage par défaut
-// de CODE27, et des conversations fictives. Sert aux captures d'écran et à
-// essayer l'interface sans appareil. Aucune donnée réelle n'est utilisée.
+// Demo mode (CODIE_WP_DEMO=1): a fake Pod with Lilya, the default character of
+// CODE27, and fictional conversations. Used for screenshots and to try the
+// interface without a device. No real data is used.
 import fs from 'node:fs';
 import path from 'node:path';
 import { t } from '../shared/i18n.mjs';
@@ -110,7 +110,7 @@ function demoStore() {
   };
 }
 
-// Faux Pod : mêmes méthodes que Device, réponses en mémoire.
+// Fake Pod: same methods as Device, answers in memory.
 export class DemoDevice {
   constructor({ portrait }) {
     this.portrait = portrait;
@@ -149,7 +149,7 @@ export class DemoDevice {
     return {};
   }
 
-  // Réglages du Pod en mémoire (démo, storybook, tests) : lecture, écriture, listes.
+  // Pod settings in memory (demo, storybook, tests): read, write, lists.
   store(method, route, body) {
     const db = this.db ??= demoStore();
     const doc = (key, wrap) => {
@@ -200,7 +200,7 @@ export class DemoDevice {
   postForm() { throw Object.assign(new Error(t('Mode démo : cette action n’est pas disponible.')), { code: 'DEMO' }); }
 }
 
-// Prépare le dossier de démo : modèle Lilya (dossier extrait du zip CODE27) et réglages.
+// Prepares the demo folder: Lilya model (folder extracted from the CODE27 zip) and settings.
 export function prepareDemoHome(home, lilyaDir) {
   const vrm = fs.readdirSync(lilyaDir).find(f => /\.vrm$/i.test(f));
   if (!vrm) throw new Error(`aucun VRM dans ${lilyaDir}`);

@@ -1,4 +1,4 @@
-// Appel signé ponctuel : node scripts/device-cli.mjs GET /character/list
+// One-off signed call: node scripts/device-cli.mjs GET /character/list
 import { Device, API } from '../src/shared/device.mjs';
 
 const [method = 'GET', sub = '/system', body] = process.argv.slice(2);

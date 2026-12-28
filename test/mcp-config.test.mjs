@@ -4,7 +4,7 @@ import { parseMcpConfig, prerequisiteOf } from '../src/shared/mcp-config.mjs';
 
 test('JSON de Claude / Cursor, avec commentaire et virgule finale', () => {
   const list = parseMcpConfig(`{
-    // copié d'une documentation
+    // copied from a documentation
     "mcpServers": {
       "comfyui": { "command": "uvx", "args": ["comfyui-mcp"], "env": { "COMFY_URL": "http://127.0.0.1:8188", }, },
       "jira": { "type": "http", "url": "https://mcp.example.com/mcp", "headers": { "Authorization": "Bearer abc" } }

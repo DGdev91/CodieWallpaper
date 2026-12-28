@@ -76,7 +76,7 @@ body.solid .side { background: var(--bg); }
 .toast.err { color: var(--danger); }
 .drop-hint { position: fixed; inset: var(--titlebar) 0 0 0; z-index: 45; display: grid; place-items: center; background: rgb(0 0 0 / .55); color: #fff; font: 600 18px var(--font-display); border: 3px dashed var(--accent); }
 
-/* Les champs ne débordent jamais du panneau */
+/* Fields never overflow the panel */
 .props, .props > *, .props label, .props .rng { min-width: 0; }
 .props .rng input { min-width: 0; width: 100%; }
 .props .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

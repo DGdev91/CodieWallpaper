@@ -1,5 +1,5 @@
-// Navigation du storybook : la page de l'histoire choisie s'affiche dans la
-// zone « scène » (une vue Electron placée par-dessus, à la même position).
+// Storybook navigation: the page of the chosen story is displayed in the "scene"
+// area (an Electron view placed on top, at the same position).
 const sb = window.sb;
 const $ = id => document.getElementById(id);
 const { stories, languages, lang, theme } = await sb.stories();
@@ -38,7 +38,7 @@ function place() {
   else { stage.style.width = ''; stage.style.height = ''; }
   const r = stage.getBoundingClientRect();
   const wrap = $('wrap').getBoundingClientRect();
-  // La vue ne peut pas déborder de la zone visible.
+  // The view cannot overflow the visible area.
   const x = Math.max(r.left, wrap.left), y = Math.max(r.top, wrap.top);
   sb.bounds({ x, y, width: Math.min(r.right, wrap.right) - x, height: Math.min(r.bottom, wrap.bottom) - y });
 }

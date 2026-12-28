@@ -10,7 +10,7 @@ test('seuil : 1 abonnement offert ignoré, 5 remerciés en interrompant', () => 
   assert.equal(r.key, 'giftsub');
   assert.equal(r.count, 5);
   assert.equal(r.rule.action, 'interrupt');
-  // Réglage de l'utilisateur : seuil abaissé, action changée.
+  // User setting: lowered threshold, changed action.
   assert.equal(judge(gift(2), { giftsub: { min: 2, action: 'sentence' } }).rule.action, 'sentence');
   assert.equal(judge(gift(10), { giftsub: { on: false } }), null);
 });
@@ -19,7 +19,7 @@ test('types d’événements', () => {
   assert.equal(eventKey({ kind: 'event', event: 'raid' }), 'raid');
   assert.equal(eventKey({ kind: 'msg', bits: 100 }), 'bits');
   assert.equal(eventKey({ kind: 'msg', bits: 0 }), null);
-  assert.equal(judge({ kind: 'msg', bits: 100, user: 'Bob' }, {}), null); // sous 500 bits
+  assert.equal(judge({ kind: 'msg', bits: 100, user: 'Bob' }, {}), null); // under 500 bits
   assert.equal(judge({ kind: 'event', event: 'raid', count: 42, user: 'Chloé' }, {}).count, 42);
   assert.equal(judge({ kind: 'event', event: 'sub', count: 1, user: 'Dan' }, {}).rule.action, 'free');
   assert.equal(ruleFor('follow').on, false);

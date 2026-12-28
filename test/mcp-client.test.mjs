@@ -15,7 +15,7 @@ test('client MCP : connexion stdio, outils, appel, permissions', async () => {
     assert.equal(st.state, 'online', st.error ?? '');
     assert.deepEqual(st.tools.map(x => [x.name, x.risk]).sort(), [['echo', 'read'], ['write_note', 'consequential']]);
     assert.equal(await m.call('s1', 'echo', { text: 'bonjour' }), 'écho : bonjour');
-    // write_note : masqué par défaut (aucune permission donnée) : jamais déclaré au Pod.
+    // write_note: hidden by default (no permission given): never declared to the Pod.
     const specs = m.podSpecs();
     assert.deepEqual(specs.map(s => s.spec.parameters.properties.tool.enum).flat(), ['echo']);
   } finally { await m.closeAll(); }

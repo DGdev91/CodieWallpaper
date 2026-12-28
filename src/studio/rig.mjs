@@ -1,17 +1,17 @@
-// Squelette de travail de l'éditeur, indépendant de three-vrm.
+// Working skeleton of the editor, independent of three-vrm.
 //
-// Tout est exprimé dans le « repère canonique » (celui de VRM 1) : personnage
-// tourné vers +Z, sa gauche en +X, pieds à l'origine, pose en T au repos avec
-// des rotations locales identité. Un modèle VRM 0 (tourné de 180° par
-// VRMUtils.rotateVRM0) est converti à l'application (voir applyToVRM).
+// Everything is expressed in the "canonical frame" (that of VRM 1): character facing
+// +Z, its left at +X, feet at the origin, T pose at rest with identity local
+// rotations. A VRM 0 model (rotated 180° by VRMUtils.rotateVRM0) is converted when
+// applying (see applyToVRM).
 //
-// Deux représentations d'une pose du corps :
-//  - FK (squelette) : { hp: [x,y,z] position des hanches, r: { os: quaternion local } }
-//  - IK : cibles (mains, pieds, coudes, genoux, hanches, buste, tête) + extras FK
-//    (épaules, orteils). Les doigts sont toujours en FK, à part.
-// IK -> FK est exact (on résout). FK -> IK perd la répartition de la courbure
-// entre spine / chest / upperChest (le ventre) et la torsion de l'avant-bras :
-// c'est attendu.
+// Two representations of a body pose:
+//  - FK (skeleton): { hp: [x,y,z] hips position, r: { bone: local quaternion } }
+//  - IK: targets (hands, feet, elbows, knees, hips, chest, head) + FK extras
+//    (shoulders, toes). Fingers are always in FK, apart.
+// IK -> FK is exact (we solve). FK -> IK loses the distribution of the curvature
+// between spine / chest / upperChest (the belly) and the twist of the forearm: this
+// is expected.
 import * as THREE from 'three';
 
 export const PARENT = {
@@ -36,7 +36,7 @@ for (const side of ['left', 'right']) {
 export const isFinger = b => FINGER_BONES.includes(b);
 export const BODY_BONES = Object.keys(PARENT).filter(b => !isFinger(b));
 
-// Libellés français (affichage et MCP).
+// French labels (display and MCP).
 export const BONE_LABEL = {
   hips: 'Hanches', spine: 'Bas du dos', chest: 'Poitrine', upperChest: 'Haut du buste', neck: 'Cou', head: 'Tête',
   leftShoulder: 'Épaule G', leftUpperArm: 'Bras G', leftLowerArm: 'Avant-bras G', leftHand: 'Main G',
@@ -51,7 +51,7 @@ for (const b of FINGER_BONES) {
   BONE_LABEL[b] = `${FR_FINGER[m[2]]} ${j} ${m[1] === 'left' ? 'G' : 'D'}`;
 }
 
-// Effecteurs du mode IK.
+// Effectors of the IK mode.
 export const EFFECTORS = {
   hips: { label: 'Hanches', pos: true, rot: true },
   chest: { label: 'Buste', pos: false, rot: true },
@@ -73,14 +73,14 @@ const qa = a => (a ? new THREE.Quaternion(a[0], a[1], a[2], a[3]).normalize() : 
 const va = a => (a ? new THREE.Vector3(a[0], a[1], a[2]) : V());
 const arr = x => x.toArray().map(n => Math.round(n * 1e6) / 1e6);
 
-// Puissance d'un quaternion : la fraction w de la rotation.
+// Power of a quaternion: the fraction w of the rotation.
 function qpow(q, w) {
   const s = q.w < 0 ? new THREE.Quaternion(-q.x, -q.y, -q.z, -q.w) : q.clone();
   return new THREE.Quaternion().slerpQuaternions(Q(), s, w);
 }
 
-// Rotation qui amène (dir0, sec0) sur (dir1, sec1) : dir est exact, sec sert
-// à fixer la torsion autour de dir.
+// Rotation that brings (dir0, sec0) onto (dir1, sec1): dir is exact, sec is used to
+// set the twist around dir.
 export function aim(dir0, sec0, dir1, sec1) {
   const basis = (d, s) => {
     const x = d.clone().normalize();
@@ -98,7 +98,7 @@ const ARM = side => ({ root: `${side}UpperArm`, mid: `${side}LowerArm`, end: `${
 const LEG = side => ({ root: `${side}UpperLeg`, mid: `${side}LowerLeg`, end: `${side}Foot`, pole: new THREE.Vector3(0, 0, 1) });
 
 export class Rig {
-  // rest : { os: [x,y,z] position monde au repos (repère canonique) }
+  // rest: { bone: [x,y,z] world position at rest (canonical frame) }
   constructor(rest) {
     this.rest = rest;
     this.has = new Set(Object.keys(rest));
@@ -121,7 +121,7 @@ export class Rig {
     this.legLength = len('leftUpperLeg', 'leftLowerLeg') + len('leftLowerLeg', 'leftFoot');
   }
 
-  // Positions de repos lues sur le modèle (squelette normalisé remis à zéro).
+  // Rest positions read on the model (normalized skeleton reset to zero).
   static fromVRM(vrm) {
     vrm.humanoid.resetNormalizedPose();
     vrm.scene.updateMatrixWorld(true);
@@ -135,7 +135,7 @@ export class Rig {
     return rig;
   }
 
-  // Bout de l'os (pour le dessiner) : l'enfant principal, sinon un prolongement.
+  // End of the bone (to draw it): the main child, otherwise an extension.
   tipOffset(b) {
     const MAIN = { hips: 'spine', upperChest: 'neck', chest: 'upperChest', spine: 'chest', leftHand: 'leftMiddleProximal', rightHand: 'rightMiddleProximal' };
     const c = this.children[b] ?? [];
@@ -151,7 +151,7 @@ export class Rig {
   }
 
   // ---- FK ---------------------------------------------------------------------
-  // fk : { hp, r } ; fingers : { os: quat } -> { pos, rot } monde.
+  // fk: { hp, r }; fingers: { bone: quat } -> world { pos, rot }.
   world(fk, fingers = {}) {
     const pos = {}, rot = {};
     for (const b of this.order) {
@@ -170,7 +170,7 @@ export class Rig {
 
   restFk() { return { hp: this.restHips.slice(), r: {} }; }
 
-  // Rotations monde -> locales (pour les os listés ; les autres gardent fk).
+  // World rotations -> local (for the listed bones; the others keep fk).
   setWorldRotations(fk, worldRot, fingers = {}) {
     const out = { hp: fk.hp.slice(), r: { ...fk.r } };
     const cur = this.world(out, fingers).rot;
@@ -232,7 +232,7 @@ export class Rig {
     return fk;
   }
 
-  // IK analytique à deux os, plan de flexion donné par le pôle.
+  // Analytic two-bone IK, flexion plane given by the pole.
   #solveChain(fk, c, target, pole) {
     if (!target || !this.has.has(c.end) || !this.has.has(c.mid)) return;
     const w = this.world(fk);
@@ -257,8 +257,8 @@ export class Rig {
     fk.r[c.end] = arr(Wmid.clone().invert().multiply(qa(target.q)));
   }
 
-  // ---- Application sur le modèle -----------------------------------------------
-  // VRM 0 : rotations conjuguées par la rotation de la scène (180° autour de Y).
+  // ---- Application on the model -----------------------------------------------
+  // VRM 0: rotations conjugated by the rotation of the scene (180° around Y).
   applyToVRM(vrm, fk, fingers = {}) {
     const S = this.sceneQ ?? Q(), Si = S.clone().invert();
     const h = vrm.humanoid, back = this.#canonical(vrm);
@@ -275,8 +275,8 @@ export class Rig {
     back();
   }
 
-  // Le fond d'écran tourne et déplace le modèle : on le remet au repère canonique
-  // le temps de lire ou d'écrire la position des hanches.
+  // The wallpaper rotates and moves the model: it is put back in the canonical frame
+  // while reading or writing the hips position.
   #canonical(vrm) {
     const s = vrm.scene, p = s.position.clone(), q = s.quaternion.clone(), home = this.sceneQ ?? Q();
     if (p.lengthSq() === 0 && q.equals(home)) return () => {};
@@ -284,7 +284,7 @@ export class Rig {
     return () => { s.position.copy(p); s.quaternion.copy(q); vrm.humanoid.getNormalizedBoneNode('hips')?.updateWorldMatrix(true, false); };
   }
 
-  // Lecture inverse (import d'une animation jouée par un mixer).
+  // Reverse reading (import of an animation played by a mixer).
   readFromVRM(vrm) {
     const S = this.sceneQ ?? Q(), Si = S.clone().invert();
     const fk = { hp: null, r: {} }, fingers = {}, back = this.#canonical(vrm);
@@ -293,14 +293,14 @@ export class Rig {
       if (!node) continue;
       const q = arr(S.clone().multiply(node.quaternion).multiply(Si));
       if (isFinger(b)) fingers[b] = q; else fk.r[b] = q;
-      if (b === 'hips') fk.hp = arr(node.getWorldPosition(V())); // met à jour ses parents
+      if (b === 'hips') fk.hp = arr(node.getWorldPosition(V())); // updates its parents
     }
     back();
     return { fk, fingers };
   }
 }
 
-// ---- Miroir gauche / droite -------------------------------------------------
+// ---- Left / right mirror -------------------------------------------------
 export const mirrorName = b => (b.startsWith('left') ? 'right' + b.slice(4) : b.startsWith('right') ? 'left' + b.slice(5) : b);
 const mq = q => [q[0], -q[1], -q[2], q[3]];
 const mp = p => [-p[0], p[1], p[2]];

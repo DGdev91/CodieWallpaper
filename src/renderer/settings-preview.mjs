@@ -1,7 +1,7 @@
-// Pages en aperçu (?preview, storybook) : tableau de bord, micro, compagnon de
-// jeu, Prompt Studio, plateformes et règles du chat, serveurs MCP et agents.
-// L'interface lit et écrit les réglages (voiceInput, companion, promptStudio,
-// chatRules, platforms, integrations) ; les fonctions elles-mêmes restent à brancher.
+// Preview pages (?preview, storybook): dashboard, microphone, game companion, Prompt
+// Studio, chat platforms and rules, MCP servers and agents.
+// The interface reads and writes the settings (voiceInput, companion, promptStudio,
+// chatRules, platforms, integrations); the features themselves remain to be wired.
 import { t, tn, keyLabel } from './i18n.mjs';
 import { parseMcpConfig, prerequisiteOf, splitArgs } from '../shared/mcp-config.mjs';
 
@@ -30,7 +30,7 @@ export const PREVIEW_DEFAULTS = {
   emotions: { enabled: true, detect: 'keywords', intensity: 'normal', cooldown: 10, reactUser: true, reactEvents: true, map: {} },
 };
 
-// Émotions : icône, nom et visage par défaut.
+// Emotions: icon, name and default face.
 const EMOTIONS = [
   ['joy', '😊', 'Joie', 'happy'],
   ['laugh', '😄', 'Rire', 'happy'],
@@ -46,7 +46,7 @@ const EMOTIONS = [
 ];
 const FACES = [['happy', 'Sourire'], ['sad', 'Triste'], ['angry', 'Fâchée'], ['surprised', 'Surprise'], ['relaxed', 'Détendue'], ['neutral', 'Neutre'], ['none', 'Ne pas changer']];
 
-let S = null; // réglages courants
+let S = null; // current settings
 const cfg = k => ({ ...PREVIEW_DEFAULTS[k], ...(S?.[k] ?? {}) });
 const save = (k, patch) => { S = { ...S, [k]: { ...cfg(k), ...patch } }; return api.setSettings({ [k]: S[k] }); };
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -81,10 +81,10 @@ const bindSelect = (id, k, path, num = false) => {
   };
 };
 
-// ---- Tableau de bord ---------------------------------------------------------------
+// ---- Dashboard ---------------------------------------------------------------
 async function renderDash() {
   const c = cfg('companion');
-  // Recliquer sur le mode choisi met ses commentaires en pause (ou les reprend) ; un autre mode les reprend.
+  // Clicking the chosen mode again pauses its comments (or resumes them); another mode resumes them.
   const paused = c.paused === true;
   for (const b of document.querySelectorAll('.mode-card')) {
     const on = b.dataset.mode === c.mode;
@@ -131,7 +131,7 @@ async function renderDash() {
   }) : [el('li', 'muted', t('Rien pour l’instant : ses réponses, les pauses du fond d’écran et le stream s’afficheront ici.'))]));
 }
 
-// ---- Micro --------------------------------------------------------------------------
+// ---- Microphone --------------------------------------------------------------------------
 const MIC_MODES = {
   ptt: ['Maintenir pour parler', 'Garde le raccourci enfoncé pendant que tu parles, relâche pour envoyer. Le plus fiable en jeu : elle n’entend que ce que tu veux.'],
   toggle: ['Appuyer pour parler', 'Un appui commence l’écoute, la phrase part après un court silence (ou au second appui).'],
@@ -143,13 +143,13 @@ let micDevicesCache = null;
 async function renderMic() {
   const v = cfg('voiceInput');
   bindCheck('micOn', 'voiceInput', ['enabled']);
-  // Micros listés par la fenêtre de capture (storybook : micros fictifs, jamais ceux du PC).
+  // Microphones listed by the capture window (storybook: fictional microphones, never the PC's).
   if (!PREVIEW && !micDevicesCache && cfg('voiceInput').enabled) micDevicesCache = await api.micDevices?.().catch(() => null);
   const real = micDevicesCache;
   $('micRefresh').onclick = () => { micDevicesCache = null; renderMic(); };
-  const opts = real?.length ? [['default', t('Micro par défaut de Windows')], ...real.filter(d => d.id !== 'default' && d.id !== 'communications').map(d => [d.id, d.label])]
-    : PREVIEW ? [['default', t('Micro par défaut de Windows')], ['headset', 'Casque USB (Realtek)'], ['broadcast', 'Micro (NVIDIA Broadcast)']]
-    : [['default', t('Micro par défaut de Windows')]];
+  const opts = real?.length ? [['default', t('Micro par défaut du système')], ...real.filter(d => d.id !== 'default' && d.id !== 'communications').map(d => [d.id, d.label])]
+    : PREVIEW ? [['default', t('Micro par défaut du système')], ['headset', 'Casque USB (Realtek)'], ['broadcast', 'Micro (NVIDIA Broadcast)']]
+    : [['default', t('Micro par défaut du système')]];
   $('micDevice').replaceChildren(...opts.map(([id, l]) => new Option(l, id)));
   bindSelect('micDevice', 'voiceInput', ['device']);
   segmented('micMode', v.mode, m => { save('voiceInput', { mode: m }); renderAll(); });
@@ -174,7 +174,7 @@ async function renderMic() {
       micAnim = setTimeout(() => { api.micTest(false); $('micLevel').style.width = '0%'; }, 10000);
       return;
     }
-    // Storybook : niveau simulé.
+    // Storybook: simulated level.
     clearInterval(micAnim);
     const t0 = Date.now();
     micAnim = setInterval(() => {
@@ -197,9 +197,9 @@ async function renderMic() {
   };
 }
 
-// ---- Compagnon de jeu ------------------------------------------------------------------
+// ---- Game companion ------------------------------------------------------------------
 const GENRES = { auto: 'Automatique', action: 'Action', rpg: 'Jeu de rôle', strategy: 'Stratégie', shooter: 'Tir', moba: 'MOBA', sim: 'Simulation', other: 'Autre' };
-let gameEdit = null; // profil en cours de modification (copie) ou null
+let gameEdit = null; // profile being edited (copy) or null
 async function renderGame() {
   bindCheck('gaRemember', 'companion', ['remember']);
   for (const [id, key] of [['gaOn', 'enabled'], ['gaForeground', 'foregroundOnly'], ['gaPodTool', 'podTool'], ['gaFollowUp', 'followUp'], ['gaAuto', 'auto']]) bindCheck(id, 'companion', ['awareness', key]);
@@ -215,8 +215,8 @@ async function renderGame() {
   const st = PREVIEW ? null : await api.gameStatus?.().catch(() => null);
   const activeExe = st?.active?.exe?.toLowerCase();
   const box = $('gameProfiles');
-  // Wayland : la fenêtre du système demande quelle fenêtre filmer, dès le choix du jeu ;
-  // sans fenêtre choisie (false), le profil n'est pas ajouté.
+  // Wayland: the system dialog asks which window to film, as soon as the game is
+  // chosen; without a chosen window (false), the profile is not added.
   const portal = !PREVIEW && await api.screenPortal?.().catch(() => false);
   const pickWindow = exe => api.screenRepick('game', exe).then(() => true, () => false);
   const newProfile = async (exe, name) => {
@@ -368,7 +368,7 @@ function renderPreview() {
   ].filter(x => x != null).join('\n');
 }
 
-// ---- Streaming : plateformes et règles -------------------------------------------------
+// ---- Streaming: platforms and rules -------------------------------------------------
 const PLATFORMS = [
   ['twitch', 'Twitch', '#9146ff', 'Lecture du chat sans compte (réglage Twitch plus bas). Pour qu’elle écrive dans le chat : un compte bot, connecté par code avec l’identifiant client de ton application Twitch (dev.twitch.tv, type « Public »).'],
   ['youtube', 'YouTube', '#ff0033', 'Chat du live en cours, par l’API officielle : ta clé d’API Google (YouTube Data API v3) et l’adresse du live. Le quota quotidien limite la fréquence de lecture (environ toutes les 8 s).'],
@@ -446,7 +446,7 @@ function renderStreamPreview() {
   $('crTrigger').onchange = e => save('chatRules', { trigger: e.target.value.trim() });
   bindSelect('crCooldown', 'chatRules', ['cooldown'], true);
   bindSelect('crReplyAs', 'chatRules', ['replyAs']);
-  // Répondre dans le chat demande un compte bot (plateformes).
+  // Answering in the chat requires a bot account (platforms).
   for (const o of $('crReplyAs').querySelectorAll('option[data-bot]')) o.disabled = !(PREVIEW ? cfg('platforms').twitchBot?.connected : platLive?.twitchBot?.connected);
   bindCheck('crStreamerFirst', 'chatRules', ['streamerFirst']);
   bindCheck('crInterject', 'chatRules', ['interject']);
@@ -459,18 +459,18 @@ function renderStreamPreview() {
   $('crInterjectRow').classList.toggle('dim', !r.interject);
 }
 
-// ---- Intégrations : MCP, agents, places d'outils -------------------------------------------
+// ---- Integrations: MCP, agents, tool slots -------------------------------------------
 const PERMS = [['hidden', 'Masqué'], ['ask', 'Demander d’abord'], ['allow', 'Autorisé']];
 const RISK = { read: 'lecture', reversible: 'réversible', consequential: 'important' };
-let mcpForm = null; // serveur en cours d'ajout ou de modification
-// Places d'outils sur le Pod. Plusieurs rafraîchissements peuvent se croiser : seule la
-// réponse la plus récente s'affiche, et la barre n'est redessinée que si elle change.
+let mcpForm = null; // server being added or edited
+// Tool slots on the Pod. Several refreshes may overlap: only the most recent answer
+// is displayed, and the bar is only redrawn if it changes.
 let slotsSeq = 0, slotsKey = '';
 async function renderSlots(ic = cfg('integrations')) {
   const seq = ++slotsSeq;
   const slotsInfo = PREVIEW ? { ours: ic.mcp.filter(sv => sv.state !== 'off' && sv.tools.some(x => x.perm !== 'hidden')).length + (cfg('companion').awareness.podTool ? 1 : 0) + (ic.agents.enabled ? 1 : 0), others: Number(S.otherToolSlots ?? 2) }
     : await api.toolSlots?.().catch(() => null) ?? null;
-  if (seq !== slotsSeq || !slotsInfo) return; // réponse périmée, ou Pod injoignable : on garde l'affichage
+  if (seq !== slotsSeq || !slotsInfo) return; // stale answer, or Pod unreachable: the display is kept
   const ours = slotsInfo.ours, others = slotsInfo.others;
   const key = JSON.stringify([ours, others, slotsInfo.error ?? null, !!slotsInfo.plugin]);
   if (key === slotsKey && document.querySelector('.slots-legend')) return;
@@ -536,7 +536,7 @@ async function renderIntegrationsPreview() {
       ...(state === 'login' ? [btn(t('Se connecter…'), '', () => api.mcpLogin?.(sv.id).then(() => renderAll()).catch(e => status(e.message, true)))] : [btn(t('Reconnecter'), 'ghost', () => api.mcpRefresh?.().then(() => renderAll()))]),
       btn(t('Modifier…'), 'ghost', async () => {
         const keys = PREVIEW ? { key: false, env: [], headers: [] } : await api.mcpSecretKeys?.(sv.id).catch(() => null) ?? { env: [], headers: [] };
-        // Valeurs déjà enregistrées : seuls les noms reviennent, la valeur reste « inchangée ».
+        // Values already saved: only the names come back, the value stays "unchanged".
         mcpForm = { ...newDraft(structuredClone(sv)), index: i, savedKeys: keys, secrets: { key: '', env: keys.env.map(k => [k, null]), headers: keys.headers.map(k => [k, null]) } };
         renderAll();
       }),
@@ -558,7 +558,7 @@ async function renderIntegrationsPreview() {
       for (const f of found.filter(f => !known.has(f.name))) {
         const { env = {}, headers = {}, ...rest } = f;
         const sv = { id: crypto.randomUUID(), enabled: false, tools: [], note: '', auth: 'auto', ...rest };
-        // Variables et en-têtes (souvent des clés) : chiffrés sur ce PC.
+        // Variables and headers (often keys): encrypted on this PC.
         if (Object.keys(env).length || Object.keys(headers).length) await api.mcpSetSecret?.(sv.id, { env, headers });
         add.push(sv);
       }
@@ -569,14 +569,14 @@ async function renderIntegrationsPreview() {
 
   renderSlots(ic);
 
-  // Agents de code.
+  // Coding agents.
   bindCheck('agOn', 'integrations', ['agents', 'enabled']);
   bindSelect('agKind', 'integrations', ['agents', 'kind']);
   bindSelect('agConfirm', 'integrations', ['agents', 'confirm']);
   $('agFolders').replaceChildren(...(ic.agents.folders.length ? ic.agents.folders.map((f, i) => { const ch = el('span', 'chip'); ch.append(f, btn('×', 'gx', () => save('integrations', { agents: { ...ic.agents, folders: ic.agents.folders.filter((_, j) => j !== i) } }).then(renderAll))); return ch; }) : [el('span', 'muted small', t('aucun'))]));
   $('agFolderAdd').onclick = async () => { const f = PREVIEW ? 'D:\\Projets\\nouveau' : await api.agentFolder?.().catch(() => null); if (f && !ic.agents.folders.includes(f)) { await save('integrations', { agents: { ...ic.agents, folders: [...ic.agents.folders, f] } }); renderAll(); } };
 
-  // Journal des appels.
+  // Call log.
   const LOG = PREVIEW ? [{ at: Date.now() - 60000, who: 'ComfyUI', tool: 'generate_image', result: 'réussi', ms: 14000 }] : await api.toolLog?.().catch(() => []) ?? [];
   const hhmm = ms => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   $('toolLog').replaceChildren(...(LOG.length ? LOG.slice(0, 12).map(l => { const li = el('li'); li.append(el('time', '', hhmm(l.at)), el('span', 'tag', l.who), el('span', '', `${l.tool} — ${t(l.result)}${l.ms ? ` · ${Math.round(l.ms / 1000)} s` : ''}`)); return li; }) : [el('li', 'muted', t('Aucun appel pour l’instant.'))]));
@@ -595,12 +595,12 @@ async function loadPrereqs() {
     : await api.mcpPrereqs?.().catch(() => null) ?? { browsers: {} };
   return prereqs;
 }
-// Brouillon de serveur : les valeurs secrètes restent dans le formulaire jusqu'au test.
+// Server draft: the secret values stay in the form until the test.
 function newDraft(o = {}) {
   return { id: crypto.randomUUID(), name: '', kind: 'stdio', command: '', args: [], url: '', note: '', enabled: true, tools: [], auth: 'auto', index: -1,
     secrets: { key: '', env: Object.entries(o.env ?? {}).map(([k, v]) => [k, v]), headers: Object.entries(o.headers ?? {}).map(([k, v]) => [k, v]) }, test: null, queue: [], ...o, env: undefined, headers: undefined };
 }
-// Suggestions : un navigateur pilotable (Playwright) si Chrome, Edge ou Brave est installé ; Atlassian.
+// Suggestions: a drivable browser (Playwright) if Chrome, Edge or Brave is installed; Atlassian.
 async function renderSuggestions(ic) {
   const box = $('mcpSuggest');
   if (!box) return;
@@ -685,7 +685,7 @@ function serverForm(ic, saveServers) {
     if (f.auth === 'key') card.append(L('Clé', input(f.secrets.key, f.savedKeys?.key ? t('enregistrée (laisser vide pour la garder)') : t('clé ou jeton'), v => { f.secrets.key = v; }, 'password')));
     if (f.auth === 'auto') card.append(el('p', 'help', t('Si le service demande une connexion, ton navigateur s’ouvre au moment du test : connecte-toi et accepte, puis reviens ici.')));
   }
-  // Variables (programme local) ou en-têtes (service en ligne) : valeurs chiffrées.
+  // Variables (local program) or headers (online service): encrypted values.
   const listKey = f.kind === 'stdio' ? 'env' : 'headers';
   const rows = f.secrets[listKey];
   const vars = el('div', 'kv');
@@ -699,7 +699,7 @@ function serverForm(ic, saveServers) {
   card.append(el('div', 'sub', f.kind === 'stdio' ? t('Variables d’environnement (clés, adresses…)') : t('En-têtes supplémentaires')), vars,
     btn(f.kind === 'stdio' ? t('+ Variable') : t('+ En-tête'), 'ghost small', () => { rows.push(['', '']); renderAll(); }));
   card.append(L('Usage', note), el('p', 'help', t('Les clés et variables restent chiffrées sur ce PC et ne sont jamais envoyées au Pod. Les nouveaux outils commencent masqués (ou « demander d’abord » s’ils ne font que lire).')));
-  // Résultat du test.
+  // Test result.
   if (f.test) {
     const r = el('div', `test-result ${f.test.ok ? 'ok' : f.test.running ? '' : 'err'}`);
     if (f.test.running) r.textContent = f.test.login ? t('Test en cours… (connecte-toi dans le navigateur qui vient de s’ouvrir)') : t('Test en cours…');
@@ -746,7 +746,7 @@ function serverForm(ic, saveServers) {
   return card;
 }
 
-// ---- Animations : réactions aux émotions ---------------------------------------------------
+// ---- Animations: reactions to emotions ---------------------------------------------------
 function renderEmotions() {
   const e = cfg('emotions');
   bindCheck('emoOn', 'emotions', ['enabled']);
@@ -776,7 +776,7 @@ function renderEmotions() {
   }));
 }
 
-// ---- Streaming : live gaming, interruptions, mécontentement -------------------------------
+// ---- Streaming: live gaming, interruptions, displeasure -------------------------------
 const PRIO = {
   events: ['Événements du stream', 'Raids, abonnements, dons, nouveaux followers'],
   named: ['Messages qui la nomment', 'Questions et messages du chat qui l’appellent'],
@@ -846,8 +846,8 @@ function renderLive() {
   };
 }
 
-// ---- Streaming : remerciements (abonnements, dons, raids) -------------------------------
-// [clé, icône, nom, plateformes, unité du seuil, seuil par défaut, action, geste, phrase]
+// ---- Streaming: thank-yous (subscriptions, donations, raids) -------------------------------
+// [key, icon, name, platforms, threshold unit, default threshold, action, gesture, sentence]
 const EVENTS = [
   ['sub', '⭐', 'Abonnement', 'Twitch · Kick', 'mois', 1, 'free', 'joy', 'Merci {user} pour l’abonnement !'],
   ['resub', '🔁', 'Réabonnement', 'Twitch · Kick', 'mois', 6, 'sentence', 'proud', '{user}, {count} mois avec nous, merci !'],
@@ -929,7 +929,7 @@ function renderEvents() {
   };
 }
 
-// Ce qu'elle a retenu : derniers souvenirs et dernière page du journal du personnage actif.
+// What she remembered: latest memories and latest diary page of the active character.
 let memKey = null;
 async function renderMemories() {
   const box = $('dashMemories');

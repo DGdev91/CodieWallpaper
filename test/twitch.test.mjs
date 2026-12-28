@@ -56,7 +56,7 @@ test('ChatQueue choisit les meilleurs, une fois par personne, et respecte la mod
   assert.equal(picked.length, 3);
   assert.deepEqual(new Set(picked.map(p => p.login)), new Set(['e', 'c', 'b']));
   assert.ok(!q.items.some(i => i.login === 'd'));
-  // Déjà répondu : en attente pendant une minute.
+  // Already answered: on hold for one minute.
   q.push(msg('b', 'encore moi'));
   assert.ok(!q.take(3).some(p => p.login === 'b'));
   q.push(msg('x', 'troll'));
@@ -76,7 +76,7 @@ test('règles de réponse : commandes seulement, streamer seulement, interventio
   assert.equal(q2.push(msg('coucou')), false);
   assert.equal(q2.push(msg('coucou', { roles: { ...roles, broadcaster: true } })), true);
   const q3 = new ChatQueue(() => ({ onlyMentions: true, interjectPct: 100, ignoreUsers: '' }));
-  assert.equal(q3.push(msg('message sans la nommer')), true); // 100 % : toujours
+  assert.equal(q3.push(msg('message sans la nommer')), true); // 100 %: always
   const q4 = new ChatQueue(() => ({ onlyMentions: true, interjectPct: 0, ignoreUsers: '' }));
   assert.equal(q4.push(msg('message sans la nommer')), false);
 });

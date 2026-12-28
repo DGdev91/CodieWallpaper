@@ -1,10 +1,10 @@
-// Prises : mouvements lisibles à n'importe quel instant, et lecteur qui les
-// enchaîne. Une prise : { duration, loops, leadIn, leadOut, poseAt(t) } ; une
-// pose : { fk: { hp, r }, fingers, expr } dans le repère canonique (rig.mjs).
+// Takes: movements readable at any instant, and the player that chains them. A
+// take: { duration, loops, leadIn, leadOut, poseAt(t) }; a pose:
+// { fk: { hp, r }, fingers, expr } in the canonical frame (rig.mjs).
 //
-// Entrée libre (leadIn > 0) : la première clé n'est pas à l'image 0. La pose
-// affichée à cet instant sert d'image 0 et rejoint cette clé à temps. Sortie
-// libre (leadOut) : après la dernière clé, le personnage rejoint déjà la suite.
+// Free entry (leadIn > 0): the first key is not at frame 0. The pose displayed at
+// that instant serves as frame 0 and reaches that key in time. Free exit (leadOut):
+// after the last key, the character is already joining what follows.
 import * as THREE from 'three';
 import { util, isFinger, PARENT, FINGER_BONES } from '../studio/rig.mjs';
 import { withBreath } from '../studio/breath.mjs';
@@ -12,15 +12,15 @@ import { handRotations, PRESETS } from '../studio/hands.mjs';
 import { VARIANTS, IDLE_LOOP, REST, sample, clipLoops } from './motion.mjs';
 
 const { qa, arr } = util;
-export const FADE = 0.5; // raccord des mouvements sans entrée ni sortie libre
+export const FADE = 0.5; // joining of movements without free entry or exit
 const smooth = x => { const s = Math.min(1, Math.max(0, x)); return s * s * (3 - 2 * s); };
 const eq = (x, y, z) => arr(new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z)));
 const IDQ = [0, 0, 0, 1];
 const LEGS = ['leftUpperLeg', 'leftLowerLeg', 'leftFoot', 'rightUpperLeg', 'rightLowerLeg', 'rightFoot'];
 const LOWER = new Set(['hips', ...LEGS, 'leftToes', 'rightToes']);
 
-// ---- Mélange de poses ---------------------------------------------------------
-// w peut dépasser 0..1 (prolongement d'un mouvement).
+// ---- Pose blending ---------------------------------------------------------
+// w may exceed 0..1 (extension of a movement).
 function slerp(a, b, w) {
   a ??= IDQ; b ??= IDQ;
   let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
@@ -39,17 +39,17 @@ function lerpPose(a, b, w, clampExpr = true) {
   }
   return { fk: { hp: a.fk.hp.map((v, i) => v + (b.fk.hp[i] - v) * w), r: mapQ(a.fk.r, b.fk.r, w) }, fingers: mapQ(a.fingers, b.fingers, w), expr };
 }
-// Ajuste une jambe pour que son pied atteigne `foot`, à partir de rotations déjà
-// mélangées : le genou plie autour de son axe, puis la cuisse tourne du plus petit
-// angle. Rien n'est recalculé de zéro, donc la jambe ne peut pas se retourner
-// d'une image à l'autre (ce que fait une IK dont le pôle traverse la jambe).
+// Adjusts a leg so that its foot reaches `foot`, starting from already blended
+// rotations: the knee bends around its axis, then the thigh turns by the smallest
+// angle. Nothing is recomputed from scratch, so the leg cannot flip from one frame to
+// the next (which an IK whose pole crosses the leg does).
 const X = new THREE.Vector3(1, 0, 0);
 function fitLeg(rig, fk, side, foot, footQ) {
   const [U, L, F] = ['UpperLeg', 'LowerLeg', 'Foot'].map(b => side + b);
   const l1 = rig.offset[L].length(), l2 = rig.offset[F].length();
   const w = rig.world(fk), A = w.pos[U], parentQ = w.rot[rig.parent[U]];
   const dist = Math.min(l1 + l2 - 1e-7, Math.max(Math.abs(l1 - l2) + 1e-4, foot.distanceTo(A)));
-  const want = Math.acos(Math.min(1, Math.max(-1, (dist * dist - l1 * l1 - l2 * l2) / (2 * l1 * l2)))); // 0 : jambe tendue
+  const want = Math.acos(Math.min(1, Math.max(-1, (dist * dist - l1 * l1 - l2 * l2) / (2 * l1 * l2)))); // 0: straight leg
   let thigh = qa(fk.r[U]), shin = qa(fk.r[L]);
   const a = rig.offset[L];
   for (let i = 0; i < 3; i++) {
@@ -66,8 +66,8 @@ function fitLeg(rig, fk, side, foot, footQ) {
 const SIDES = ['left', 'right'];
 const hasLegs = rig => SIDES.every(s => ['UpperLeg', 'LowerLeg', 'Foot'].every(b => rig.has.has(s + b)));
 const legOf = (rig, w, s) => ({ p: w.pos[`${s}Foot`], q: w.rot[`${s}Foot`] });
-// Place les deux pieds. Les hanches descendent si une jambe est trop courte, et
-// montent si un genou passerait sous `floor` (hauteur la plus basse admise).
+// Places both feet. The hips go down if a leg is too short, and go up if a knee
+// would go below `floor` (lowest allowed height).
 function fitLegs(rig, fk, feet, floor = null) {
   const lift = v => { fk.hp = [fk.hp[0], fk.hp[1] + v, fk.hp[2]]; };
   const settle = () => {
@@ -90,8 +90,8 @@ function fitLegs(rig, fk, feet, floor = null) {
   }
   return fk;
 }
-// Mélange de deux poses : les pieds vont en ligne droite d'un appui à l'autre.
-// Sans cela, ils glissent ou traversent le sol pendant que les hanches descendent.
+// Blending of two poses: the feet go in a straight line from one support to the
+// other. Without it, they slide or go through the floor while the hips go down.
 export function mixPose(rig, a, b, w) {
   if (w <= 0) return a;
   if (w >= 1) return b;
@@ -99,7 +99,7 @@ export function mixPose(rig, a, b, w) {
   if (!hasLegs(rig)) return out;
   const wa = rig.world(a.fk), wb = rig.world(b.fk), feet = {};
   for (const s of SIDES) { const p = legOf(rig, wa, s), q = legOf(rig, wb, s); feet[s] = { p: p.p.clone().lerp(q.p, w), q: p.q.clone().slerp(q.q, w) }; }
-  // Un pied qui bascule sur la pointe se lève : ses orteils restent hors du sol.
+  // A foot that tips onto its toes is raised: its toes stay above the floor.
   if (rig.has.has('leftToes') && rig.has.has('rightToes')) for (const s of SIDES) {
     const low = Math.min(wa.pos[`${s}Toes`].y, wb.pos[`${s}Toes`].y), y = rig.offset[`${s}Toes`].clone().applyQuaternion(feet[s].q).y + feet[s].p.y;
     if (y < low) feet[s].p.y += low - y;
@@ -110,12 +110,12 @@ export function mixPose(rig, a, b, w) {
 }
 
 const DT = 1 / 60, REACH = 0.12, TURN = 0.35, SHIFT = 0.06;
-const reach = t => REACH * Math.tanh(t / REACH); // prolongement qui s'épuise vite
+const reach = t => REACH * Math.tanh(t / REACH); // extension that quickly fades out
 const soft = (v, max) => max * Math.tanh(v / max);
-// Prolonge un mouvement mesuré entre p et q (écart de 1/60 s), k fois plus loin
-// (k négatif : vers l'arrière). Chaque os est limité à un petit angle, et les
-// jambes suivent les pieds : la vitesse d'un genou presque tendu est immense et
-// n'a pas de sens prolongée.
+// Extends a movement measured between p and q (1/60 s apart), k times further
+// (negative k: backwards). Each bone is limited to a small angle, and the legs follow
+// the feet: the speed of an almost straight knee is huge and makes no sense when
+// extended.
 function extend(rig, p, q, k) {
   const out = lerpPose(p, q, 0), along = (a = IDQ, b = IDQ) => {
     const th = 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])));
@@ -135,11 +135,11 @@ function extend(rig, p, q, k) {
   fitLegs(rig, out.fk, feet);
   return out;
 }
-// Raccord sans à-coup : le mouvement quitté continue sur sa lancée pendant que
-// la suite prend le dessus. from : { pose, next } (next : 1/60 s plus tard).
+// Smooth joining: the movement being left carries on by its momentum while what
+// follows takes over. from: { pose, next } (next: 1/60 s later).
 function carry(rig, from, t) { return from.next && t > 0 ? extend(rig, from.pose, from.next, reach(t) / DT) : from.pose; }
-// Pose d'une prise pendant son entrée : avant la première clé, on y arrive déjà
-// à la vitesse à laquelle le mouvement en repart.
+// Pose of a take during its entry: before the first key, we already arrive there at
+// the speed at which the movement leaves it.
 function entering(rig, take, t) {
   if (!(take.leadIn > 0) || t >= take.leadIn) return take.poseAt(t);
   return extend(rig, take.poseAt(take.leadIn), take.poseAt(take.leadIn + DT), -reach(take.leadIn - t) / DT);
@@ -151,27 +151,27 @@ export function blendInto(rig, from, take, t, blend) {
 }
 const moment = (take, t) => ({ pose: take.poseAt(t), next: take.poseAt(t + DT) });
 
-// Pose d'une animation à l'instant t, reliée à ce qui la précède et la suit.
-// Au milieu, renvoie null : l'animation seule décide.
+// Pose of an animation at time t, linked to what precedes and follows it. In the
+// middle, returns null: the animation alone decides.
 export function linkedPose(rig, take, t, { before = null, after = null } = {}) {
   if (before && take.leadIn > 0 && t < take.leadIn) return blendInto(rig, before, take, t, take.leadIn);
   const exit = take.duration - take.leadOut;
   if (after && take.leadOut > 0 && t > exit) {
     const last = { pose: take.poseAt(exit), next: take.poseAt(exit - DT) };
-    last.next = extend(rig, last.pose, last.next, -1); // élan mesuré juste avant la dernière clé
+    last.next = extend(rig, last.pose, last.next, -1); // momentum measured just before the last key
     return mixPose(rig, carry(rig, last, t - exit), after, smooth((t - exit) / take.leadOut));
   }
   return null;
 }
 
-// ---- Prises -------------------------------------------------------------------
+// ---- Takes -------------------------------------------------------------------
 export function restPose(rig) {
   const fk = rig.restFk();
   for (const [b, e] of Object.entries(REST)) if (rig.has.has(b)) fk.r[b] = eq(...e);
   return { fk, fingers: { ...handRotations(rig, 'left', PRESETS.relaxed), ...handRotations(rig, 'right', PRESETS.relaxed) }, expr: {} };
 }
 
-// Descend ou monte le corps pour que son point le plus bas touche le sol.
+// Lowers or raises the body so that its lowest point touches the floor.
 function ground(rig, pose, clearance) {
   const { pos } = rig.world(pose.fk);
   const low = Math.min(...Object.entries(clearance).filter(([b]) => pos[b]).map(([b, c]) => pos[b].y - c));
@@ -191,7 +191,7 @@ function place(rig, pose, targets) {
 }
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-// Poses de base fournies, calculées sur les proportions du modèle.
+// Provided base poses, computed from the model's proportions.
 export const POSES = {
   stand: { label: 'Debout' },
   kneel: {
@@ -229,7 +229,7 @@ export const POSES = {
   },
 };
 
-// Pose figée qui respire.
+// Frozen pose that breathes.
 export function stillTake(pose, rig, meta = {}) {
   const a = { duration: 4.2, loop: true, breath: { on: true, intensity: 1, bpm: 14 } };
   return { duration: a.duration, loops: true, leadIn: 0, leadOut: 0, ...meta, poseAt: t => ({ ...pose, fk: withBreath(a, pose.fk, t, rig.order) }) };
@@ -239,8 +239,8 @@ export function poseTake(id, rig) {
   if (!def) throw new Error(`pose inconnue : ${id}`);
   return def.build ? stillTake(def.build(rig), rig) : builtinTake(IDLE_LOOP, rig, { loops: true });
 }
-// Mouvement intégré : écart par rapport au repos. `offsets` permet de le poser
-// sur n'importe quelle pose (regarder autour, à genoux).
+// Built-in movement: offset from rest. `offsets` allows applying it on any pose
+// (looking around, kneeling).
 export function builtinTake(def, rig, { loops = false } = {}) {
   const rest = restPose(rig), D = def.duration;
   const bones = Object.keys(def.bones).filter(b => rig.has.has(b));
@@ -263,9 +263,9 @@ export function builtinTake(def, rig, { loops = false } = {}) {
 }
 export const variantTake = (id, rig) => { if (!VARIANTS[id]) throw new Error(`mouvement inconnu : ${id}`); return builtinTake(VARIANTS[id], rig); };
 
-// État affiché du modèle (os et visage), pour le remettre exactement. Un mixer ne
-// réécrit pas une valeur qu'il croit déjà en place : après un autre passage sur le
-// squelette, il faut donc lui rendre ce qu'il avait laissé.
+// Displayed state of the model (bones and face), to restore it exactly. A mixer does
+// not rewrite a value it believes is already in place: after another pass on the
+// skeleton, what it had left must therefore be given back to it.
 export function snapshot(vrm) {
   const bones = Object.keys(PARENT).concat(FINGER_BONES, 'leftEye', 'rightEye', 'jaw').map(b => vrm.humanoid.getNormalizedBoneNode(b)).filter(Boolean);
   return { bones: bones.map(n => ({ n, q: n.quaternion.clone(), p: n.position.clone() })), faces: (vrm.expressionManager?.expressions ?? []).map(x => ({ x, w: x.weight })) };
@@ -275,13 +275,13 @@ export function restore({ bones, faces }) {
   for (const { x, w } of faces) x.weight = w;
 }
 
-// Fichier d'animation (.vrma, .fbx, .vmd) relu sur le squelette du modèle.
+// Animation file (.vrma, .fbx, .vmd) re-read on the model skeleton.
 export function clipTake(clip, vrm, rig, expressions) {
   const rate = 30, n = Math.max(1, Math.round(clip.duration * rate)), D = clip.duration;
   const em = vrm.expressionManager;
-  // Remis au repos une seule fois : le mixer n'écrit que les valeurs qui changent
-  // d'une image à l'autre. Le refaire à chaque image donnait une pose en T dès
-  // que le mouvement s'arrêtait.
+  // Reset to rest only once: the mixer only writes the values that change from one
+  // frame to the next. Doing it at every frame gave a T pose as soon as the movement
+  // stopped.
   const before = snapshot(vrm);
   vrm.humanoid.resetNormalizedPose(); em?.resetValues();
   const mixer = new THREE.AnimationMixer(vrm.scene), action = mixer.clipAction(clip);
@@ -306,8 +306,8 @@ export function clipTake(clip, vrm, rig, expressions) {
 }
 export const reverseTake = k => ({ ...k, leadIn: k.leadOut, leadOut: k.leadIn, offsets: undefined, poseAt: t => k.poseAt(k.duration - t) });
 
-// Pose un mouvement par-dessus une pose de base : écarts (mouvements intégrés),
-// ou haut du corps seulement (fichiers, si demandé).
+// Applies a movement on top of a base pose: offsets (built-in movements), or upper
+// body only (files, if requested).
 export function layerTake(take, base, { upper = false } = {}) {
   const under = t => base.poseAt(base.loops ? t % base.duration : t);
   if (take.offsets) return {
@@ -328,7 +328,7 @@ export function layerTake(take, base, { upper = false } = {}) {
     },
   };
 }
-// Passage calculé d'une pose à l'autre : le buste se penche au milieu.
+// Computed transition from one pose to the other: the torso leans in the middle.
 export function autoMove(rig, from, to, duration) {
   return {
     duration, loops: false, leadIn: 0, leadOut: 0, auto: true,
@@ -341,15 +341,15 @@ export function autoMove(rig, from, to, duration) {
   };
 }
 
-// ---- Lecteur --------------------------------------------------------------------
+// ---- Player --------------------------------------------------------------------
 export class PosePlayer {
   constructor(rig) { this.rig = rig; this.take = null; this.pose = null; }
   play(take, { blend = FADE, loop = false } = {}) {
-    // Élan : la pose affichée et celle qu'elle allait prendre 1/60 s plus tard.
+    // Momentum: the displayed pose and the one it was about to take 1/60 s later.
     this.from = this.pose ? { pose: this.pose, next: this.prev ? extend(this.rig, this.pose, this.prev.pose, -DT / this.prev.dt) : null } : null;
     Object.assign(this, { take, loop, blend, t: 0, ended: false });
   }
-  // Avance de dt secondes. Vrai une seule fois, quand la suite doit commencer.
+  // Advances by dt seconds. True only once, when what follows must start.
   update(dt) {
     const k = this.take;
     if (!k) return false;
@@ -366,7 +366,7 @@ export class PosePlayer {
     this.ended = true;
     return true;
   }
-  // Fin de la prise laissée au raccord avec la suite.
+  // End of the take left to the joining with what follows.
   get tail() { const k = this.take; return k.auto ? 0 : k.leadOut > 0 ? k.leadOut : Math.min(FADE, k.duration / 3); }
 }
 export { moment, isFinger };

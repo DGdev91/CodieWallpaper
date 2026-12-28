@@ -1,10 +1,10 @@
-// Lecture d'une configuration de serveur MCP collée par l'utilisateur, telle que
-// la donnent les outils (ComfyUI, documentation d'un service…) :
-//   JSON : { "mcpServers": { nom: {...} } } (Claude, Cursor), { "servers": {...} } (VS Code),
-//          { nom: {...} }, ou un seul serveur { "command": ..., "args": [...] } / { "url": ... } ;
-//   TOML : [mcp_servers.nom] de Codex (command, args, env, url) ;
-//   ligne : « claude mcp add nom -- npx -y paquet », « npx -y paquet », ou une adresse https.
-// Résultat : [{ name, kind: 'stdio'|'http', command, args, env, url, headers }].
+// Reading of an MCP server configuration pasted by the user, as given by the tools
+// (ComfyUI, documentation of a service…):
+//   JSON: { "mcpServers": { name: {...} } } (Claude, Cursor), { "servers": {...} } (VS Code),
+//          { name: {...} }, or a single server { "command": ..., "args": [...] } / { "url": ... };
+//   TOML: [mcp_servers.name] of Codex (command, args, env, url);
+//   line: "claude mcp add name -- npx -y package", "npx -y package", or an https address.
+// Result: [{ name, kind: 'stdio'|'http', command, args, env, url, headers }].
 
 const isServer = o => o && typeof o === 'object' && (typeof o.command === 'string' || typeof o.url === 'string' || typeof o.serverUrl === 'string');
 const strMap = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([, v]) => v != null).map(([k, v]) => [String(k), String(v)]));
@@ -16,7 +16,7 @@ export function normalizeServer(name, o) {
   }
   let command = String(o.command ?? '').trim();
   let args = Array.isArray(o.args) ? o.args.map(String) : [];
-  // « command »: "npx -y paquet" en une seule chaîne : on la découpe.
+  // "command": "npx -y package" as a single string: it is split.
   if (!args.length && /\s/.test(command)) [command, ...args] = splitArgs(command);
   return { name: String(name || command || 'mcp'), kind: 'stdio', command, args, env: strMap(o.env), url: '', headers: {} };
 }
@@ -29,7 +29,7 @@ export function splitArgs(line) {
   return (String(line).match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) ?? []).map(x => x.replace(/^(["'])(.*)\1$/, '$2'));
 }
 
-// JSON tolérant : commentaires et virgules finales acceptés (fichiers de configuration recopiés).
+// Tolerant JSON: comments and trailing commas accepted (copied configuration files).
 function looseJson(text) {
   const clean = text
     .replace(/("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m, s) => s ?? '')
@@ -44,7 +44,7 @@ function fromJson(j) {
   return Object.entries(j).filter(([, v]) => isServer(v)).map(([k, v]) => normalizeServer(k, v));
 }
 
-// TOML minimal (sections, chaînes, tableaux de chaînes, tables en ligne de chaînes).
+// Minimal TOML (sections, strings, arrays of strings, inline tables of strings).
 function tomlValue(v) {
   v = v.trim();
   if (v.startsWith('"') || v.startsWith("'")) return v.slice(1, v.lastIndexOf(v[0])).replace(/\\"/g, '"').replace(/\\\\/g, '\\');
@@ -86,7 +86,7 @@ function fromToml(text) {
 function fromLine(text) {
   const line = text.trim().replace(/\s+/g, ' ');
   if (/^https?:\/\/\S+$/.test(line)) return [normalizeServer('', { url: line })];
-  // claude mcp add [--transport http] [-e K=V] nom -- commande … | claude mcp add --transport http nom https://…
+  // claude mcp add [--transport http] [-e K=V] name -- command … | claude mcp add --transport http name https://…
   const cl = /^claude mcp add (.+)$/.exec(line);
   if (cl) {
     const [opts, cmd] = cl[1].split(/ -- /);
@@ -111,7 +111,7 @@ function fromLine(text) {
   return [];
 }
 
-// « @playwright/mcp@latest » → playwright ; « comfyui-mcp » → comfyui.
+// "@playwright/mcp@latest" → playwright; "comfyui-mcp" → comfyui.
 export function packageName(pkg) {
   const m = /^(?:@([^/]+)\/)?([^@]+)/.exec(String(pkg)) ?? [];
   const base = String(m[2] ?? pkg).replace(/(^|[-_.])(mcp|server)(?=$|[-_.])/gi, '').replace(/^[-_.]+|[-_.]+$/g, '');
@@ -134,7 +134,7 @@ export function parseMcpConfig(text) {
   return list;
 }
 
-// Programme nécessaire au lancement, pour prévenir l'utilisateur s'il manque.
+// Program required at launch, to warn the user if it is missing.
 export function prerequisiteOf(sv) {
   if (sv.kind !== 'stdio') return null;
   const c = String(sv.command).toLowerCase().replace(/\.(exe|cmd|bat)$/, '').split(/[\\/]/).pop();

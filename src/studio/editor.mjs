@@ -1,4 +1,4 @@
-// Studio d'animation du personnage (outil de Codie Wallpaper).
+// Character animation studio (Codie Wallpaper tool).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -30,12 +30,12 @@ function toast(msg, ms = 2600) {
   clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, ms);
 }
 
-// ---- Scène 3D -----------------------------------------------------------------
+// ---- 3D scene -----------------------------------------------------------------
 const view = $('viewport');
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.setClearColor(0x1f2130, 1); // transparent quand un fond (vidéo de capture) est affiché
+renderer.setClearColor(0x1f2130, 1); // transparent when a background (capture video) is displayed
 view.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(30, 1, 0.02, 60);
@@ -54,7 +54,7 @@ scene.add(grid);
 const tc = new TransformControls(camera, renderer.domElement);
 tc.setSize(0.75);
 scene.add(tc.getHelper());
-const proxy = new THREE.Object3D(); // porte la poignée d'un os du squelette
+const proxy = new THREE.Object3D(); // carries the handle of a skeleton bone
 scene.add(proxy);
 
 const handles = new THREE.Group(); handles.renderOrder = 10;
@@ -71,7 +71,7 @@ function resize() {
 }
 new ResizeObserver(resize).observe(view);
 
-// ---- État ----------------------------------------------------------------------
+// ---- State ----------------------------------------------------------------------
 const S = {
   vrm: null, rig: null, anim: null, modelFile: null, file: null,
   t: 0, playing: false, live: null, pose: null, poseDirty: true,
@@ -83,14 +83,14 @@ const S = {
 };
 function defaultHand() { return { preset: 'relaxed', amount: 1, adj: { Thumb: 0, Index: 0, Middle: 0, Ring: 0, Little: 0, spread: 0 } }; }
 const frame = () => frameOf(S.anim, S.t);
-// En boucle, la dernière image est une copie de la première (clé fantôme) :
-// la modifier modifie la première.
+// When looping, the last frame is a copy of the first (ghost key): editing it edits
+// the first one.
 const isLoopEnd = (t = S.t) => !!S.anim?.loop && frameOf(S.anim, t) >= frameCount(S.anim);
 const editT = (t = S.t) => (isLoopEnd(t) ? 0 : t);
 const topSpine = () => S.rig.spine.at(-1) ?? 'hips';
 const headBone = () => S.rig.neck.at(-1) ?? topSpine();
 
-// ---- Chargement du modèle ----------------------------------------------------
+// ---- Model loading ----------------------------------------------------
 async function loadModel(file) {
   setStatus('Chargement du modèle…');
   const buf = await window.ae.read(file);
@@ -133,7 +133,7 @@ function makeNew(opts = {}) {
   return a;
 }
 
-// Change de squelette (autre modèle) : passe par la FK, positions mises à l'échelle.
+// Changes skeleton (other model): goes through FK, positions scaled.
 function retarget(anim, from, to) {
   const k = to.restHips[1] / (from.restHips[1] || 1);
   for (const key of anim.keys) {
@@ -143,14 +143,14 @@ function retarget(anim, from, to) {
   }
 }
 
-// ---- Pose courante -------------------------------------------------------------
+// ---- Current pose -------------------------------------------------------------
 function invalidate() { S.poseDirty = true; S.trailsDirty = true; }
 
 function currentPose() {
   if (S.live) return S.live;
-  // Avant la première clé et après la dernière : relié aux poses choisies.
+  // Before the first key and after the last one: linked to the chosen poses.
   const link = linkedPose(S.rig, animTake(false), S.t, S.ref);
-  // La pose calculée s'affiche telle quelle : repasser par les cibles IK la déformerait.
+  // The computed pose is displayed as is: going through the IK targets again would distort it.
   if (link) return { fk: link.fk, body: S.anim.mode === 'ik' ? S.rig.ikFromFk(link.fk) : link.fk, fingers: link.fingers, expr: link.expr };
   return evaluate(S.anim, S.t) ?? { body: S.rig.restFk(), fingers: {}, expr: {} };
 }
@@ -158,8 +158,8 @@ function currentPose() {
 function computePose() {
   const p = S.capPreview ?? currentPose();
   const fk = !S.capPreview && p.fk ? p.fk : S.anim.mode === 'ik' && !S.capPreview ? S.rig.solve(p.body) : (S.capPreview ? S.capPreview.body : p.body);
-  // Pose affichée (fkb, wd) : avec la respiration, pour que le modèle et les
-  // poignées des os restent alignés. Les clés et les cibles IK restent sans elle.
+  // Displayed pose (fkb, wd): with breathing, so that the model and the bone handles
+  // stay aligned. The keys and IK targets stay without it.
   const fkb = S.capPreview ? fk : withBreath(S.anim, fk, S.t, S.rig.order);
   const w = S.rig.world(fk, p.fingers);
   S.pose = { ...p, fk, w, fkb, wd: fkb === fk ? w : S.rig.world(fkb, p.fingers) };
@@ -175,7 +175,7 @@ function applyPose(dt) {
   S.vrm.update(dt);
 }
 
-// ---- Poignées -------------------------------------------------------------------
+// ---- Handles -------------------------------------------------------------------
 const MAT = {
   joint: new THREE.MeshBasicMaterial({ color: 0x9fb4ff, depthTest: false, transparent: true, opacity: 0.85 }),
   finger: new THREE.MeshBasicMaterial({ color: 0xc8d2ff, depthTest: false, transparent: true, opacity: 0.8 }),
@@ -253,7 +253,7 @@ function updateHandles() {
     const selected = S.sel && S.sel.kind === kind && S.sel.name === name;
     m.material = selected ? MAT.sel : m.userData.base;
   }
-  // Os dessinés.
+  // Drawn bones.
   const pos = boneLines.geometry.attributes.position;
   let i = 0;
   for (const b of S.rig.order) {
@@ -265,7 +265,7 @@ function updateHandles() {
   }
   boneLines.geometry.setDrawRange(0, i);
   pos.needsUpdate = true;
-  // Lignes coude/genou -> pôle.
+  // Elbow/knee -> pole lines.
   const pp = poleLines.geometry.attributes.position;
   let j = 0;
   if (ik && !S.capPreview) {
@@ -283,13 +283,13 @@ function updateHandles() {
   if (S.target && tc.object === pivot && !tc.dragging) syncPivot();
 }
 
-// ---- Axes des poignées -----------------------------------------------------------
-// Local, global ou caméra, retenu séparément pour déplacer et pour tourner.
-// La poignée de three ne connaît que les deux premiers : en mode caméra, elle est
-// posée sur un pivot orienté comme la vue, qui transmet le mouvement à la cible.
+// ---- Handle axes -----------------------------------------------------------
+// Local, global or camera, remembered separately for moving and rotating.
+// The three handle only knows the first two: in camera mode, it is placed on a pivot
+// oriented like the view, which passes the movement to the target.
 const AXES_MODES = ['local', 'world', 'camera'];
 S.axes = { translate: 'world', rotate: 'local' };
-try { const a = JSON.parse(localStorage.getItem('studio.axes')); for (const k of Object.keys(S.axes)) if (AXES_MODES.includes(a?.[k])) S.axes[k] = a[k]; } catch { /* valeurs d'origine */ }
+try { const a = JSON.parse(localStorage.getItem('studio.axes')); for (const k of Object.keys(S.axes)) if (AXES_MODES.includes(a?.[k])) S.axes[k] = a[k]; } catch { /* original values */ }
 const pivot = new THREE.Object3D();
 scene.add(pivot);
 let pivotFrom = null;
@@ -306,7 +306,7 @@ function setAxes(axes) {
   select(S.sel);
 }
 
-// ---- Sélection ------------------------------------------------------------------
+// ---- Selection ------------------------------------------------------------------
 function select(sel) {
   S.sel = sel;
   S.target = null;
@@ -346,7 +346,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
   const hits = ray.intersectObjects(handles.children.filter(m => m.visible && m.isMesh), false);
   if (!hits.length) return select(null);
-  // Les petites articulations passent avant les grosses poignées traversées.
+  // Small joints take precedence over the big handles crossed.
   hits.sort((a, b) => a.distance - b.distance);
   const h = hits.find(x => x.object.userData.kind === 'bone') && hits[0].object.userData.kind === 'eff' && hits[0].object.geometry.type === 'TorusGeometry'
     ? hits.find(x => x.object.userData.kind === 'bone') : hits[0];
@@ -363,20 +363,20 @@ tc.addEventListener('dragging-changed', e => {
   setDragging(e.value);
 });
 tc.addEventListener('objectChange', () => { if (tc.object === pivot) pivotToTarget(); onGizmo(); });
-// Transformateur du coin : il déplace le même objet que la poignée de la vue.
+// Corner gizmo: it moves the same object as the view handle.
 const corner = new CornerGizmo({
   el: $('cornerGizmo'), camera, target: () => S.target ?? null, viewHeight: () => view.clientHeight || 600,
   onStart: () => setDragging(true), onChange: () => onGizmo(), onEnd: () => setDragging(false),
   onHover: id => { if (!tc.dragging) tc.axis = id ? id.toUpperCase() : null; },
 });
 
-// Outils possibles pour la sélection (la plupart des os ne font que tourner).
+// Possible tools for the selection (most bones only rotate).
 function toolAllowed(tool, sel = S.sel) {
   if (!sel) return true;
   if (sel.kind === 'eff') return tool === 'translate' ? !!EFFECTORS[sel.name].pos : !!EFFECTORS[sel.name].rot;
   return tool === 'rotate' || (sel.name === 'hips' && S.anim.mode === 'fk');
 }
-// Après un changement de mode ou une annulation : lâche une sélection qui n'existe plus.
+// After a mode change or an undo: releases a selection that no longer exists.
 function keepValidSel() {
   const s = S.sel;
   if (!s) return;
@@ -389,7 +389,7 @@ function setTool(tool) {
   S.tool = tool;
   select(S.sel);
 }
-// L'icône allumée est l'outil réellement actif sur la sélection.
+// The lit icon is the tool actually active on the selection.
 function refreshToolUI() {
   const active = S.sel ? tc.mode : S.tool;
   for (const b of $('toolSeg').children) {
@@ -408,7 +408,7 @@ function onGizmo() {
     const b = S.sel.name;
     if (tc.mode === 'translate' && b === 'hips') L.body.hp = arr(proxy.position);
     else {
-      // La poignée est affichée avec la respiration : on la retire de la rotation obtenue.
+      // The handle is displayed with breathing: it is removed from the obtained rotation.
       const wd = S.pose.wd;
       const parentW = S.rig.parent[b] ? wd.rot[S.rig.parent[b]] : new THREE.Quaternion();
       const local = arr(parentW.clone().invert().multiply(proxy.quaternion));
@@ -426,7 +426,7 @@ function onGizmo() {
   refreshSelPanel();
 }
 
-// Rotation locale d'un os, quel que soit le mode.
+// Local rotation of a bone, whatever the mode.
 function setLocal(b, q) {
   const L = S.live;
   const v = arr(q);
@@ -434,7 +434,7 @@ function setLocal(b, q) {
   else if (S.anim.mode === 'ik') {
     if (EXTRA_BONES.includes(b)) (L.body.extra ??= {})[b] = v;
     else {
-      // Os du corps en mode IK (via MCP) : on passe par la FK puis on revient en IK.
+      // Body bone in IK mode (via MCP): goes through FK then back to IK.
       const fk = S.rig.solve(L.body);
       fk.r[b] = v;
       L.body = S.rig.ikFromFk(fk);
@@ -448,7 +448,7 @@ function getLocal(b) {
   return qa(p.fk.r?.[b]);
 }
 
-// ---- Édition et clés -------------------------------------------------------------
+// ---- Editing and keys -------------------------------------------------------------
 function ensureLive() {
   if (S.live) return S.live;
   const p = currentPose();
@@ -465,7 +465,7 @@ function upsertKey(t, pose) {
   else { S.anim.keys.push({ t: timeOf(S.anim, frameOf(S.anim, t)), ...data }); sortKeys(S.anim); }
 }
 
-// Fin d'une modification : clé auto, puis rafraîchissements.
+// End of a change: auto key, then refreshes.
 function commit(force = false) {
   if (S.live && (S.autoKey || force)) { upsertKey(S.t, S.live); S.live = null; }
   changed();
@@ -560,7 +560,7 @@ function jumpKey(dir) {
   if (target !== undefined) setFrame(target);
 }
 
-// ---- Opérations de pose ------------------------------------------------------------
+// ---- Pose operations ------------------------------------------------------------
 function currentFk() { ensureLive(); return S.anim.mode === 'ik' ? S.rig.solve(S.live.body) : S.live.body; }
 function setFk(fk) { S.live.body = S.anim.mode === 'ik' ? S.rig.ikFromFk(fk) : fk; }
 
@@ -600,7 +600,7 @@ function resetSelected() {
   commit(true);
 }
 
-// ---- Mains -------------------------------------------------------------------------
+// ---- Hands -------------------------------------------------------------------------
 const FINGER_JOINT_W = [1, 1, 0.8];
 const SPREAD_W = { Thumb: 1, Index: 1, Middle: 0.3, Ring: -0.4, Little: -1 };
 function handDef(state) {
@@ -610,7 +610,7 @@ function handDef(state) {
     p.c = p.c.map((v, i) => v + (state.adj[f] ?? 0) * FINGER_JOINT_W[i]);
     p.s += (state.adj.spread ?? 0) * SPREAD_W[f];
   }
-  // Pouce calé sur son point de contact (après les doigts, avant son propre réglage).
+  // Thumb locked on its contact point (after the fingers, before its own setting).
   base = structuredClone(resolveContact(S.rig, base));
   base.thumb.c = base.thumb.c.map((v, i) => v + (state.adj.Thumb ?? 0) * FINGER_JOINT_W[i]);
   base.thumb.s += (state.adj.spread ?? 0) * SPREAD_W.Thumb;
@@ -685,7 +685,7 @@ function refreshHandsUI() {
   for (const i of document.querySelectorAll('#fingerSliders input')) { i.value = st.adj[i.dataset.adj] ?? 0; i.nextElementSibling.textContent = i.value; }
 }
 
-// ---- Visage ---------------------------------------------------------------------------
+// ---- Face ---------------------------------------------------------------------------
 function buildExprSliders() {
   const box = $('exprSliders');
   box.innerHTML = '';
@@ -714,7 +714,7 @@ function refreshExprUI() {
   }
 }
 
-// ---- Panneau de sélection -------------------------------------------------------------
+// ---- Selection panel -------------------------------------------------------------
 function buildSelList() {
   const box = $('selList');
   box.innerHTML = '';
@@ -816,7 +816,7 @@ function refreshModeUI() {
   refreshToolUI();
 }
 
-// ---- Arcs de mouvement ----------------------------------------------------------------
+// ---- Motion arcs ----------------------------------------------------------------
 const TRAIL_N = 5;
 const trailObjs = [];
 function buildTrails() {
@@ -868,13 +868,13 @@ function updateTrails() {
   }
 }
 
-// ---- Frise chronologique ----------------------------------------------------------------
-// Zoom : molette (centrée sur la souris), boutons − / + de la barre, touches + et −.
-// Navigation : Maj + molette ou molette horizontale, glisser avec le bouton du milieu
-// ou le droit, barre de défilement sous la frise ; la vue suit la tête de lecture.
+// ---- Timeline ----------------------------------------------------------------
+// Zoom: wheel (centred on the mouse), − / + buttons of the bar, + and − keys.
+// Navigation: Shift + wheel or horizontal wheel, drag with the middle or right button,
+// scrollbar under the timeline; the view follows the playhead.
 const tl = $('tl'), tctx = tl.getContext('2d');
 const TL_M = 14, SB_H = 6;
-const tlv = { a: 0, b: null }; // fenêtre visible, en images (b = null : toute l'animation)
+const tlv = { a: 0, b: null }; // visible window, in frames (b = null: the whole animation)
 let tlDrag = null;
 const tlW = () => Math.max(1, tl.clientWidth - 2 * TL_M);
 const tlMinSpan = n => Math.min(n, 6);
@@ -905,7 +905,7 @@ function zoomTl(factor, x = TL_M + tlW() / 2) {
   setTlView(na, na + Math.max(tlMinSpan(frameCount(S.anim)), span));
 }
 function panTl(df) { const [a, b] = tlRange(); setTlView(a + df, b + df); }
-// Garde la tête de lecture visible (page suivante quand elle sort de la vue).
+// Keeps the playhead visible (next page when it leaves the view).
 function followPlayhead() {
   if (!tlZoomed()) return;
   const [a, b] = tlRange(), f = S.t * S.anim.fps, span = b - a;
@@ -945,7 +945,7 @@ function drawTimeline() {
     }
     if (f % labelEvery === 0) { tctx.fillStyle = sec ? '#cfd2e6' : '#8e91a8'; tctx.fillText(sec ? `${f / fps}s` : String(f), x, 11); }
   }
-  // Entrée et sortie libres : zone verte reliée à la pose de départ ou d'arrivée.
+  // Free entry and exit: green area linked to the start or arrival pose.
   const lead = leadOf(S.anim), LY = 36;
   for (const [from, to, ref, edge] of [[0, lead.in, S.ref.before, 0], [S.anim.duration - lead.out, S.anim.duration, S.ref.after, n]]) {
     if (to - from < 1e-6) continue;
@@ -955,7 +955,7 @@ function drawTimeline() {
     tctx.beginPath(); tctx.moveTo(tlTX(from), LY); tctx.lineTo(tlTX(to), LY); tctx.stroke(); tctx.setLineDash([]);
     tctx.fillStyle = '#7fe0c0'; tctx.beginPath(); tctx.arc(tlX(edge), LY, 5, 0, Math.PI * 2); tctx.fill();
   }
-  // Clés (en boucle, celles posées sur la dernière image sont ignorées : elle reprend la première).
+  // Keys (when looping, those set on the last frame are ignored: it repeats the first).
   const cur = frame();
   const KEY_Y = 36, BREATH_Y = 60;
   const diamond = (x, y, r) => { tctx.beginPath(); tctx.moveTo(x, y - r); tctx.lineTo(x + r * 6 / 7, y); tctx.lineTo(x, y + r); tctx.lineTo(x - r * 6 / 7, y); tctx.closePath(); };
@@ -967,7 +967,7 @@ function drawTimeline() {
     if (k.t > S.anim.duration + 1e-6) tctx.fillStyle = '#6d6a55';
     diamond(tlX(f), KEY_Y, 7); tctx.fill();
   }
-  // Boucle : clé fantôme (transparente) sur la dernière image, copie de la première.
+  // Loop: ghost key (transparent) on the last frame, copy of the first.
   if (S.anim.loop) {
     const k0 = S.anim.keys[0];
     if (k0 && frameOf(S.anim, k0.t) === 0) {
@@ -978,7 +978,7 @@ function drawTimeline() {
       tctx.setLineDash([]); tctx.globalAlpha = 1;
     }
   }
-  // Respiration : courbe du souffle et clés fantômes grises (repos et sommet de chaque inspiration).
+  // Breathing: breath curve and grey ghost keys (rest and peak of each inhale).
   const br = breathSettings(S.anim);
   if (br.on) {
     const D = S.anim.duration, w = tlW();
@@ -997,13 +997,13 @@ function drawTimeline() {
     tctx.globalAlpha = 0.3; diamond(tlTX(D), BREATH_Y + 5, 4); tctx.fill();
     tctx.globalAlpha = 1;
   }
-  // Tête de lecture.
+  // Playhead.
   const px = tlTX(S.t);
   tctx.strokeStyle = '#ff5f6d'; tctx.lineWidth = 2;
   tctx.beginPath(); tctx.moveTo(px, 0); tctx.lineTo(px, H); tctx.stroke();
   tctx.lineWidth = 1;
   tctx.restore();
-  // Barre de défilement (vue zoomée) : position de la fenêtre dans toute l'animation.
+  // Scrollbar (zoomed view): position of the window in the whole animation.
   if (zoomed) {
     const y = H - SB_H - 1, w = tlW();
     tctx.fillStyle = '#ffffff12'; tctx.fillRect(TL_M, y, w, SB_H);
@@ -1021,9 +1021,9 @@ tl.addEventListener('pointerdown', e => {
   tl.setPointerCapture(e.pointerId);
   const { x, y } = tlPos(e);
   const [va, vb] = tlRange(), n = Math.max(1, frameCount(S.anim));
-  // Bouton du milieu ou droit : faire glisser la vue.
+  // Middle or right button: drag the view.
   if (e.button === 1 || e.button === 2) { e.preventDefault(); tlDrag = { pan: true, x0: x, a0: va }; return; }
-  // Barre de défilement : saisir la fenêtre, ou y sauter.
+  // Scrollbar: grab the window, or jump into it.
   if (tlZoomed() && y >= tl.clientHeight - SB_H - 4) {
     const fx = ((x - TL_M) / tlW()) * n;
     if (fx < va || fx > vb) setTlView(fx - (vb - va) / 2, fx + (vb - va) / 2);
@@ -1034,7 +1034,7 @@ tl.addEventListener('pointerdown', e => {
   if (key) { tlDrag = { key, from: frameOf(S.anim, key.t), to: frameOf(S.anim, key.t) }; setFrame(tlDrag.from); }
   else { tlDrag = { scrub: true }; S.playing = false; refreshPlay(); setFrame(tlFrame(x)); }
 });
-// Pendant un glissé de clé ou de tête de lecture, la vue défile près des bords.
+// While dragging a key or the playhead, the view scrolls near the edges.
 function edgeScroll(x) {
   if (!tlZoomed()) return;
   const [a, b] = tlRange(), span = b - a;
@@ -1101,7 +1101,7 @@ function syncBreathUI() {
   $('breathBtnInfo').textContent = b.on ? `· ${b.bpm}/min` : '';
   $('breathInfo').textContent = breathSummary();
 }
-// « 3 respirations de 4,2 s » : nombre de cycles égaux le plus proche du rythme visé.
+// "3 breaths of 4.2 s": number of equal cycles closest to the targeted rhythm.
 function breathSummary() {
   const b = breathSettings(S.anim);
   const { n, period } = breathCycles(S.anim.duration, b.bpm);
@@ -1125,7 +1125,7 @@ function setTimeline({ fps, duration, loop, interpolation, name, category } = {}
   const a = S.anim;
   if (fps !== undefined) {
     a.fps = Math.max(1, Math.min(120, Math.round(fps)));
-    // Les clés restent à leur instant ; on les recale sur la nouvelle grille.
+    // Keys stay at their instant; they are snapped to the new grid.
     const seen = new Map();
     for (const k of a.keys) { k.t = timeOf(a, frameOf(a, k.t)); seen.set(k.t, k); }
     a.keys = [...seen.values()];
@@ -1140,7 +1140,7 @@ function setTimeline({ fps, duration, loop, interpolation, name, category } = {}
   changed();
 }
 
-// ---- Lecture ---------------------------------------------------------------------------
+// ---- Playback ---------------------------------------------------------------------------
 function refreshPlay() { $('tPlay').textContent = S.playing ? '⏸' : '▶'; }
 function togglePlay(force) {
   stopChain();
@@ -1151,16 +1151,15 @@ function togglePlay(force) {
   audioTick();
 }
 
-// ---- Son de référence -------------------------------------------------------------------
-// Joué pendant la lecture, calé sur la tête de lecture ; sa forme d'onde est
-// dessinée derrière la frise. Le chemin est gardé dans le projet (anim.audio),
-// le son n'est jamais exporté.
-const PEAK_RATE = 200; // valeurs de forme d'onde par seconde
+// ---- Reference sound -------------------------------------------------------------------
+// Played during playback, synced to the playhead; its waveform is drawn behind the
+// timeline. The path is kept in the project (anim.audio), the sound is never exported.
+const PEAK_RATE = 200; // waveform values per second
 const aud = { file: null, el: null, url: null, peaks: null, duration: 0, error: null };
-// setAudio() : choisir un fichier ; setAudio(null) : retirer le son.
+// setAudio(): choose a file; setAudio(null): remove the sound.
 async function setAudio(...args) {
   let file = args.length ? args[0] : await window.ae.open('audio');
-  if (!args.length && !file) return null; // choix annulé
+  if (!args.length && !file) return null; // choice cancelled
   file = file || null;
   if (file === (S.anim.audio ?? null)) return audioState();
   pushUndo();
@@ -1215,7 +1214,7 @@ function refreshAudioUI() {
     ? t('Aucun son. Le son sert de repère pendant la lecture et sa forme d’onde s’affiche derrière la frise ; il n’est pas exporté.')
     : aud.error ?? t('{name} ({s} s). Joué pendant la lecture, non exporté.', { name, s: aud.duration.toFixed(1).replace('.', ',') });
 }
-// Appelé à chaque image : le son suit la tête de lecture (reprise en boucle, saut, pause).
+// Called at each frame: the sound follows the playhead (loop restart, jump, pause).
 function audioTick() {
   const el = aud.el;
   if (!el) return;
@@ -1240,7 +1239,7 @@ function drawWave(W, H) {
 }
 const audioState = () => (aud.file ? { file: aud.file, duration: round(aud.duration, 2), error: aud.error, playing: !!aud.el && !aud.el.paused, position: aud.el ? round(aud.el.currentTime, 2) : null } : null);
 
-// ---- Fichiers --------------------------------------------------------------------------
+// ---- Files --------------------------------------------------------------------------
 function setDirty(d) {
   S.dirty = d;
   $('dirty').hidden = !d;
@@ -1251,8 +1250,8 @@ async function saveProject(file = S.file) {
   if (!file) file = await window.ae.saveAs('project', `${S.anim.name}.codieanim`);
   if (!file) return null;
   S.file = file;
-  // L'animation suit dans la bibliothèque ; si elle a été créée depuis le mode
-  // Vivant, elle prend aussi la place demandée.
+  // The animation follows into the library; if it was created from the Alive mode, it
+  // also takes the requested place.
   let place = null, error = null;
   try { place = await toLibrary(); } catch (e) { error = e; }
   await window.ae.write(file, projectJson());
@@ -1281,7 +1280,7 @@ function newProject(opts) {
   pushUndo();
   const cameras = S.anim?.cameras;
   S.anim = makeNew(opts);
-  if (cameras) S.anim.cameras = cameras; // les angles de caméra restent
+  if (cameras) S.anim.cameras = cameras; // the camera angles stay
   S.file = null; S.live = null; S.t = 0;
   afterAnimSwap();
   setDirty(false);
@@ -1298,10 +1297,10 @@ async function toLibrary({ name = S.anim.name, category } = {}) {
   return placed;
 }
 
-// ---- Enchaînement ----------------------------------------------------------------------
-// S.anim.refs = { start: { id, at }, end: { id } } : ce que le personnage fait
-// avant et après. id : « stance:<pose du mode Vivant> » ou une animation ;
-// at : instant de cette animation (0..1), 1 = sa fin.
+// ---- Sequencing ----------------------------------------------------------------------
+// S.anim.refs = { start: { id, at }, end: { id } }: what the character does before
+// and after. id: "stance:<pose of the Alive mode>" or an animation;
+// at: instant of that animation (0..1), 1 = its end.
 const store = new TakeStore({ model: () => S, read: f => window.ae.read(f) });
 const alive = new AliveUI({
   store, model: () => S, toast,
@@ -1338,7 +1337,7 @@ async function resolveRefs() {
   }
   if (token !== refToken) return;
   S.ref = out;
-  // Poses voisines, pour régler la vitesse à la première et à la dernière clé.
+  // Neighbouring poses, to set the speed at the first and last keys.
   const edge = p => p && { body: S.anim.mode === 'ik' ? S.rig.ikFromFk(p.fk) : p.fk, fingers: p.fingers, expr: p.expr ?? {} };
   if (out.before || out.after) S.anim.edges = { in: edge(out.before?.pose), out: edge(out.after) }; else delete S.anim.edges;
   invalidate(); refreshLinkUI(); drawTimeline();
@@ -1348,11 +1347,11 @@ function setRefs({ start, end } = {}) {
   const r = S.anim.refs = { ...S.anim.refs };
   if (start !== undefined) r.start = start?.id ? start : null;
   if (end !== undefined) r.end = end?.id ? end : null;
-  if (r.start || r.end) S.anim.loop = false; // une boucle n'a ni départ ni arrivée
+  if (r.start || r.end) S.anim.loop = false; // a loop has neither start nor arrival
   syncTimelineUI(); changed();
   return resolveRefs();
 }
-const LEAD = 5; // images ajoutées par « Libérer »
+const LEAD = 5; // frames added by "Free"
 function setLead(side, free) {
   const n = frameCount(S.anim), lead = leadOf(S.anim), has = side === 'in' ? lead.in > 0 : lead.out > 0;
   if (S.anim.loop) { setTimeline({ loop: false }); if (!free) return; }
@@ -1388,7 +1387,7 @@ function refreshLinkUI() {
   $('placeInfo').hidden = !at;
   if (at) $('placeInfo').textContent = t('À l’enregistrement, elle sera placée dans le mode Vivant ({where}).', { where: p.to ? `${at.name} → ${alive.name(p.to)}` : at.name });
 }
-// Test : fin de ce qui précède, animation, puis arrivée, comme à l'écran.
+// Test: end of what precedes, animation, then arrival, as on screen.
 function startChain() {
   if (S.live && S.autoKey) commit();
   setFrame(0);
@@ -1419,7 +1418,7 @@ function chainTick(dt) {
 }
 const showPose = p => { if (p) { S.capPreview = { body: p.fk, fingers: p.fingers, expr: p.expr }; S.poseDirty = true; } };
 
-// Nouvelle animation demandée par le mode Vivant, déjà reliée à ses poses.
+// New animation requested by the Alive mode, already linked to its poses.
 async function createLinked({ start, end, name, place, duration = 2, loop = false }) {
   setSpace('anim');
   const from = await refTake({ id: start }), to = end ? await refTake({ id: end }) : from;
@@ -1451,17 +1450,17 @@ async function setSpace(space) {
   syncTimelineUI();
 }
 
-// Import .vrma / .fbx / .vmd : échantillonné sur la grille, une clé par image.
+// .vrma / .fbx / .vmd import: sampled on the grid, one key per frame.
 async function importAnimation(file, { reduce = 1.5, library = true } = {}) {
   if (!file) file = await window.ae.open('animation');
   if (!file) return null;
   if (library) { await window.ae.importLibrary(file); await refreshLibrary(); }
-  // En mode Vivant, l'animation rejoint seulement la bibliothèque, telle quelle.
+  // In Alive mode, the animation only joins the library, as is.
   if (S.space === 'alive') { toast(t('Ajoutée à la bibliothèque : glisse-la où tu veux.')); return { library: true }; }
   const buf = await window.ae.read(file);
   const clip = await loadExternalClip(file, buf, S.vrm);
-  // Au repos une seule fois, avant la lecture (voir clipTake) ; LoopOnce : la
-  // dernière image est bien la fin, pas un retour à la première.
+  // At rest only once, before reading (see clipTake); LoopOnce: the last frame is
+  // really the end, not a return to the first.
   S.vrm.humanoid.resetNormalizedPose(); S.vrm.expressionManager?.resetValues();
   const mixer = new THREE.AnimationMixer(S.vrm.scene);
   const action = mixer.clipAction(clip);
@@ -1472,7 +1471,7 @@ async function importAnimation(file, { reduce = 1.5, library = true } = {}) {
   const mode = S.anim.mode;
   const anim = { ...makeNew({ fps, duration: Math.max(0.2, +clip.duration.toFixed(3)), mode: 'fk' }), name: file.split(/[\\/]/).pop().replace(/\.\w+$/, ''), keys: [] };
   anim.loop = clip.userData?.loop ?? true;
-  // Le son de référence, le fond et les angles de caméra restent (musique d’une danse…).
+  // The reference sound, the background and the camera angles stay (music of a dance…).
   for (const k of ['audio', 'backdrop', 'cameras']) if (S.anim[k]) anim[k] = S.anim[k];
   const n = Math.round(clip.duration * fps);
   const em = S.vrm.expressionManager;
@@ -1499,7 +1498,7 @@ async function exportVrma(file) {
   if (!file) file = await window.ae.saveAs('vrma', `${S.anim.name}.vrma`);
   if (!file) return null;
   await window.ae.write(file, bytes);
-  toast(`Exporté : ${file}`);
+  toast(t('Exporté : {file}', { file }));
   return { file, bytes: bytes.byteLength };
 }
 async function sendToLibrary(name = S.anim.name, category = 'gesture') {
@@ -1509,7 +1508,7 @@ async function sendToLibrary(name = S.anim.name, category = 'gesture') {
   return { id: S.anim.library };
 }
 
-// ---- Capture vidéo -----------------------------------------------------------------------
+// ---- Video capture -----------------------------------------------------------------------
 const cap = { det: null, ready: null, src: null, stream: null, busy: false, lastTime: -1, image: false };
 async function detector() {
   if (cap.det) return cap.det;
@@ -1583,8 +1582,8 @@ function drawCap(r, w, h) {
   if (!r) setCapInfo('Aucune personne détectée.');
 }
 function capParts() { return [...document.querySelectorAll('#capParts input:checked')].map(i => i.dataset.part); }
-// prev : pose FK de l'image précédente (séquence) ; on garde alors
-// l'interprétation gauche / droite la plus proche, pour éviter les retournements.
+// prev: FK pose of the previous frame (sequence); the closest left / right
+// interpretation is then kept, to avoid flips.
 function captureFk(world, prev = null) {
   const base = S.anim.mode === 'ik' ? S.rig.solve(currentPose().body) : currentPose().body;
   const opts = { parts: capParts(), mirror: $('capMirror').checked };
@@ -1627,7 +1626,7 @@ async function captureSequence() {
   if (!v.duration) return;
   pushUndo();
   const fps = S.anim.fps, start = v.currentTime;
-  // Le fond suit la séquence : image 0 = instant de départ de la capture.
+  // The background follows the sequence: frame 0 = start instant of the capture.
   if (bd.kind === 'video' && cap.src === S.anim.backdrop?.file) setBackdrop({ offset: Math.round(start * 1000) / 1000 });
   const n = Math.min(frameCount(S.anim), Math.floor((v.duration - start) * fps));
   v.pause();
@@ -1645,7 +1644,7 @@ async function captureSequence() {
     upsertKey(S.t, S.live); S.live = null;
     setCapInfo(t('Séquence : image {f} / {n}', { f, n }));
   }
-  // Une capture ne boucle pas : sinon la fin revient d'un coup au début.
+  // A capture does not loop: otherwise the end jumps back to the beginning.
   S.anim.loop = false;
   syncTimelineUI();
   setFrame(0);
@@ -1669,7 +1668,7 @@ function buildCaptureUI() {
   $('capSeek').oninput = () => { const v = $('capVideo'); if (v.duration) v.currentTime = ($('capSeek').value / 1000) * v.duration; };
 }
 
-// ---- Caméra ----------------------------------------------------------------------------------
+// ---- Camera ----------------------------------------------------------------------------------
 let modelHeight = 1.6;
 function frameCamera() {
   const head = S.rig.rest.head ?? [0, 1.5, 0];
@@ -1679,7 +1678,7 @@ function frameCamera() {
 function setView(v) {
   const h = modelHeight, d = h * 2.3, y = h * 0.55;
   if ((v === 'hand_left' || v === 'hand_right') && S.pose) {
-    // Gros plan sur une main, vue de face et un peu du dessus.
+    // Close-up on a hand, seen from the front and slightly from above.
     const side = v === 'hand_left' ? 'left' : 'right';
     const p = S.pose.w.pos[`${side}MiddleProximal`] ?? S.pose.w.pos[`${side}Hand`];
     orbit.target.copy(p);
@@ -1694,10 +1693,10 @@ function setView(v) {
   for (const b of $('viewSeg').children) b.classList.toggle('on', b.dataset.view === v);
 }
 
-// ---- Angles de caméra --------------------------------------------------------------------------
-// Verrou : la souris ne tourne plus et ne déplace plus la vue. Neuf emplacements
-// d'angle (touches 1 à 9, Ctrl + chiffre pour enregistrer), gardés dans le projet
-// (anim.cameras) et repris par « Nouveau » et l'import.
+// ---- Camera angles --------------------------------------------------------------------------
+// Lock: the mouse no longer rotates nor moves the view. Nine angle slots (keys 1 to 9,
+// Ctrl + digit to save), kept in the project (anim.cameras) and taken up by "New" and
+// import.
 let camLocked = false;
 function setCamLock(on) {
   camLocked = !!on;
@@ -1743,11 +1742,11 @@ function refreshCamUI() {
   }
 }
 
-// ---- Fond de la vue -----------------------------------------------------------------------------
-// La vidéo ou l'image importée dans l'onglet Capture, affichée derrière le
-// personnage. Une vidéo suit la frise : instant = tête de lecture + début.
-// Réglages et fichier gardés dans le projet (anim.backdrop) ; la webcam s'affiche en direct.
-const bd = { file: undefined, kind: null, stream: null, error: null }; // kind : video | image | webcam
+// ---- View background -----------------------------------------------------------------------------
+// The video or image imported in the Capture tab, displayed behind the character. A
+// video follows the timeline: instant = playhead + start.
+// Settings and file kept in the project (anim.backdrop); the webcam is shown live.
+const bd = { file: undefined, kind: null, stream: null, error: null }; // kind: video | image | webcam
 const bdSettings = () => ({ on: true, opacity: 0.6, offset: 0, ...(S.anim?.backdrop ?? {}) });
 function setBackdrop(patch) {
   S.anim.backdrop = { ...bdSettings(), ...patch };
@@ -1796,7 +1795,7 @@ function refreshBackdropUI() {
   document.querySelector('.bd-opts').classList.toggle('off', !s.on || !bd.kind);
   $('bdOffset').closest('label').hidden = bd.kind !== 'video';
 }
-// À chaque image : la vidéo de fond montre l'instant de la tête de lecture.
+// At each frame: the background video shows the instant of the playhead.
 function backdropTick() {
   if (bd.kind !== 'video' || $('backdrop').hidden) return;
   const v = $('bdVideo');
@@ -1810,7 +1809,7 @@ function backdropTick() {
     if (!v.seeking && Math.abs(v.currentTime - want) > 0.004) v.currentTime = want;
   }
 }
-// Pour les captures d'écran : le fond tel qu'il est affiché (contenu, opacité, miroir).
+// For screenshots: the background as it is displayed (content, opacity, mirror).
 function drawBackdrop(ctx, w, h) {
   if ($('backdrop').hidden) return;
   const el = bd.kind === 'image' ? $('bdImage') : $('bdVideo');
@@ -1828,7 +1827,7 @@ $('bdOn').onchange = () => setBackdrop({ on: $('bdOn').checked });
 $('bdOpacity').oninput = () => setBackdrop({ opacity: Number($('bdOpacity').value) / 100 });
 $('bdOffset').onchange = () => setBackdrop({ offset: Math.max(0, Number($('bdOffset').value) || 0) });
 
-// ---- Barre d'état ------------------------------------------------------------------------------
+// ---- Status bar ------------------------------------------------------------------------------
 function setStatus(text) { $('status').textContent = text; }
 function statusLine() {
   if (!S.anim) return;
@@ -1837,7 +1836,7 @@ function statusLine() {
   setStatus(t('{mode} · image {frame} ({time} s) · {keys} clés · sélection : {sel} · clic gauche glissé : tourner la vue, clic droit : déplacer, molette : zoom', { mode: S.anim.mode === 'ik' ? 'IK' : t('Squelette'), frame: frame(), time: S.t.toFixed(2), keys: S.anim.keys.length, sel }));
 }
 
-// ---- Boutons ----------------------------------------------------------------------------------
+// ---- Buttons ----------------------------------------------------------------------------------
 const guard = fn => () => Promise.resolve().then(fn).catch(e => toast(t('Erreur : {error}', { error: e.message }), 5000));
 $('newBtn').onclick = guard(() => newProject());
 $('openBtn').onclick = guard(() => openProject());
@@ -1888,7 +1887,7 @@ $('breathBpm').onchange = () => setBreath({ bpm: Number($('breathBpm').value) })
 $('audioLoad').onclick = guard(() => setAudio());
 $('audioClear').onclick = guard(() => setAudio(null));
 $('audioVol').oninput = () => { $('audioVolLabel').textContent = $('audioVol').value; if (aud.el) aud.el.volume = $('audioVol').value / 100; };
-// Menus déroulants de la barre de la frise.
+// Drop-down menus of the timeline bar.
 const closeMenus = (except = null) => { for (const p of document.querySelectorAll('.dd-panel')) if (p !== except) p.hidden = true; };
 for (const dd of document.querySelectorAll('.dd')) {
   const panel = dd.querySelector('.dd-panel');
@@ -1904,14 +1903,18 @@ $('kSmooth').onclick = () => {
   pushUndo();
   const n = smoothKeys(S.anim, { passes: 2 });
   changed();
-  toast(`${n} clé(s) lissée(s). ${analyze(S.anim, S.rig).summary}`, 4000);
+  const r = analyze(S.anim, S.rig);
+  const found = r.spikes.length || r.fastRotations.length
+    ? t('{a} à-coup(s) et {b} rotation(s) très rapide(s) détectés.', { a: r.spikes.length, b: r.fastRotations.length })
+    : t('Aucun à-coup détecté : le mouvement semble fluide.');
+  toast(`${t('{n} clé(s) lissée(s).', { n })} ${found}`, 4000);
 };
 $('kReduce').onclick = () => {
   const tol = Math.max(0.1, Math.min(20, Number($('reduceTol').value) || 1.5));
   pushUndo();
   const n = reduceKeys(S.anim, S.rig, tol);
   changed();
-  toast(`${n} clé(s) retirée(s), ${S.anim.keys.length} restantes.`);
+  toast(t('{n} clé(s) retirée(s), {left} restantes.', { n, left: S.anim.keys.length }));
 };
 for (const b of $('tabs').children) b.onclick = () => {
   for (const x of $('tabs').children) x.classList.toggle('on', x === b);
@@ -1954,7 +1957,7 @@ window.addEventListener('keydown', e => {
   else if (k === 'escape') { closeMenus(); select(null); }
 });
 
-// ---- Boucle ----------------------------------------------------------------------------------
+// ---- Loop ----------------------------------------------------------------------------------
 const clock = new THREE.Clock();
 let statusTimer = 0;
 function loop() {
@@ -1985,7 +1988,7 @@ function loop() {
   if ((statusTimer += dt) > 0.25) { statusTimer = 0; statusLine(); }
 }
 
-// ---- API pour l'assistant (MCP) -----------------------------------------------------------
+// ---- API for the assistant (MCP) -----------------------------------------------------------
 const round = (v, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
 const eulerDeg = q => { const e = new THREE.Euler().setFromQuaternion(qa(q)); return [round(deg(e.x), 1), round(deg(e.y), 1), round(deg(e.z), 1)]; };
 const quatDeg = a => arr(new THREE.Quaternion().setFromEuler(new THREE.Euler(rad(a[0] ?? 0), rad(a[1] ?? 0), rad(a[2] ?? 0))));
@@ -2061,7 +2064,7 @@ const API = {
   set_bones: a => {
     atFrame(a); pushUndo(); ensureLive();
     for (const [b, r] of Object.entries(a.rotations ?? {})) {
-      if (!S.rig.has.has(b)) throw new Error(`os inconnu : ${b}`);
+      if (!S.rig.has.has(b)) throw new Error(t('os inconnu : {name}', { name: b }));
       const q = qa(quatDeg(r));
       setLocal(b, a.additive ? getLocal(b).multiply(q) : q);
       computePose();
@@ -2073,7 +2076,7 @@ const API = {
     atFrame(a);
     pushUndo();
     if (S.anim.mode !== 'ik') {
-      // En mode squelette : on résout puis on revient à la FK.
+      // In skeleton mode: we solve then come back to FK.
       ensureLive();
       const ik = S.rig.ikFromFk(S.live.body);
       applyIkTargets(ik, a.targets ?? {});
@@ -2083,7 +2086,7 @@ const API = {
   },
   hand_preset: a => {
     atFrame(a);
-    if (!PRESETS[a.preset]) throw new Error(`préréglage inconnu : ${a.preset} (voir list_hand_presets)`);
+    if (!PRESETS[a.preset]) throw new Error(t('préréglage inconnu : {name} (voir list_hand_presets)', { name: a.preset }));
     setHandPreset(handsFor(a.hand ?? 'both'), a.preset, a.amount);
     if (a.adjust) {
       for (const side of handsFor(a.hand ?? 'both')) Object.assign(S.handState[side].adj, a.adjust);
@@ -2100,7 +2103,7 @@ const API = {
     else if (act === 'delete') { if (!deleteKey(a.frame ?? frame())) throw new Error('pas de clé à cette image'); }
     else if (act === 'move') { if (!moveKey(a.frame, a.to)) throw new Error('déplacement impossible'); setFrame(a.to); }
     else if (act === 'copy') { setFrame(a.frame); const p = structuredClone(currentPose()); setFrame(a.to); pushUndo(); S.live = p; commit(true); }
-    else throw new Error(`action inconnue : ${act}`);
+    else throw new Error(t('action inconnue : {name}', { name: act }));
     return { keys: S.anim.keys.map(k => frameOf(S.anim, k.t)) };
   },
   set_timeline: async a => {
@@ -2146,12 +2149,12 @@ const API = {
       else if (act === 'run') await alive.run(a.id);
       else if (act === 'select') alive.select({ id: a.id ?? a.stance });
       else if (act === 'create') {
-        // Même chemin que les boutons « Créer l'animation… » du panneau de droite.
+        // Same path as the "Create the animation…" buttons of the right panel.
         await alive.create(alive.prepare(a), a.name);
         return state();
       }
       else if (act === 'auto') { alive.director.auto = !!a.on; alive.renderSim(); }
-      else throw new Error(`action inconnue : ${act}`);
+      else throw new Error(t('action inconnue : {name}', { name: act }));
     }
     const d = alive.director;
     return { space: S.space, now: d.step, stance: d.loop, config: alive.alive, library: store.items.map(x => ({ id: `lib:${x.id}`, label: x.label })), builtin: store.builtin.map(x => `builtin:${x.id}`) };
@@ -2199,7 +2202,7 @@ const API = {
 function applyIkTargets(ik, targets) {
   for (const [e, v] of Object.entries(targets)) {
     const def = EFFECTORS[e];
-    if (!def) throw new Error(`cible inconnue : ${e}`);
+    if (!def) throw new Error(t('cible inconnue : {name}', { name: e }));
     if (e === 'chest' || e === 'head') { if (v.rotation) ik[e] = quatDeg(v.rotation); }
     else if (e === 'hips') { if (v.position) ik.hips.p = v.position; if (v.rotation) ik.hips.q = quatDeg(v.rotation); }
     else if (def.rot) { ik[e] ??= { p: [0, 0, 0], q: [0, 0, 0, 1] }; if (v.position) ik[e].p = v.position; if (v.rotation) ik[e].q = quatDeg(v.rotation); }
@@ -2209,14 +2212,14 @@ function applyIkTargets(ik, targets) {
 window.__editor = {
   async call(name, args) {
     const fn = API[name];
-    if (!fn) throw new Error(`outil inconnu : ${name}`);
+    if (!fn) throw new Error(t('outil inconnu : {name}', { name }));
     if (!S.vrm && !['get_state', 'load_model'].includes(name)) throw new Error('aucun modèle chargé (load_model)');
     const r = await fn(args ?? {});
     return JSON.parse(JSON.stringify(r ?? { ok: true }));
   },
 };
 
-// ---- Démarrage ----------------------------------------------------------------------------------
+// ---- Startup ----------------------------------------------------------------------------------
 document.body.dataset.space = S.space;
 $('spaceSeg').firstElementChild.classList.add('on');
 buildHandsUI();

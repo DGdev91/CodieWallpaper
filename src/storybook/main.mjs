@@ -1,8 +1,8 @@
-// Storybook de l'interface : les vraies pages de l'application, chargées avec
-// le vrai pont (preload.cjs) mais un faux Pod et des états prédéfinis
-// (stories.mjs). Rien ne touche aux données de l'utilisateur ni au réseau.
-//   npm run storybook                      fenêtre de navigation
-//   npm run storybook -- --capture <dir>   captures PNG de toutes les histoires (fenêtres cachées)
+// Interface storybook: the real pages of the application, loaded with the real bridge
+// (preload.cjs) but a fake Pod and predefined states (stories.mjs). Nothing touches
+// the user's data or the network.
+//   npm run storybook                      navigation window
+//   npm run storybook -- --capture <dir>   PNG captures of all stories (hidden windows)
 import { app, BrowserWindow, WebContentsView, ipcMain, nativeTheme } from 'electron';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -13,10 +13,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(here, '..');
 const RENDERER = path.join(SRC, 'renderer');
 const PRELOAD = path.join(SRC, 'preload', 'preload.cjs');
-// Données à part : jamais le dossier de l'application.
+// Separate data: never the application folder.
 process.env.CODIE_WALLPAPER_HOME = path.join(os.tmpdir(), 'codie-storybook');
 fs.mkdirSync(process.env.CODIE_WALLPAPER_HOME, { recursive: true });
-// Captures : profil Chromium à part, sinon le stockage reste verrouillé par une fenêtre du storybook déjà ouverte.
+// Captures: separate Chromium profile, otherwise the storage stays locked by an already open storybook window.
 app.setPath('userData', path.join(process.env.CODIE_WALLPAPER_HOME, process.argv.includes('--capture') ? `capture-${process.pid}` : 'electron'));
 
 const { STORIES, DEFAULTS, BASE_SETTINGS } = await import('./stories.mjs');
@@ -32,9 +32,9 @@ const captureDir = args.includes('--capture') ? path.resolve(args[args.indexOf('
 let lang = args.includes('--lang') ? args[args.indexOf('--lang') + 1] : 'fr';
 let theme = 'dark';
 
-// ---- État de l'histoire en cours ---------------------------------------------------
+// ---- State of the current story ---------------------------------------------------
 let story = STORIES[0];
-let session = null; // état modifiable (les réglages changent pendant qu'on manipule la page)
+let session = null; // modifiable state (settings change while the page is being used)
 let view = null, win = null;
 const merge = (a, b) => (b && typeof b === 'object' && !Array.isArray(b) && a && typeof a === 'object' && !Array.isArray(a)) ? Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, k in b ? merge(a[k], b[k]) : a[k]])) : (b === undefined ? a : b);
 function start(s) {
@@ -50,7 +50,7 @@ const log = (kind, text) => win?.webContents.send('sb:log', { kind, text, at: Da
 const pushState = () => target()?.send('state', appState());
 const appState = () => ({ settings: session.settings, background: { type: 'color', value: '#1b1d2a' }, desktopMode: 'progman-child', device: session.device, scene: null, memory: story.memory ?? { mode: 'on', reason: null } });
 
-// ---- Faux backend : tous les canaux du preload ---------------------------------------
+// ---- Fake backend: all the preload channels ---------------------------------------
 const demo = new DemoDevice({ portrait: null });
 const dev = () => {
   if (!session.device.paired) throw Object.assign(new Error('Codie non appairé'), { code: 'NOT_PAIRED' });
@@ -65,7 +65,7 @@ function dict() {
 }
 const svgThumb = (label, hue) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><defs><linearGradient id="g" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue} 60% 45%)"/><stop offset="1" stop-color="hsl(${hue + 40} 60% 25%)"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><text x="16" y="160" font-family="Segoe UI" font-size="20" fill="#fff">${label}</text></svg>`)}`;
 
-// Diagramme fictif : « Regarder le ciel » y est placée, pas les autres.
+// Fictional diagram: "Look at the sky" is placed in it, not the others.
 const demoAlive = () => defaultAlive({ library: [{ id: 'pack:regarder-ciel', category: 'idle' }] });
 
 const handlers = {
@@ -105,7 +105,7 @@ const handlers = {
   'scenes:get': () => ({ scene: sanitizeScene(story.scene), base: '' }),
   'chat:info': () => chat.info(),
   'chat:history': (slot, cursor) => chat.history(slot, cursor),
-  // Conversation hors mémoire fictive (Lilya, jeu imaginaire).
+  // Fictional off-memory conversation (Lilya, imaginary game).
   'chat:offline': () => [
     { id: 'o1', at: Date.now() - 300000, slot: 1, source: 'game', user: '📷 Capture du jeu', bot: 'Oh, tu entres dans la caverne de cristal ! Garde ta potion pour le gardien du fond.' },
     { id: 'o2', at: Date.now() - 120000, slot: 1, source: 'chat', user: 'Je fais quoi contre ce boss ?', bot: 'Esquive ses vagues bleues puis frappe son flanc gauche quand il recharge.' },
@@ -137,7 +137,7 @@ for (const ch of new Set(channels)) {
   });
 }
 
-// ---- Chargement d'une histoire ------------------------------------------------------
+// ---- Loading of a story ------------------------------------------------------
 function storyUrlArgs(s) { return s.query ? { query: s.query } : undefined; }
 async function load(wc, s) {
   start(s);
@@ -145,8 +145,8 @@ async function load(wc, s) {
   setLanguage(lang);
   await wc.loadFile(path.join(RENDERER, s.page), storyUrlArgs(s)).catch(() => {});
   for (const [ch, data] of s.events ?? []) setTimeout(() => wc.send(ch, data), 600);
-  // Histoire centrée sur une partie basse de la page.
-  // Actions de l'histoire : clics puis saisie, avant le défilement.
+  // Story focused on a lower part of the page.
+  // Actions of the story: clicks then typing, before scrolling.
   if (s.actions) setTimeout(async () => {
     for (const [kind, sel, value] of s.actions) {
       const js = kind === 'click' ? `document.querySelector(${JSON.stringify(sel)})?.click()`
@@ -159,11 +159,11 @@ async function load(wc, s) {
 }
 
 if (captureDir) {
-  // Captures : fenêtre cachée, une image par histoire.
+  // Captures: hidden window, one image per story.
   app.whenReady().then(async () => {
     fs.mkdirSync(captureDir, { recursive: true });
-    // Profils des captures précédentes (encore verrouillés à leur sortie) : ménage au lancement suivant.
-    for (const d of fs.readdirSync(process.env.CODIE_WALLPAPER_HOME)) if (d.startsWith('capture-') && d !== `capture-${process.pid}`) { try { fs.rmSync(path.join(process.env.CODIE_WALLPAPER_HOME, d), { recursive: true, force: true }); } catch { /* encore utilisé */ } }
+    // Profiles of previous captures (still locked when they exited): cleaned at the next launch.
+    for (const d of fs.readdirSync(process.env.CODIE_WALLPAPER_HOME)) if (d.startsWith('capture-') && d !== `capture-${process.pid}`) { try { fs.rmSync(path.join(process.env.CODIE_WALLPAPER_HOME, d), { recursive: true, force: true }); } catch { /* still in use */ } }
     const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
     for (const s of STORIES.filter(x => !only || only.includes(x.id))) {
       const size = s.size ?? DEFAULTS.size;

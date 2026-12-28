@@ -1,5 +1,5 @@
-// Micro du PC → PCM 16 bits, 16 kHz, mono, par blocs de 20 ms (320 échantillons).
-// Sous-échantillonnage par moyenne (suffisant pour la voix).
+// PC microphone → 16-bit PCM, 16 kHz, mono, in 20 ms blocks (320 samples).
+// Downsampling by averaging (enough for voice).
 class Pcm16k extends AudioWorkletProcessor {
   constructor() { super(); this.ratio = sampleRate / 16000; this.acc = 0; this.n = 0; this.pos = 0; this.out = new Int16Array(320); this.i = 0; }
   process(inputs) {

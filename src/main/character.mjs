@@ -1,15 +1,16 @@
-// Personnages du Pod : sélection (créneaux 1 à 5), tenues, téléchargement
-// automatique du modèle pour le fond d'écran et réglages du personnage.
+// Characters of the Pod: selection (slots 1 to 5), outfits, automatic download
+// of the model for the wallpaper and character settings.
 import fs from 'node:fs';
 import path from 'node:path';
 import { API } from '../shared/device.mjs';
 import { exportModel, localModel, modelsDir } from '../shared/models.mjs';
+import { t } from '../shared/i18n.mjs';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const csv = s => String(s ?? '').split(',').map(x => x.trim()).filter(Boolean).map(Number);
 
-// Une tenue : modèle personnalisé (exportable), officielle (chiffrée sur le
-// Pod, non exportable) ou liée à la tenue officielle d'un autre personnage.
+// An outfit: custom model (exportable), official (encrypted on the Pod, not
+// exportable) or linked to the official outfit of another character.
 function outfitsOf(c, all) {
   const custom = String(c.custom_cloths ?? '').split('\n');
   const links = String(c.link_other_original_cloth ?? '').split(',');
@@ -25,8 +26,8 @@ function outfitsOf(c, all) {
       const [s, k] = link.split(':').map(Number);
       const other = all.find(x => x.slot_number === s);
       kind = 'linked';
-      label = `${(other?.presentation?.name || other?.name || `Personnage ${s}`).trim()} – tenue ${k}`;
-    } else if (original.has(n)) { kind = 'official'; label = names[n] || names[String(n)] || `Tenue officielle ${n}`; }
+      label = `${(other?.presentation?.name || other?.name || t('Personnage {n}', { n: s })).trim()} – ${t('tenue {n}', { n: k })}`;
+    } else if (original.has(n)) { kind = 'official'; label = names[n] || names[String(n)] || t('Tenue officielle {n}', { n }); }
     return {
       cloth: n, kind, label, binding, link, available: available.has(n), selected: c.selected_cloth === n,
       downloaded: kind === 'custom' && !!localModel(c.slot_number, n),
@@ -36,7 +37,7 @@ function outfitsOf(c, all) {
 
 function view(c, all, current) {
   return {
-    slot: c.slot_number, name: (c.presentation?.name || c.name || `Personnage ${c.slot_number}`).trim(),
+    slot: c.slot_number, name: (c.presentation?.name || c.name || t('Personnage {n}', { n: c.slot_number })).trim(),
     rawName: c.name ?? '', description: c.description ?? '', sex: c.sex, cloudId: c.cloud_id || c.cloud_character_id,
     selectedCloth: c.selected_cloth, current: c.slot_number === current,
     prompt: c.character_prompt ?? '', animationIntensity: c.animation_intensity ?? 2,
@@ -49,7 +50,7 @@ function view(c, all, current) {
 }
 
 export class CharacterService {
-  // dev() : Device ; onModel(meta) : nouveau modèle à afficher ; emit(canal, données)
+  // dev(): Device; onModel(meta): new model to display; emit(channel, data)
   constructor({ dev, onModel, emit, log = () => {} }) {
     Object.assign(this, { dev, onModel, emit, log });
     this.thumbs = new Map();
@@ -72,7 +73,7 @@ export class CharacterService {
     return c;
   }
 
-  // Miniature d'une tenue personnalisée (PNG), sinon portrait de l'export local.
+  // Thumbnail of a custom outfit (PNG), otherwise portrait of the local export.
   async thumb(slot, cloth, fresh = false) {
     const key = `${slot}:${cloth}`;
     if (!fresh && this.thumbs.has(key)) return this.thumbs.get(key);
@@ -80,10 +81,10 @@ export class CharacterService {
     try {
       const png = await this.dev().getBinary(`${API}/character/outfit/thumbnail?slot_number=${slot}&cloth_number=${cloth}`);
       if (Buffer.isBuffer(png) && png.length) url = `data:image/png;base64,${png.toString('base64')}`;
-    } catch { /* pas de miniature */ }
+    } catch { /* no thumbnail */ }
     if (!url) {
       const m = localModel(slot, cloth);
-      if (m?.portrait) try { url = `data:image/png;base64,${fs.readFileSync(m.portrait).toString('base64')}`; } catch { /* ignoré */ }
+      if (m?.portrait) try { url = `data:image/png;base64,${fs.readFileSync(m.portrait).toString('base64')}`; } catch { /* ignored */ }
     }
     this.thumbs.set(key, url);
     return url;
@@ -105,13 +106,13 @@ export class CharacterService {
     try { return await this.busy; } finally { this.busy = null; }
   }
 
-  // Modèle du fond d'écran : téléchargé une fois, puis réutilisé.
+  // Wallpaper model: downloaded once, then reused.
   async ensureModel(slot, cloth, { force = false } = {}) {
     const c = await this.get(slot);
     const o = c.outfits.find(x => x.cloth === cloth);
     if (o?.kind !== 'custom') return { official: true, outfit: o };
     let meta = force ? null : localModel(slot, cloth);
-    // Le modèle a changé sur le Pod depuis le dernier téléchargement.
+    // The model has changed on the Pod since the last download.
     if (meta?.binding && meta.binding !== o.binding) meta = null;
     if (!meta) {
       this.#progress('download', { slot, cloth, name: c.name });
@@ -125,7 +126,7 @@ export class CharacterService {
     return { meta };
   }
 
-  // Change le personnage actif du Pod, puis met à jour le fond d'écran.
+  // Changes the active character of the Pod, then updates the wallpaper.
   select(slot) {
     return this.#exclusive(async () => {
       this.#progress('switch', { slot });
@@ -142,7 +143,7 @@ export class CharacterService {
     });
   }
 
-  // Applique une tenue (et éventuellement change la disponibilité ou les liens).
+  // Applies an outfit (and possibly changes the availability or the links).
   async #apply(c, { selected = c.selectedCloth, available, links, remove } = {}) {
     const avail = new Set(csv(available ?? c.availableCloths));
     avail.add(selected);
@@ -168,7 +169,7 @@ export class CharacterService {
     });
   }
 
-  // Disponibilité d'une tenue et lien vers la tenue officielle d'un autre personnage.
+  // Availability of an outfit and link to the official outfit of another character.
   configureOutfit(slot, cloth, { available, link }) {
     return this.#exclusive(async () => {
       const c = await this.get(slot);
@@ -189,7 +190,7 @@ export class CharacterService {
     });
   }
 
-  // Remplace une tenue par un fichier VRM : envoi, validation, application.
+  // Replaces an outfit with a VRM file: upload, validation, application.
   uploadOutfit(slot, cloth, file) {
     return this.#exclusive(async () => {
       const d = this.dev();
@@ -207,7 +208,7 @@ export class CharacterService {
         const st = await d.get(`${API}/cloth/upload/status?job_id=${encodeURIComponent(job.job_id)}`);
         this.#progress('upload', { slot, cloth, status: st.status });
         if (st.status === 'SUCCESS') break;
-        if (['FAILED', 'CANCELED'].includes(st.status)) throw new Error(`Envoi refusé : ${st.error_code || ''} ${st.message || ''}`.trim());
+        if (['FAILED', 'CANCELED'].includes(st.status)) throw new Error(t('Envoi refusé : {error}', { error: `${st.error_code || ''} ${st.message || ''}`.trim() }));
         if (Date.now() > end) throw new Error('Envoi trop long (5 min)');
         await sleep(1500);
       }
@@ -215,7 +216,7 @@ export class CharacterService {
       this.#progress('outfit', { slot, cloth });
       await this.#apply(c, { selected: c.selectedCloth });
       this.thumbs.delete(`${slot}:${cloth}`);
-      // Le fichier est déjà là : inutile de le re-télécharger depuis le Pod.
+      // The file is already here: no need to download it again from the Pod.
       const dir = path.join(modelsDir(), `slot${slot}-cloth${cloth}`);
       fs.rmSync(dir, { recursive: true, force: true });
       fs.mkdirSync(path.join(dir, 'files'), { recursive: true });
@@ -247,7 +248,7 @@ export class CharacterService {
     return this.get(slot);
   }
 
-  // Clonage de voix : envoi de l'échantillon (fichier local ou base64 enregistré sur le Pod).
+  // Voice cloning: sends the sample (local file or base64 recorded on the Pod).
   async uploadVoice({ voiceId, groupKey, file, audioBase64, format = 'wav', text, name }) {
     const data = file ? fs.readFileSync(file) : Buffer.from(audioBase64, 'base64');
     if (data.length > 10 * 1024 * 1024) throw new Error('Échantillon trop lourd (10 Mo au plus)');

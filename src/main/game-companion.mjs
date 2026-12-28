@@ -1,7 +1,7 @@
-// Compagnon de jeu : profils de jeu (reconnus quand leur exécutable passe au
-// premier plan), applications lancées avec le jeu, regard sur la fenêtre du
-// jeu (sur demande ou de lui-même) et rappel de pause.
-// Les captures partent dans des tours sans outils (source 'game', règle de sécurité).
+// Game companion: game profiles (recognised when their executable comes to the
+// foreground), apps launched with the game, looking at the game window (on request
+// or on her own) and break reminder.
+// Captures go into turns without tools (source 'game', security rule).
 import { captureGame } from './game-capture.mjs';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -19,10 +19,10 @@ const AUTO = 'Réagis brièvement à ce qui vient de changer dans mon jeu, en un
 const exeName = p => path.basename(String(p ?? '')).toLowerCase();
 
 export class GameCompanion {
-  // config() : settings.companion ; chat : ChatService ; context() : { slot, speech } ;
-  // idle() : le Pod est libre ; ownPids() ; onProfile(profil|null) ; log
-  // retention() : 'chat' (échanges gardés dans l'historique) ou 'none' (hors mémoire, choisi par main.mjs).
-  // recap() : rappel des derniers échanges hors mémoire, à placer devant la demande (ou '').
+  // config(): settings.companion; chat: ChatService; context(): { slot, speech };
+  // idle(): the Pod is free; ownPids(); onProfile(profile|null); log
+  // retention(): 'chat' (exchanges kept in the history) or 'none' (off-memory, chosen by main.mjs).
+  // recap(): recap of the latest off-memory exchanges, to put before the request (or '').
   constructor({ config, chat, context, idle, ownPids, onProfile, activity = () => {}, log = () => {}, retention = () => 'none', recap = () => '' }) {
     this.retention = retention;
     this.recap = recap;
@@ -32,7 +32,7 @@ export class GameCompanion {
     this.lastHash = null;
     this.lastAutoAt = 0;
     this.lastBreakAt = 0;
-    this.last = null;          // { text, at } : dernière description (suivi « et là ? »)
+    this.last = null;          // { text, at }: last description (follow-up "and now?")
     this.busy = false;
   }
 
@@ -47,18 +47,18 @@ export class GameCompanion {
     const c = this.cfg();
     const fg = foregroundWindow();
     const procs = runningProcesses();
-    // Fin de partie : l'exécutable du profil ne tourne plus.
+    // End of game: the profile executable is no longer running.
     if (this.active && ![...procs.values()].includes(this.active.profile.exe.toLowerCase())) await this.deactivate();
     const prof = fg && c.profiles.find(p => p.enabled !== false && p.exe?.toLowerCase() === fg.exe);
     if (prof && this.active?.profile.exe.toLowerCase() !== prof.exe.toLowerCase()) await this.activate(prof, fg, procs);
     if (this.active && fg?.exe === this.active.profile.exe.toLowerCase()) this.active.title = fg.title;
-    // Commentaires spontanés.
-    // Commentaires en pause (Ctrl+Alt+P) : ni commentaire spontané ni rappel de pause.
+    // Spontaneous comments.
+    // Comments paused (Ctrl+Alt+P): neither spontaneous comment nor break reminder.
     if (this.active && c.awareness.enabled && c.awareness.auto && !c.paused && !this.busy) {
       const inFront = fg?.exe === this.active.profile.exe.toLowerCase();
       if ((inFront || !c.awareness.foregroundOnly) && Date.now() - this.lastAutoAt >= (c.awareness.quiet ?? 60) * 1000 && this.idle()) await this.autoComment();
     }
-    // Rappel de pause.
+    // Break reminder.
     if (this.active && c.gameBreak && !c.paused) {
       const every = (c.gameBreakEvery ?? 90) * 60000;
       if (Date.now() - Math.max(this.active.since, this.lastBreakAt) >= every && this.idle()) {
@@ -89,16 +89,16 @@ export class GameCompanion {
     const a = this.active;
     if (!a) return;
     this.active = null;
-    if (a.profile.closeWithGame) for (const pid of a.launched) { try { process.kill(pid); } catch { /* déjà fermé */ } }
+    if (a.profile.closeWithGame) for (const pid of a.launched) { try { process.kill(pid); } catch { /* already closed */ } }
     this.activity('Jeu', t('{game} fermé', { game: a.profile.name || a.profile.exe }));
     this.onProfile(null);
   }
 
-  // Capture du jeu : l'écran recadré sur sa fenêtre s'il est au premier plan (voir game-capture.mjs).
+  // Game capture: the screen cropped to its window if it is in the foreground (see game-capture.mjs).
   async capture() {
     const fg = foregroundWindow();
     const isGame = fg && (this.active ? fg.pid === this.active.pid || fg.exe === this.active.profile.exe : true);
-    // Jeu au premier plan, ou affiché derrière la discussion (autre écran) : capture de l'écran recadrée.
+    // Game in the foreground, or shown behind the chat (other screen): cropped screen capture.
     const rect = !isGame && this.active?.hwnd ? windowRect(this.active.hwnd) : null;
     const win = isGame ? { ...fg, foreground: true } : { hwnd: this.active?.hwnd, title: this.active?.title, rect, foreground: !!rect };
     win.key = `game:${this.active?.profile.exe.toLowerCase() ?? ''}`;
@@ -107,7 +107,7 @@ export class GameCompanion {
       if (how !== this.lastHow) { this.lastHow = how; this.log(`jeu : capture par ${how}`); }
       return { img, name: win.title ?? '' };
     } catch (e) {
-      // Noté une fois par minute au plus (les commentaires automatiques réessaient souvent).
+      // Logged once a minute at most (automatic comments often retry).
       if (Date.now() - (this.lastCaptureErrAt ?? 0) > 60000) { this.lastCaptureErrAt = Date.now(); this.log(`jeu : capture impossible (${e.message})`); }
       this.lastHow = null;
       throw e;
@@ -120,7 +120,7 @@ export class GameCompanion {
     return `[${t('Capture de mon jeu')}] ${ctx ? `${ctx}\n` : ''}${goalText}`;
   }
 
-  // Sur demande (raccourci, ou outil « regarder le jeu » du Pod).
+  // On request (shortcut, or the Pod's "watch the game" tool).
   async lookNow(question = '') {
     const c = this.cfg();
     const shot = await this.capture();
@@ -144,7 +144,7 @@ export class GameCompanion {
     this.busy = true;
     try {
       const { slot, speech } = this.context();
-      text = `${this.recap(slot)}${text}`; // hors mémoire : elle se souvient de la partie en cours
+      text = `${this.recap(slot)}${text}`; // off-memory: she remembers the current session
       const r = await this.chat.send({ slot, speech, text, image: { data: toJpeg(shot.img), mime: 'image/jpeg' }, retention: this.retention(), interrupt, source: 'game', meta: { game: this.active?.profile.name ?? shot.name } });
       return r.turnId;
     } finally { this.busy = false; }
@@ -153,6 +153,6 @@ export class GameCompanion {
     const { slot, speech } = this.context();
     return this.chat.send({ slot, speech, text, retention: this.retention(), interrupt: false, source: 'event', meta: { kind: 'break' } }).catch(e => this.log(`jeu : ${e.message}`));
   }
-  // Réponse à une capture : gardée 5 minutes pour les questions de suivi.
+  // Answer to a capture: kept 5 minutes for follow-up questions.
   onTurn(turn) { if (turn.source === 'game' && turn.state === 'completed' && turn.text) this.last = { text: turn.text, at: Date.now() }; }
 }

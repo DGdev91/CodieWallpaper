@@ -1,4 +1,4 @@
-// Petit serveur MCP de test (stdio) : un outil de lecture, un outil qui agit.
+// Small test MCP server (stdio): a read tool, a tool that acts.
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';

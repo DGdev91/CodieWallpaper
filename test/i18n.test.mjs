@@ -7,7 +7,7 @@ test('resolveLanguage choisit la langue de Windows, sinon l’anglais', () => {
   assert.equal(resolveLanguage('auto', 'fr-CA'), 'fr');
   assert.equal(resolveLanguage('auto', 'ja-JP'), 'ja');
   assert.equal(resolveLanguage('auto', 'zh-TW'), 'zh-CN');
-  assert.equal(resolveLanguage('auto', 'de-DE'), 'en');
+  assert.equal(resolveLanguage('auto', 'ru-RU'), 'en');
   assert.equal(resolveLanguage('es', 'fr-FR'), 'es');
 });
 
@@ -23,7 +23,7 @@ test('t et tn traduisent et remplacent les variables', () => {
 test('chaque dictionnaire couvre les phrases et garde les variables', () => {
   const source = JSON.parse(fs.readFileSync('src/locales/_source.json', 'utf8'));
   const vars = s => (s.match(/\{\w+\}/g) ?? []).sort().join();
-  for (const lang of ['en', 'ja', 'zh-CN', 'es']) {
+  for (const lang of ['en', 'ja', 'zh-CN', 'es', 'it', 'de', 'pt', 'ko']) {
     const d = JSON.parse(fs.readFileSync(`src/locales/${lang}.json`, 'utf8'));
     const missing = source.filter(k => !d[k]);
     assert.ok(missing.length <= 5, `${lang} : ${missing.length} phrases manquantes`);

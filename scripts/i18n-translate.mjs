@@ -1,6 +1,6 @@
-// Traduit les phrases de src/locales/_source.json avec un modèle local (Ollama).
-// Ne traduit que ce qui manque : relancer complète les nouvelles phrases.
-//   node scripts/i18n-translate.mjs [en ja zh-CN es] [--model qwen3.6:latest] [--redo]
+// Translates the sentences of src/locales/_source.json with a local model (Ollama).
+// Only translates what is missing: running it again completes the new sentences.
+//   node scripts/i18n-translate.mjs [en ja zh-CN es it de pt ko] [--model qwen3.6:latest] [--redo]
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,14 +11,18 @@ const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args.splice(i
 const MODEL = opt('--model', 'qwen3.6:latest');
 const OLLAMA = opt('--host', 'http://127.0.0.1:11434');
 const redo = args.includes('--redo') ? (args.splice(args.indexOf('--redo'), 1), true) : false;
-const langs = args.length ? args : ['en', 'ja', 'zh-CN', 'es'];
+const langs = args.length ? args : ['en', 'ja', 'zh-CN', 'es', 'it', 'de', 'pt', 'ko'];
 
-const NAMES = { en: 'English', ja: 'Japanese', 'zh-CN': 'Simplified Chinese', es: 'Spanish' };
+const NAMES = { en: 'English', ja: 'Japanese', 'zh-CN': 'Simplified Chinese', es: 'Spanish', it: 'Italian', de: 'German', pt: 'Brazilian Portuguese', ko: 'Korean' };
 const STYLE = {
   en: 'Friendly, concise app English (address the user as "you").',
   ja: 'Natural Japanese app UI wording: short noun phrases for labels and buttons, plain polite form for sentences. Use full-width Japanese punctuation where natural.',
   'zh-CN': 'Natural Simplified Chinese app UI wording, concise. Use Chinese punctuation where natural.',
   es: 'Neutral Latin-American friendly Spanish, addressing the user with "tú".',
+  it: 'Natural Italian app UI wording, addressing the user with "tu".',
+  de: 'Natural German app UI wording, addressing the user with "du".',
+  pt: 'Natural Brazilian Portuguese app UI wording, addressing the user with "você".',
+  ko: 'Natural Korean app UI wording, concise, polite form for the user.',
 };
 const GLOSSARY = `Glossary (French → meaning): "Pod" = the user's CODE27 device, never translate; "Codie" = brand, never translate;
 "appairer/appairé" = pair/paired (Bluetooth-like pairing); "fond d’écran" = desktop wallpaper; "personnage" = the AI character;
@@ -54,7 +58,7 @@ The input is a JSON object {"items": [...]} with numbered strings. Answer ONLY w
   const j = await r.json();
   const list = JSON.parse(j.message.content).translations;
   if (!Array.isArray(list) || list.length !== items.length) throw new Error(`réponse incomplète (${list?.length ?? 0}/${items.length})`);
-  // Le modèle recopie parfois la numérotation : on la retire.
+  // The model sometimes copies the numbering: it is removed.
   return Object.fromEntries(items.map((k, i) => [k, String(list[i] ?? '').replace(/^\s*\d+[.)]\s*/, '')]));
 }
 
@@ -78,7 +82,7 @@ for (const lang of langs) {
     fs.writeFileSync(file, JSON.stringify(Object.fromEntries(source.filter(k => dict[k]).map(k => [k, dict[k]])), null, 2));
     process.stdout.write(`  ${Math.min(i + 30, todo.length)}/${todo.length}\r`);
   }
-  // Seconde chance, une phrase à la fois, pour celles qui ont échoué.
+  // Second chance, one sentence at a time, for those that failed.
   for (const k of failed) {
     try {
       const v = (await ask([k], lang))[k];

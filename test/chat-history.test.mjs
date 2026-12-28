@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ChatService } from '../src/main/chat.mjs';
 
-// Format réel du Pod : une photo envoyée avec du texte = deux messages (image + image_text).
+// Real Pod format: a photo sent with text = two messages (image + image_text).
 const items = [
   { chat_id: 'p1', role: 'user', content_type: 'image', content: 'uuid-photo-1', turn_id: 't1', created_at: '2026-12-23T00:10:00.1Z', metadata: '{"aspect_ratio":1.7}' },
   { chat_id: 'q1', role: 'user', content_type: 'image_text', content: '[image][Capture de mon jeu] Jeu : Cristal Quest.\nDécris ce qui se passe.', turn_id: 't1', created_at: '2026-12-23T00:10:00.2Z', metadata: '{"image_chat_id":"p1"}' },
@@ -17,7 +17,7 @@ test('historique : commentaire du jeu = sa réponse seule, photo + texte = un se
   const { items: out } = await chat.history(4, null);
   assert.deepEqual(out.map(i => [i.role, i.text, i.tag ?? null, i.imageId ?? null]), [
     ['bot', 'Un boss de cristal !', ['🎮 À propos de {game}', { game: 'Cristal Quest' }], null],
-    ['user', 'Regarde mon café', null, '6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b'], // la photo s'affiche avec le texte
+    ['user', 'Regarde mon café', null, '6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b'], // the photo is shown with the text
     ['bot', 'Joli latte !', null, null],
   ]);
 });

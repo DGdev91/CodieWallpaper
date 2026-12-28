@@ -1,17 +1,17 @@
-// Réception de la voix d'un tour de conversation sur le PC
-// (protocole chat-turn-audio-v1, WebSocket /v1/ws/chat/turns/{turn_id}/audio).
+// Receives the voice of a conversation turn on the PC (protocol
+// chat-turn-audio-v1, WebSocket /v1/ws/chat/turns/{turn_id}/audio).
 //
-// Le serveur envoie : ready, puis pour chaque segment (≈ une phrase)
+// The server sends: ready, then for each segment (≈ one sentence)
 // audio.start {segment, sequence, audio:{format, container, sample_rate, channels}},
-// des trames binaires (uint32 big-endian = numéro de séquence, puis l'audio),
-// audio.segment.end, et à la fin audio.end {sequence} puis turn.end.
-// Le client doit acquitter la dernière séquence (audio.ack) pour que le tour
-// se termine. Il faut se connecter dans les 15 s qui suivent la création du tour.
+// binary frames (uint32 big-endian = sequence number, then the audio),
+// audio.segment.end, and at the end audio.end {sequence} then turn.end.
+// The client must acknowledge the last sequence (audio.ack) for the turn to finish.
+// It must connect within 15 s of the turn creation.
 import WebSocket from 'ws';
 
-// input : le tour reçoit aussi le micro du PC (PCM 16 bits, 16 kHz, mono) :
-// push(pcm) envoie des trames numérotées à partir de 1 (3200 octets au plus),
-// complete() signale la fin de l'entrée. Avant « ready », l'audio est gardé.
+// input: the turn also receives the PC microphone (16-bit PCM, 16 kHz, mono):
+// push(pcm) sends frames numbered from 1 (3200 bytes at most), complete() signals
+// the end of the input. Before "ready", the audio is kept.
 export function openTurnAudio(device, turnId, { onSegment, onEnd, onError, onReady, input = false, log = () => {} }) {
   const path = `/v1/ws/chat/turns/${encodeURIComponent(turnId)}/audio`;
   const url = `ws://${device.host}:${device.port}${path}?${device.signedWsQuery(path)}`;
@@ -67,7 +67,7 @@ export function openTurnAudio(device, turnId, { onSegment, onEnd, onError, onRea
         current = { segment: m.segment, audio: m.audio, chunks: [] };
         break;
       case 'audio.segment.end':
-        // Pas d'acquittement ici : le Pod n'accepte que celui qui suit audio.end.
+        // No acknowledgement here: the Pod only accepts the one following audio.end.
         flush();
         break;
       case 'audio.end':
@@ -98,6 +98,6 @@ export function openTurnAudio(device, turnId, { onSegment, onEnd, onError, onRea
       if (ready && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'input.complete' }));
     },
     cancel() { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'turn.cancel' })); },
-    close() { closed = true; try { ws.close(); } catch { /* déjà fermé */ } },
+    close() { closed = true; try { ws.close(); } catch { /* already closed */ } },
   };
 }

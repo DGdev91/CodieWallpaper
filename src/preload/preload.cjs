@@ -25,7 +25,7 @@ contextBridge.exposeInMainWorld('codie', {
   importAnimations: files => call('animations:import', files),
   pickAnimations: () => call('animations:pick'),
   animationStatus: (id, st) => call('animations:status', id, st),
-  // Chemin local d'un fichier glissé-déposé.
+  // Local path of a dragged and dropped file.
   pathForFile: f => webUtils.getPathForFile(f),
   reportAnimations: list => call('animations:report', list),
   getAnimations: () => call('animations:get'),
@@ -88,10 +88,10 @@ contextBridge.exposeInMainWorld('codie', {
   gameLook: () => call('game:look'),
   openFool: () => call('fool:open'),
   foolReact: ev => call('fool:react', ev),
-  // Micro : fenêtre de capture -> processus principal (envois rapides, sans réponse).
+  // Microphone: capture window -> main process (fast sends, no answer).
   micPush: data => ipcRenderer.send('mic:chunk', data),
   micEvent: e => ipcRenderer.send('mic:event', e),
-  // Micro : commandes de l'interface.
+  // Microphone: interface commands.
   micStatus: () => call('mic:status'),
   micPtt: down => call('mic:ptt', down),
   micToggle: () => call('mic:toggle'),

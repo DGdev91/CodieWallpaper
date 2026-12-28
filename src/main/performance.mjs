@@ -1,6 +1,6 @@
-// Gestion automatique des performances : met le fond d'écran en pause (ou le
-// ralentit) quand un jeu est en plein écran sur son écran, qu'une fenêtre le
-// cache, qu'une application choisie tourne ou que le GPU est très sollicité.
+// Automatic performance management: pauses the wallpaper (or slows it down) when a
+// game is fullscreen on its screen, a window hides it, a chosen application runs or
+// the GPU is heavily used.
 import { powerMonitor } from 'electron';
 import { coverage, foregroundExe, runningProcesses, GpuCounters } from './perf-native.mjs';
 import { evaluate, needs, newPerfState, perfConfig, resumeThreshold } from './perf-rules.mjs';
@@ -8,15 +8,15 @@ import { evaluate, needs, newPerfState, perfConfig, resumeThreshold } from './pe
 const TICK_MS = 1000;
 
 export class PerformanceMonitor {
-  // config() : réglages bruts ; target() : { monitor, work } en pixels physiques, ou null ;
-  // ownPids() : Set des PID de l'application ; onChange({ paused, action, reason, detail }).
+  // config(): raw settings; target(): { monitor, work } in physical pixels, or null;
+  // ownPids(): Set of the application PIDs; onChange({ paused, action, reason, detail }).
   constructor({ config, target, ownPids, onChange, log = () => {} }) {
     Object.assign(this, { config, target, ownPids, onChange, log });
     this.state = newPerfState();
     this.gpu = new GpuCounters();
     this.power = { locked: false, suspended: false };
     this.decision = { paused: false, reason: null, detail: null };
-    this.last = null; // dernière mesure, pour l'affichage
+    this.last = null; // last measurement, for display
     this.timer = null;
     this.listeners = new Set();
   }
@@ -42,7 +42,7 @@ export class PerformanceMonitor {
     this.gpu.close();
   }
 
-  // Réglages changés : nouvelle décision tout de suite.
+  // Settings changed: new decision right away.
   reconfigure() {
     const cfg = perfConfig(this.config());
     if (!needs(cfg).gpu) this.gpu.close();
@@ -70,7 +70,7 @@ export class PerformanceMonitor {
     if (changed) this.onChange({ ...d, action: cfg.action });
   }
 
-  // Pour la fenêtre de réglages.
+  // For the settings window.
   status() {
     const s = this.last?.sample, cfg = this.last?.cfg ?? perfConfig(this.config());
     let top = [];
@@ -78,7 +78,7 @@ export class PerformanceMonitor {
       const byExe = new Map();
       for (const [pid, v] of s.gpu.byPid) {
         const exe = s.processes.get(pid);
-        if (!exe) continue; // processus système protégés (dwm…)
+        if (!exe) continue; // protected system processes (dwm…)
         byExe.set(exe, (byExe.get(exe) ?? 0) + v);
       }
       top = [...byExe].filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([exe, v]) => ({ exe, value: Math.round(Math.min(100, v)) }));
