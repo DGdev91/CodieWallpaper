@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { loadExternalClip } from '../renderer/motion.mjs';
+import { applyPodToon } from '../renderer/pod-toon.mjs';
 import { t } from '../renderer/i18n.mjs';
 import { Rig, EFFECTORS, BONE_LABEL, BODY_BONES, FINGER_BONES, isFinger, mirrorFk, mirrorFingers, mirrorName, util } from './rig.mjs';
 import { TakeStore } from '../renderer/take-store.mjs';
@@ -103,6 +104,7 @@ async function loadModel(file) {
   VRMUtils.combineSkeletons?.(gltf.scene);
   VRMUtils.rotateVRM0(vrm);
   vrm.scene.traverse(o => { o.frustumCulled = false; });
+  applyPodToon(vrm); // same rendering as the wallpaper
   const oldRig = S.rig;
   if (S.vrm) { scene.remove(S.vrm.scene); VRMUtils.deepDispose(S.vrm.scene); }
   S.vrm = vrm;

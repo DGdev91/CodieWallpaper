@@ -18,6 +18,7 @@ let out = 'Codie Wallpaper includes the following third-party software.\n\n';
 out += 'Electron (MIT) — https://github.com/electron/electron — Copyright (c) Electron contributors, GitHub Inc.\n';
 out += 'Chromium and Node.js are distributed with Electron under their own licenses (see LICENSES.chromium.html in the installation folder).\n\n';
 out += 'MediaPipe Pose Landmarker model (src/studio/models/pose_landmarker_full.task, Apache-2.0) — https://ai.google.dev/edge/mediapipe — Copyright Google LLC. Used by the animation studio for pose capture.\n\n';
+out += `Godot-MToon-Shader, part of godot-vrm (MIT) — https://github.com/V-Sekai/godot-vrm — Ported to three.js in src/renderer/pod-toon.mjs.\n\n${fs.readFileSync('src/vendor/licenses/godot-mtoon.txt', 'utf8').trim()}\n\n`;
 for (const [key, dir] of [...seen].sort()) {
   let pkg = {};
   try { pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')); } catch { continue; }

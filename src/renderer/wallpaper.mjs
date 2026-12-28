@@ -6,6 +6,7 @@ import { Motion, loadExternalClip, BLEND } from './motion.mjs';
 import { AlivePlayer } from './alive-player.mjs';
 import { Body } from './body.mjs';
 import { HeadTurn, screenTarget } from './gaze.mjs';
+import { applyPodToon } from './pod-toon.mjs';
 import { TakeStore } from './take-store.mjs';
 import { Rig } from '../studio/rig.mjs';
 import { EXPRESSIONS } from '../studio/anim.mjs';
@@ -420,6 +421,7 @@ async function loadModel(file) {
     VRMUtils.combineSkeletons?.(gltf.scene);
     VRMUtils.rotateVRM0(next);
     next.scene.traverse(o => { o.frustumCulled = false; });
+    applyPodToon(next); // close to the rendering of the Pod
     if (vrm) { motion?.dispose(); scene.remove(vrm.scene); VRMUtils.deepDispose(vrm.scene); }
     vrm = next;
     scene.add(vrm.scene);
