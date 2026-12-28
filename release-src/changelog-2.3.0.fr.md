@@ -10,6 +10,7 @@
 - **Quand le personnage change sur le Pod**, le nom, l’avatar et l’historique suivent. Ton brouillon reste en place, et une réponse en cours n’est pas coupée.
 
 ## Corrections
+- **Fond d’écran disparu après une mise en veille** : quand Windows recrée son bureau, l’app s’en aperçoit et remet le personnage en place toute seule.
 - **Outils du Pod hors ligne après une mise en veille du PC** : la connexion pouvait rester morte sans que l’app le voie. Elle est maintenant surveillée et rouverte.
 - **Avatar de la discussion** : il montre la tenue portée, et non plus parfois celle d’une autre tenue.
 - Après le téléchargement d’un modèle, l’état affiché dans la discussion ne reste plus bloqué sur « Téléchargement ».

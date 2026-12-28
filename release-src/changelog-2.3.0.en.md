@@ -10,6 +10,7 @@
 - **When the character changes on the Pod**, the name, avatar and history follow. Your draft stays in place, and a reply in progress isn’t cut off.
 
 ## Fixes
+- **Wallpaper gone after the PC sleeps**: when Windows rebuilds its desktop, the app notices and puts the character back on its own.
 - **Pod tools offline after the PC sleeps**: the connection could stay dead without the app noticing. It is now monitored and reopened.
 - **Chat avatar**: it shows the outfit being worn, instead of sometimes showing another one.
 - After a model download, the chat status no longer stays stuck on “Downloading”.

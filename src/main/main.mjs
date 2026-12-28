@@ -11,7 +11,8 @@ import { discoverPods } from '../shared/discovery.mjs';
 import { exportModel, importLocalVrm, listCustomModels, listLocalVrms } from '../shared/models.mjs';
 import { registerStudioScheme, setupStudio, openStudio } from './studio.mjs';
 import { foolPrompt } from '../shared/fool-react.mjs';
-import { attachToDesktop, currentWallpaperPath, moveInDesktop, squareCorners } from './desktop.mjs';
+import { attachToDesktop, currentWallpaperPath, desktopStatus, moveInDesktop, squareCorners } from './desktop.mjs';
+import { DesktopWatch } from './desktop-watch.mjs';
 import { AnimationLibrary } from './animations.mjs';
 import { AliveFile } from './alive-file.mjs';
 import { ChatService } from './chat.mjs';
@@ -341,6 +342,7 @@ function placeCharacter() {
 
 function createWallpaper() {
   if (LINUX) return createCharacterOverlay();
+  wallpaperReady = false;
   const d = targetDisplay();
   wallpaperWin = new BrowserWindow({
     x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height,
@@ -364,16 +366,9 @@ function createWallpaper() {
     fs.appendFileSync(logFile, `${new Date().toISOString()} [${level}] ${message} (${path.basename(source || '')}:${line})\n`);
   });
   wallpaperWin.once('ready-to-show', () => {
-    try {
-      // L'écran peut être arrivé pendant le chargement : on recalcule ici.
-      const bounds = physicalBounds(targetDisplay());
-      desktopMode = attachToDesktop(wallpaperWin, bounds);
-      placedAt = JSON.stringify(bounds);
-      fs.appendFileSync(logFile, `${new Date().toISOString()} bureau : ${desktopMode} ${placedAt} (Windows ${os.release()})\n`);
-      wallpaperWin.showInactive();
-      squareCorners(wallpaperWin);
-      setTimeout(() => { if (wallpaperWin && !wallpaperWin.isDestroyed()) squareCorners(wallpaperWin); }, 1000);
-    } catch (e) {
+    if (wallpaperWin !== win) return; // rechargé ou détruit pendant le chargement
+    wallpaperReady = true; // à partir d'ici, desktopWatch répare
+    try { attachWallpaper(); } catch (e) {
       // Sans bureau, la fenêtre resterait par-dessus les autres : on la cache.
       desktopMode = `erreur: ${e.message}`;
       fs.appendFileSync(logFile, `${new Date().toISOString()} attach: ${e.stack}\n`);
@@ -406,6 +401,26 @@ function createWallpaper() {
 }
 
 let placedAt = null;
+function attachWallpaper() {
+  // L'écran peut être arrivé pendant le chargement : on recalcule ici.
+  const bounds = physicalBounds(targetDisplay());
+  desktopMode = attachToDesktop(wallpaperWin, bounds);
+  placedAt = JSON.stringify(bounds);
+  fs.appendFileSync(path.join(appHome(), 'wallpaper.log'), `${new Date().toISOString()} bureau : ${desktopMode} ${placedAt} (Windows ${os.release()})\n`);
+  wallpaperWin.showInactive();
+  squareCorners(wallpaperWin);
+  setTimeout(() => { if (wallpaperWin && !wallpaperWin.isDestroyed()) squareCorners(wallpaperWin); }, 1000);
+}
+// Le fond disparaît si Windows recrée son bureau (réveil, écrans, Explorer relancé).
+let wallpaperReady = false;
+const desktopWatch = new DesktopWatch({
+  probe: () => (wallpaperReady || !wallpaperWin ? desktopStatus(wallpaperWin) : null), // null : page en cours de chargement
+  repair: () => {
+    if (!wallpaperWin || !desktopStatus(wallpaperWin).alive) { try { wallpaperWin?.destroy(); } catch { /* déjà détruite */ } createWallpaper(); }
+    else { attachWallpaper(); pushState(); }
+  },
+  log: line => fs.appendFile(path.join(appHome(), 'wallpaper.log'), `${new Date().toISOString()} ${line}\n`, () => {}),
+});
 function placeWallpaper() {
   if (LINUX) { placeCharacter(); if (!chosenDisplay()) waitForChosenDisplay(); return; }
   // Pas encore attachée au bureau : ready-to-show placera la fenêtre.
@@ -1980,6 +1995,9 @@ app.whenReady().then(async () => {
   watchAnimations();
   ensureReachable().catch(() => {}).finally(() => { if (DEMO || loadDevice()) { chat.startStatePolling(); syncSystemPrompt(); currentSlot().then(s => { shareSlot = s; }).catch(() => {}); syncTools(); followPodNow(); } });
   powerMonitor.on('resume', onWake);
+  for (const ev of ['resume', 'unlock-screen']) powerMonitor.on(ev, () => desktopWatch.checkSoon());
+  for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, () => desktopWatch.checkSoon());
+  app.on('before-quit', () => desktopWatch.stop());
   // Raccourci global pour ouvrir la discussion.
   try { globalShortcut.register('Ctrl+Alt+C', createChat); } catch { /* déjà pris */ }
   try { globalShortcut.register('Ctrl+Alt+P', () => setCommentsPaused(!(settings.companion?.paused === true))); } catch { /* déjà pris */ }
@@ -1996,7 +2014,7 @@ app.whenReady().then(async () => {
   // Tests cachés : jamais de fond d'écran sur le vrai bureau.
   if (process.env.CODIE_WP_RENDER) { renderCharacter(process.env.CODIE_WP_RENDER).catch(e => fs.appendFileSync(path.join(appHome(), 'wallpaper.log'), `rendu : ${e.stack}\n`)).finally(() => app.exit(0)); return; }
   if (SHOTS) { runScreenshots(SHOTS).catch(e => fs.appendFileSync(path.join(appHome(), 'wallpaper.log'), `captures : ${e.stack}\n`)).finally(() => app.exit(0)); return; }
-  if (!process.env.CODIE_WP_HIDDEN) { createWallpaper(); waitForChosenDisplay(); perf.start(); }
+  if (!process.env.CODIE_WP_HIDDEN) { createWallpaper(); waitForChosenDisplay(); perf.start(); if (WIN) desktopWatch.start(); }
   startUpdates();
   if (!SHOTS) { mic.apply(); game.start(); if (!DEMO) mcp.refresh().catch(() => {}); }
   // Diagnostic caché : CODIE_WP_MICTEST=1 note dans le journal les micros et le niveau pendant 4 s (rien n'est envoyé).

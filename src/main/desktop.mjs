@@ -18,6 +18,10 @@ const SetWindowPos = user32.func('bool __stdcall SetWindowPos(intptr h, intptr a
 const GetWindowLongPtrW = user32.func('intptr __stdcall GetWindowLongPtrW(intptr h, int idx)');
 const SetWindowLongPtrW = user32.func('intptr __stdcall SetWindowLongPtrW(intptr h, int idx, intptr v)');
 const SetWindowRgn = user32.func('int __stdcall SetWindowRgn(intptr h, intptr rgn, bool redraw)');
+const GetAncestor = user32.func('intptr __stdcall GetAncestor(intptr h, uint32 flags)');
+const GetDesktopWindow = user32.func('intptr __stdcall GetDesktopWindow()');
+const IsWindow = user32.func('bool __stdcall IsWindow(intptr h)');
+const IsWindowVisible = user32.func('bool __stdcall IsWindowVisible(intptr h)');
 const SystemParametersInfoW = user32.func('bool __stdcall SystemParametersInfoW(uint32 a, uint32 p, _Out_ uint16 *buf, uint32 w)');
 
 // Windows 11 arrondit les coins des fenêtres sans cadre : on le désactive
@@ -52,6 +56,11 @@ export function findWallpaperHost() {
   SendMessageTimeoutW(progman, 0x052C, 0xD, 0x1, 0, 1000, [0]);
   SendMessageTimeoutW(progman, 0x052C, 0, 0, 0, 1000, [0]);
 
+  return currentHost(progman);
+}
+
+// Hôte actuel, sans rien demander à Explorer.
+function currentHost(progman) {
   // 24H2 : enfant de Progman.
   const child = FindWindowExW(progman, 0, 'WorkerW', null);
   if (child) return { host: child, mode: 'progman-child' };
@@ -73,8 +82,8 @@ function setChildStyle(h, child) {
 }
 
 // bounds en pixels physiques, relatifs au coin haut-gauche de l'écran virtuel.
-export function attachToDesktop(win, bounds) {
-  const found = findWallpaperHost();
+const watched = new WeakSet();
+export function attachToDesktop(win, bounds, found = findWallpaperHost()) {
   if (!found) throw new Error('Progman introuvable : Explorer ne tourne pas ?');
   const h = hwndOf(win);
   disableRoundedCorners(h);
@@ -83,8 +92,21 @@ export function attachToDesktop(win, bounds) {
   if (bounds) SetWindowPos(h, 0, bounds.x, bounds.y, bounds.width, bounds.height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
   clearWindowRegion(h);
   // Chromium peut remettre sa région après un redimensionnement : on la retire de nouveau.
-  win.on('resize', () => clearWindowRegion(h));
+  if (!watched.has(win)) { watched.add(win); win.on('resize', () => clearWindowRegion(h)); }
   return found.mode;
+}
+
+// État de la fenêtre sur le bureau (voir desktop-watch.mjs). Lecture seule.
+export function desktopStatus(win) {
+  const progman = FindWindowW('Progman', null);
+  const explorer = !!progman && !!(FindWindowExW(progman, 0, 'SHELLDLL_DefView', null) || currentHost(progman).mode === 'workerw-sibling');
+  const h = win && !win.isDestroyed() ? hwndOf(win) : 0;
+  if (!h || !IsWindow(h)) return { explorer, alive: false };
+  const parent = GetAncestor(h, 1); // GA_PARENT ; le bureau lui-même = pas attachée
+  return {
+    explorer, alive: true, parent: parent === GetDesktopWindow() ? 0 : parent,
+    host: explorer ? currentHost(progman).host : 0, visible: IsWindowVisible(h),
+  };
 }
 
 export function detachFromDesktop(win) {
