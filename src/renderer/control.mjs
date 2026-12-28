@@ -40,6 +40,14 @@ function render() {
   $('turnHead').checked = settings.turnHead !== false;
   $('gazeDistanceRow').hidden = $('turnHeadRow').hidden = !settings.lookAtCursor;
   $('floating').checked = !!settings.floating;
+  const sc = screensCfg();
+  $('screensRow').hidden = !navigator.platform.startsWith('Win') || displays.length < 2 || !!settings.floating;
+  $('screensMode').value = sc.mode;
+  $('screensMore').hidden = sc.mode === 'single';
+  $('screensCharacter').value = sc.character;
+  $('screensEveryRow').hidden = sc.character !== 'alternate';
+  if (document.activeElement !== $('screensEvery')) $('screensEvery').value = sc.every;
+  $('screensEvery').nextElementSibling.textContent = fmtTime($('screensEvery').value);
   $('startAtLogin').checked = !!settings.startAtLogin;
   $('updateMode').value = settings.updates ?? 'auto';
   $('speech').value = settings.speech ?? 'client';
@@ -53,6 +61,10 @@ function render() {
   $('displayId').value = String(settings.displayId ?? '');
 }
 
+const fmtTime = v => (v >= 60 ? `${Math.floor(v / 60)} min${v % 60 ? ` ${v % 60} s` : ''}` : `${v} s`);
+let displays = [];
+const screensCfg = () => ({ mode: 'single', character: 'alternate', every: 60, scenes: {}, ...state.settings.screens });
+const setScreens = patch => set({ screens: { ...screensCfg(), ...patch } });
 const set = patch => api.setSettings(patch).catch(e => status(e.message, true));
 
 for (const id of SLIDERS) {
@@ -65,6 +77,9 @@ $('followPod').onchange = e => set({ followPod: e.target.checked });
 // Linux is always floating: the choice only exists on Windows.
 $('floatingRow').hidden = !navigator.platform.startsWith('Win');
 $('floating').onchange = e => set({ floating: e.target.checked });
+$('screensMode').onchange = e => setScreens({ mode: e.target.value })?.then(loadScenes);
+$('screensCharacter').onchange = e => setScreens({ character: e.target.value });
+$('screensEvery').oninput = e => { e.target.nextElementSibling.textContent = fmtTime(e.target.value); setScreens({ every: Number(e.target.value) }); };
 $('lookAtCursor').onchange = e => set({ lookAtCursor: e.target.checked });
 $('turnHead').onchange = e => set({ turnHead: e.target.checked });
 $('startAtLogin').onchange = e => set({ startAtLogin: e.target.checked });
@@ -272,10 +287,25 @@ api.on('character:progress', p => { if (p.step !== 'done') status(p.step === 'do
 
 // ---- Staging ----
 async function loadScenes() {
-  const { list, active } = await api.scenesList().catch(() => ({ list: [], active: null }));
+  const { list, active, mode, screens } = await api.scenesList().catch(() => ({ list: [], active: null }));
+  renderOtherScenes(list, mode === 'different' ? screens : []);
   $('scenePick').replaceChildren(new Option('Aucune : arrière-plan simple', ''), ...list.map(x => new Option(x.name, x.id)));
   $('scenePick').value = active ?? '';
   renderSceneMode(active);
+}
+// One scene per screen: the usual list is for the main screen, one more for each other.
+function renderOtherScenes(list, screens) {
+  $('sceneLabel').textContent = screens.length ? t('Mise en scène : {screen}', { screen: screens[0].label }) : t('Mise en scène');
+  $('otherScenes').replaceChildren(...screens.slice(1).map(sc => {
+    const lab = document.createElement('label'), pick = document.createElement('select');
+    pick.append(new Option('Aucune : arrière-plan simple', ''), ...list.map(x => new Option(x.name, x.id)));
+    pick.value = sc.scene ?? '';
+    pick.onchange = () => api.sceneApply(pick.value || null, sc.id).then(() => status('Scène appliquée.')).catch(e => status(e.message, true));
+    const name = document.createElement('span');
+    name.textContent = t('Mise en scène : {screen}', { screen: sc.label });
+    lab.append(name, pick);
+    return lab;
+  }));
 }
 function renderSceneMode(active) {
   $('sceneNote').hidden = !active;
@@ -303,7 +333,7 @@ api.i18n().then(({ languages, preference }) => {
 });
 
 api.on('state', s => { state = s; render(); renderCurrentModel(); if (($('scenePick').value || null) !== (s.settings.scene ?? null)) loadScenes(); });
-const displays = await api.displays();
+displays = await api.displays();
 $('displayId').replaceChildren(new Option('Écran principal', ''), ...displays.map(d => new Option(d.label, String(d.id))));
 state = await api.state();
 render();

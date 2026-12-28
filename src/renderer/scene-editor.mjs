@@ -467,14 +467,26 @@ function renderAll() {
 
 // ---- Scenes: open, save, share -------------------------------------------------------------------
 let active = null;
+let screens = [], target = null; // several screens: the one previewed, which receives the scene
 async function refreshPicker() {
-  const { list, active: a } = await api.scenesList();
-  active = a;
+  const r = await api.scenesList(), list = r.list;
+  screens = r.screens ?? [];
+  // First display: the screen that already shows this scene.
+  if (!screens.some(s => s.id === target)) target = (screens.find(s => s.scene === id) ?? screens[0])?.id ?? null;
+  $('screenPick').hidden = screens.length < 2;
+  $('screenPick').replaceChildren(...screens.map(s => new Option(s.label, String(s.id))));
+  if (target !== null) $('screenPick').value = String(target);
+  const a = active = (r.mode === 'different' ? screens.find(s => s.id === target)?.scene : r.active) ?? null;
   $('scenePick').replaceChildren(...list.map(s => new Option(`${s.name}${s.id === a ? ' ✓' : ''}`, s.id)));
   if (id) $('scenePick').value = id;
   $('appliedBadge').hidden = id !== a;
   return list;
 }
+async function fitScreen() {
+  aspect = (await api.editorEnv(target)).aspect || 16 / 9;
+  layoutStage();
+}
+$('screenPick').onchange = e => { target = Number(e.target.value); fitScreen().then(refreshPicker).catch(fail); };
 function confirmDiscard() { return JSON.stringify(doc) === saved || confirm('La scène a des modifications non enregistrées. Les abandonner ?'); }
 async function open(sceneId) {
   const r = await api.sceneGet(sceneId);
@@ -508,7 +520,7 @@ async function save() {
 }
 $('saveBtn').onclick = () => save().catch(fail);
 $('applyBtn').onclick = async () => {
-  try { await save(); await api.sceneApply(id); await refreshPicker(); toast('Scène appliquée au fond d’écran.'); } catch (e) { fail(e); }
+  try { await save(); await api.sceneApply(id, target); await refreshPicker(); toast('Scène appliquée au fond d’écran.'); } catch (e) { fail(e); }
 };
 function blankScene(name = 'Nouvelle scène') {
   return {
@@ -609,5 +621,6 @@ window.addEventListener('beforeunload', e => { if (doc && JSON.stringify(doc) !=
   const list = await refreshPicker();
   const first = want && list.some(s => s.id === want) ? want : active && list.some(s => s.id === active) ? active : list[0]?.id;
   await open(first ?? await api.sceneCreate(blankScene('Ma première scène')));
+  await fitScreen();
   $('stageEmpty').hidden = true;
 })().catch(fail);

@@ -15,6 +15,8 @@ Code original de CVincent, voir [CodieHub](https://codiehub.com/en/workshop/work
 
 - **Personnage en fond d’écran** : modèle VRM rendu en 3D derrière les icônes, sur l’écran de ton choix.
 - **Tes modèles personnalisés** : l’app liste les tenues personnalisées de ton Pod et les télécharge en un clic.
+- **Rendu proche du Pod** : ombres et contours calculés comme sur l’appareil, avec les vraies couleurs des textures.
+- **Plusieurs écrans** (Windows) : la même scène partout ou une scène par écran, avec un personnage qui passe d’un écran à l’autre ou présent sur chacun.
 - **Suit ton Pod** : quand tu changes de personnage ou de tenue sur le Pod, le fond d’écran et la discussion changent aussi, et les messages écrits depuis le téléphone apparaissent dans la discussion ouverte.
 - **Position, zoom, rotation, arrière-plan** : ton fond d’écran actuel, une couleur, une image ou une **vidéo en boucle** (`.mp4`, `.webm`), avec réglage de la vitesse.
 - **Fenêtre de discussion** (`Ctrl+Alt+C`, ou l’icône de la barre des tâches) : écris à ton personnage et envoie-lui des **photos** (bouton 📎, `Ctrl+V` ou glisser-déposer) ou une capture d’écran. Ses réponses s’affichent au fur et à mesure. La voix sort **du PC** (bouche synchronisée sur le bureau) ou du Pod, au choix. L’historique est celui du Pod, avec les photos.
@@ -158,6 +160,15 @@ L’**éditeur de scène** (Réglages › Arrière-plan › 🎬 Éditeur de sc�
 
 **Ne partage que des images, vidéos et animations que tu as le droit de diffuser.**
 
+## Plusieurs écrans
+
+Réglages › **Fond d’écran** › **Plusieurs écrans** (sous Windows, avec au moins deux écrans, hors fenêtre flottante) :
+
+- **La même scène sur tous les écrans**, ou **une scène différente par écran**. Dans l’éditeur de scène, une liste choisit l’écran à préparer.
+- **Passe d’un écran à l’autre** : le personnage joue toutes les positions d’un écran, puis continue sur le suivant. Une position réglée sur « Rester en permanence » le garde sur place. Si son écran est caché, il va sur un écran visible.
+- **Présent sur chaque écran** : il est affiché partout. La voix, elle, ne sort qu’une fois.
+- « Ton fond d’écran actuel » montre la même image Windows sur tous les écrans.
+
 ## Pause automatique
 
 Réglages › **Performances**. Le fond d’écran s’arrête de lui-même quand personne ne le voit ou quand un autre programme a besoin de la machine, puis reprend tout seul.
@@ -175,7 +186,9 @@ Réglages › **Performances**. Le fond d’écran s’arrête de lui-même quan
 - La charge GPU est lue dans les compteurs de Windows (« GPU Engine », WDDM) : **NVIDIA, AMD et Intel**, sans pilote ni outil supplémentaire. Le fond d’écran ne se compte pas lui-même. Si les compteurs manquent, la règle GPU s’affiche « indisponible » et les autres continuent.
 - La section affiche en direct l’état (actif, ou en pause et pourquoi), la charge GPU et les programmes qui l’utilisent ; le bouton **+** en ajoute un à la liste.
 - En pause, plus rien n’est calculé : la dernière image reste affichée et les vidéos s’arrêtent. Au choix, l’animation peut plutôt **ralentir à 5 images/s**.
-- La connexion au Pod reste active. Si le personnage parle pendant une pause, il s’anime le temps de répondre.
+- Après **2 minutes de pause**, le modèle quitte la mémoire vidéo, qui reste libre pour le jeu. Il revient tout seul à la reprise.
+- Avec plusieurs écrans, **chacun a sa propre pause** : un jeu sur l’un laisse l’autre animé.
+- La connexion au Pod reste active : on entend toujours le personnage parler. Si l’écran est caché (jeu, fenêtre agrandie, session verrouillée), rien ne se réveille. S’il est visible et que le modèle est encore chargé, le personnage s’anime le temps de répondre.
 - Chaque pause et reprise est notée dans `%APPDATA%\codie-wallpaper\wallpaper.log`, avec la règle et le programme en cause.
 
 ## Personnage pour OBS

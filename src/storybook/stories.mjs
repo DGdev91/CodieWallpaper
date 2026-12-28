@@ -1,6 +1,8 @@
 // Storybook stories: a real page of the application + a fictional state.
 // No real data: demo Pod (Lilya), invented settings and figures.
 
+const DEMO_SCREENS = [{ id: 1, main: true, label: 'Écran 1', scene: 'demo-scene' }, { id: 2, main: false, label: 'Écran 2', scene: 'demo-2' }];
+
 export const BASE_SETTINGS = {
   model: { slot: 1, cloth: 1, character: 'Lilya', outfit: 'Lilya', vrm: 'C:\\demo\\Lilya.vrm', filename: 'Lilya.vrm' },
   followPod: true, displayId: null, startAtLogin: true, offsetX: 0.25, offsetY: 0, zoom: 1, rotationY: 0, lookAtCursor: true, turnHead: true, gazeDistance: 0.5,
@@ -103,6 +105,7 @@ export const STORIES = [
   { id: 'settings-connexion-none', group: 'Réglages', title: 'Connexion : aucun Pod', ...settingsPage('connexion'), device: { paired: false, count: 0 }, pods: [] },
   { id: 'settings-personnage', group: 'Réglages', title: 'Personnage', ...settingsPage('personnage') },
   { id: 'settings-wallpaper', group: 'Réglages', title: 'Fond d’écran', ...settingsPage('wallpaper') },
+  { id: 'settings-wallpaper-screens', group: 'Réglages', title: 'Fond d’écran : une scène par écran', ...settingsPage('wallpaper'), size: { width: 980, height: 1160 }, settings: { scene: 'demo-scene', screens: { mode: 'different', character: 'alternate', every: 90, scenes: {} } }, screens: DEMO_SCREENS },
   { id: 'settings-wallpaper-scene', group: 'Réglages', title: 'Fond d’écran : scène active', ...settingsPage('wallpaper'), settings: { scene: 'demo-scene' } },
   { id: 'settings-animations', group: 'Réglages', title: 'Animations', ...settingsPage('animations') },
   { id: 'settings-animations-emo', group: 'Réglages', title: 'Animations : visage des émotions', ...settingsPage('animations'), scrollTo: '#emoTable', wait: 2600 },
@@ -157,6 +160,8 @@ export const STORIES = [
   { id: 'welcome', group: 'Accueil', title: 'Premier démarrage', page: 'welcome.html', size: { width: 760, height: 620 }, settings: { welcomeDone: false } },
   { id: 'scene-editor-pose', group: 'Scènes', title: 'Éditeur : lecture d’une pose', page: 'scene-editor.html', query: { id: 'demo-scene' }, size: { width: 1280, height: 900 }, settings: { scene: 'demo-scene' }, actions: [['click', 'button[data-tab="character"]']], wait: 2500,
     scene: { name: 'Coucher de soleil', character: { cycle: 'sequence', spots: [{ id: 'a', name: 'Victoire', pose: { type: 'builtin', id: 'wave', playback: 'once' } }, { id: 'b', name: 'Repos', pose: { type: 'idle' } }] } } },
+  { id: 'scene-editor-screens', group: 'Scènes', title: 'Éditeur : une scène par écran', page: 'scene-editor.html', query: { id: 'demo-scene' }, size: { width: 1280, height: 900 }, settings: { scene: 'demo-scene', screens: { mode: 'different' } }, screens: DEMO_SCREENS, wait: 2500,
+    scene: { name: 'Coucher de soleil', character: { spots: [{ id: 'a', name: 'Fenêtre', pose: { type: 'idle' } }] } } },
   { id: 'scene-editor-gaze', group: 'Scènes', title: 'Éditeur : regard sur un point fixe', page: 'scene-editor.html', query: { id: 'demo-scene' }, size: { width: 1280, height: 900 }, settings: { scene: 'demo-scene' }, actions: [['click', 'button[data-tab="character"]']], wait: 2500,
     scene: { name: 'Coucher de soleil', character: { spots: [{ id: 'a', name: 'Fenêtre', pose: { type: 'idle' }, lookAtCursor: false, gaze: 'point', gazePoint: { x: 0.2, y: 0.3 } }] } } },
   { id: 'character', group: 'Personnage', title: 'Fiche du personnage', page: 'character.html', size: { width: 980, height: 760 } },

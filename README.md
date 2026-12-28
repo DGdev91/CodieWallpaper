@@ -18,6 +18,8 @@ Original code by CVincent, see [CodieHub](https://codiehub.com/en/workshop/works
 - **Character on the desktop**: a VRM model rendered in 3D behind the icons, on the screen of your choice, with position, zoom, rotation and background settings (your current wallpaper, a colour, an image or a looping video).
 - **Your custom models**: the app lists your Pod's custom outfits and downloads them in one click.
 - **Follows your Pod**: when you change the character or outfit on the Pod, the wallpaper and the chat window change too, and messages written on your phone appear in the open chat.
+- **Rendering close to the Pod**: shading and outlines computed as on the device, with the true colours of the textures.
+- **Multiple screens** (Windows): the same scene everywhere or one scene per screen, with a character that moves from one to the other or is present on each.
 - **Chat window** (`Ctrl+Alt+C`): streamed replies, photos and screenshots, and the Pod's own history. The voice plays on the PC, with lip sync, or on the Pod.
 - **PC microphone**: push to talk (even in game), toggle, hands-free or wake word (beta). The microphone is only open while listening.
 - **Emotions**: the character's face reacts to the emotion of its replies.
@@ -130,6 +132,15 @@ The scene editor composes a complete wallpaper:
 
 **Only share images, videos and animations you are allowed to distribute.**
 
+## Multiple screens
+
+Settings › **Wallpaper** › **Multiple screens** (on Windows, with at least two screens, not in the floating window):
+
+- **The same scene on all screens**, or **a different scene per screen**. In the scene editor, a list picks the screen you are preparing.
+- **Switch between screens**: the character plays every position of a screen, then moves on to the next one. A position set to stay permanently keeps her there. If her screen is hidden, she goes to a visible one.
+- **Present on every screen**: she is shown everywhere. The voice only plays once.
+- “Your current wallpaper” shows the same Windows image on every screen.
+
 ## Automatic pause
 
 Settings › **Performance**.
@@ -143,7 +154,11 @@ Settings › **Performance**.
 | GPU load | **Other** programs exceed the threshold (75% by default) for 3 s. | After 15 s below a lower threshold (25 points less) |
 | Applications | An app from your list is open, in the foreground, or **using the GPU** (more than 10%). | Immediately, or after 15 s of calm for GPU use |
 
-GPU load comes from Windows' own counters, or on Linux from `/proc` (AMD, Intel) and `nvidia-smi`, so it works with NVIDIA, AMD and Intel. The Pod connection stays open, and the character comes back to life while it speaks.
+GPU load comes from Windows' own counters, or on Linux from `/proc` (AMD, Intel) and `nvidia-smi`, so it works with NVIDIA, AMD and Intel. The Pod connection stays open.
+
+- After **2 minutes of pause**, the model leaves the video memory, which stays free for the game. It comes back by itself on resume.
+- With multiple screens, **each one has its own pause**: a game on one leaves the other animated.
+- You can always hear the character speak. On a hidden screen (game, maximized window, locked session), nothing wakes up. On a visible one, she comes back to life while speaking, as long as her model is still loaded.
 
 ## Character for OBS
 

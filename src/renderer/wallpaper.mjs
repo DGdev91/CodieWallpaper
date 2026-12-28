@@ -7,6 +7,7 @@ import { AlivePlayer } from './alive-player.mjs';
 import { Body } from './body.mjs';
 import { HeadTurn, screenTarget } from './gaze.mjs';
 import { applyPodToon } from './pod-toon.mjs';
+import { ModelRest, speaksUp } from './model-rest.mjs';
 import { TakeStore } from './take-store.mjs';
 import { Rig } from '../studio/rig.mjs';
 import { EXPRESSIONS } from '../studio/anim.mjs';
@@ -42,6 +43,12 @@ scene.add(lookTarget);
 let settings = null, vrm = null, loadedFile = null, modelHeight = 1.6;
 // Active staging (or null) and current position of the character.
 const stage = { scene: null, spot: 0, timer: null, swap: null, run: 0, pending: null, pinned: null, play: false, clips: new Map(), poseKey: null };
+// Several screens: is the character on this one (here), does she go to another one after
+// the positions (relay, or after `every` seconds without a scene), does the voice come
+// out of it. Preview, OBS and single screen: always here.
+const ALONE = { here: true, relay: false, every: 60, voice: true };
+let role = null;
+const away = { gone: false, timer: null, blank: false }; // gone: faded out, nothing left to draw; blank: here again, model not back yet
 const cursor = { x: 0.5, y: 0.4 };
 const clock = new THREE.Clock();
 let nextBlink = 2;
@@ -87,7 +94,8 @@ function playSegment(seg) {
     const src = voice.ctx.createBufferSource();
     src.buffer = buf;
     src.connect(voice.analyser);
-    voice.gain.gain.value = settings?.voiceVolume ?? 1;
+    // One screen plays the sound; the others only read it, to move the mouth.
+    voice.gain.gain.value = role?.voice === false ? 0 : settings?.voiceVolume ?? 1;
     const start = Math.max(voice.ctx.currentTime + 0.04, voice.next);
     src.start(start);
     voice.next = start + buf.duration;
@@ -230,8 +238,9 @@ function renderLayers() {
   renderer.domElement.style.zIndex = String(sc ? charIdx : 1);
   renderer.domElement.style.visibility = ch?.hidden ? 'hidden' : '';
   stage.charOpacity = ch?.opacity ?? 1;
-  renderer.domElement.style.opacity = String(stage.fading ? 0 : stage.charOpacity);
+  showCharacter();
 }
+function showCharacter() { renderer.domElement.style.opacity = String(stage.fading || away.blank || role?.here === false ? 0 : stage.charOpacity ?? 1); }
 // Parallax: the layers slide a little with the mouse.
 function parallax() {
   for (const rec of layerEls.values()) {
@@ -278,10 +287,10 @@ async function applyPose({ cut = false } = {}) {
     hold: pose.hold ?? null, playback, cut,
     // End of a non-looping animation: next position; if there is none, the character
     // fades out, reappears and the same animation starts again.
-    lead: next !== null && samePlace(next) ? BLEND : fadeTime(next ?? stage.spot, entry) / 2,
+    lead: next !== null && samePlace(next) && !passOver() ? BLEND : fadeTime(next ?? stage.spot, entry) / 2,
     onEnd: () => {
       if (stage.poseKey !== key) return; // another pose is arriving
-      goToSpot(nextSpot() ?? stage.spot); // recomputed: the scene may have been modified
+      moveOn();
     },
   });
   if (playsOnce()) clearTimeout(stage.timer);
@@ -310,20 +319,75 @@ function samePlace(i) {
 
 function scheduleSpot() {
   clearTimeout(stage.timer);
+  if (role?.here === false) return;
   // An animation played once decides the moment itself (see applyPose).
-  if (nextSpot() === null || playsOnce()) return;
-  stage.timer = setTimeout(() => {
-    const next = nextSpot();
-    if (next !== null) goToSpot(next);
-  }, (currentSpot()?.duration ?? 30) * 1000);
+  if ((nextSpot() === null && !passOver()) || playsOnce()) return;
+  stage.timer = setTimeout(moveOn, (currentSpot()?.duration ?? (stage.scene ? 30 : role.every)) * 1000);
+}
+// Several screens: have all the positions of this one been played? A position kept
+// permanently keeps her here.
+function passOver() {
+  if (!role?.relay || !role.here) return false;
+  const c = stage.scene?.character, n = c?.spots.length ?? 0;
+  if (currentSpot()?.stay) return false;
+  if (n < 2 || c.cycle === 'fixed') return true;
+  return c.cycle === 'random' ? stage.visits >= n : stage.spot === n - 1;
+}
+// End of a position: next one, or another screen after the last one. She never leaves
+// in the middle of a sentence, and stays if the other screens are hidden.
+async function moveOn() {
+  const run = stage.run, pose = stage.poseKey;
+  if (passOver() && !talkingNow() && await window.codie.screenDone().catch(() => false)) return;
+  if (run !== stage.run || pose !== stage.poseKey || role?.here === false) return; // changed in the meantime
+  const next = nextSpot();
+  if (next !== null) goToSpot(next);
+  else if (playsOnce()) goToSpot(stage.spot);
+  else if (talkingNow()) { clearTimeout(stage.timer); stage.timer = setTimeout(moveOn, 3000); }
+  else scheduleSpot();
+}
+// She leaves this screen (fade out, then nothing is drawn any more) or arrives on it (first
+// position, once the other screen has faded out).
+function setRole(next) {
+  const was = role;
+  role = { ...ALONE, ...next };
+  if (was && was.here === role.here) { if (was.relay !== role.relay || was.every !== role.every) scheduleSpot(); return; }
+  clearTimeout(away.timer);
+  const half = (stage.scene?.character.transition ?? 1) / 2;
+  renderer.domElement.style.setProperty('--fade', `${half}s`);
+  if (!role.here) {
+    clearTimeout(stage.timer); clearTimeout(stage.swap);
+    stage.run++; stage.fading = false; stage.pending = null;
+    showCharacter();
+    if (was) away.timer = setTimeout(() => { away.gone = true; }, half * 1000 + 50);
+    else away.gone = true;
+    return;
+  }
+  away.gone = false;
+  away.blank = !vrm; // unloaded: do not fade in the old image
+  if (!was) { scheduleSpot(); return; }
+  stage.fading = true;
+  stage.visits = 0; // goToSpot counts the first one
+  away.timer = setTimeout(() => {
+    if (stage.scene) {
+      const c = stage.scene.character;
+      goToSpot(c.cycle === 'random' ? Math.floor(Math.random() * c.spots.length) : 0, true);
+      renderer.domElement.style.setProperty('--fade', `${half}s`); // in place at once, but fades in
+      return;
+    }
+    stage.fading = false;
+    showCharacter();
+    scheduleSpot();
+  }, half * 1000);
 }
 // Position change: character fade, move, new pose. At the same place, the character
 // stays visible and goes from one pose to the other.
 function goToSpot(i, instant = false) {
+  if (role?.here === false) return;
   if (i >= (stage.scene?.character.spots.length ?? 0)) i = 0; // scene modified in the meantime
   clearTimeout(stage.timer);
   clearTimeout(stage.swap);
   const run = ++stage.run;
+  stage.visits = (stage.visits ?? 1) + 1;
   const blend = !instant && i !== stage.spot && samePlace(i);
   const t = instant || blend ? 0 : fadeTime(i);
   const canvas = renderer.domElement;
@@ -336,7 +400,7 @@ function goToSpot(i, instant = false) {
     applyPose({ cut: !blend }).finally(() => {
       if (run !== stage.run) return;
       stage.fading = false;
-      canvas.style.opacity = String(stage.charOpacity ?? 1);
+      showCharacter();
       scheduleSpot();
       playPending();
     });
@@ -348,7 +412,7 @@ function goToSpot(i, instant = false) {
 }
 
 // Animation requested during a fade: played as soon as the character is back.
-function playNow(id) { if (stage.fading) stage.pending = id; else playAnimation(id); }
+function playNow(id) { if (role?.here === false) return; if (stage.fading) stage.pending = id; else playAnimation(id); }
 function playAnimation(id) {
   if (!body?.alive) return motion?.play(id);
   const lib = items.some(a => a.id === id);
@@ -365,8 +429,8 @@ function applyScene(sc, preview) {
   const changed = sc?.id !== prevId;
   stage.scene = sc ?? null;
   // A position change in progress no longer concerns the new scene.
-  if (changed) { clearTimeout(stage.swap); stage.run++; stage.fading = false; stage.pending = null; stage.poseKey = null; }
-  if (!sc) { if (body && motion.fixed) body.cut = changed; motion?.setFixed(null, { cut: changed }); if (motion) motion.reactive = null; calm(false); stage.poseKey = null; clearTimeout(stage.timer); }
+  if (changed) { clearTimeout(stage.swap); stage.visits = 1; stage.run++; stage.fading = false; stage.pending = null; stage.poseKey = null; }
+  if (!sc) { if (body && motion.fixed) body.cut = changed; motion?.setFixed(null, { cut: changed }); if (motion) motion.reactive = null; calm(false); stage.poseKey = null; if (changed) clearTimeout(stage.timer); }
   renderLayers();
   if (sc) {
     document.body.style.backgroundImage = 'none';
@@ -380,7 +444,10 @@ function applyScene(sc, preview) {
     applyView();
     applyPose({ cut: changed });
     scheduleSpot();
-  } else applyView();
+  } else {
+    applyView();
+    if (changed) scheduleSpot();
+  }
 }
 
 // Background video: looped, muted, behind the 3D canvas.
@@ -406,10 +473,12 @@ function applyBackground(bg) {
 }
 video.addEventListener('error', () => console.error(`vidéo illisible : ${video.dataset.src} (code ${video.error?.code})`));
 
-async function loadModel(file) {
+let loading = 0; // models being loaded
+async function loadModel(file, { quiet = false } = {}) {
   if (!file || file === loadedFile) return;
   loadedFile = file;
-  msg.textContent = 'Chargement du modèle…';
+  if (!quiet) msg.textContent = 'Chargement du modèle…';
+  loading++;
   try {
     const buf = await window.codie.readModel(file);
     const loader = new GLTFLoader();
@@ -449,14 +518,46 @@ async function loadModel(file) {
     stage.clips.clear();
     stage.poseKey = null;
     applyPose({ cut: true });
+    if (away.blank) { away.blank = false; showCharacter(); }
     console.log(`modèle chargé : ${file} (VRM ${next.meta?.metaVersion}, hauteur ${modelHeight.toFixed(2)} m)`);
     applyView();
   } catch (e) {
     msg.textContent = t('Modèle illisible : {error}', { error: e.message });
     console.error('chargement du modèle', e);
     loadedFile = null;
-  }
+  } finally { loading--; }
 }
+// Long pause: geometry, textures and animations leave the memory.
+function unloadModel() {
+  motion.dispose();
+  scene.remove(vrm.scene);
+  const images = new Set();
+  vrm.scene.traverse(o => {
+    for (const m of [o.material].flat()) {
+      if (!m) continue;
+      for (const v of [...Object.values(m), ...Object.values(m.uniforms ?? {}).map(u => u?.value)]) if (v?.isTexture) images.add(v.source.data);
+    }
+  });
+  VRMUtils.deepDispose(vrm.scene);
+  for (const i of images) i?.close?.(); // decoded images: do not wait for the garbage collector
+  renderer.renderLists.dispose();
+  renderer.getContext().finish(); // nothing is drawn any more: without this, the driver keeps the deleted textures
+  vrm = motion = live = body = rig = headTurn = headTarget = null;
+  loadedFile = externalKey = null;
+  externalRun++;
+  store.clear();
+  stage.clips.clear();
+  stage.poseKey = null;
+  console.log('modèle déchargé (pause prolongée)');
+}
+const rest = new ModelRest();
+function checkRest() {
+  const paused = perf.paused && !perf.slow;
+  const todo = rest.update({ paused, held: paused && !awake(), ready: !!vrm && !loading, now: performance.now() });
+  if (todo === 'unload') unloadModel();
+  if (todo === 'load') loadModel(settings?.model?.vrm, { quiet: true });
+}
+setInterval(checkRest, 1000);
 
 
 let externalKey = null, externalRun = 0;
@@ -502,7 +603,7 @@ function headOnScreen() {
 }
 
 function presenceCheck(now) {
-  if (!settings?.animGreet || !motion || motion.current || !motion.mayReact || stage.fading || (body?.alive && !live.resting)) return;
+  if (role?.here === false || !settings?.animGreet || !motion || motion.current || !motion.mayReact || stage.fading || (body?.alive && !live.resting)) return;
   if (stage.scene && stage.scene.character.greet === false) return;
   const h = headOnScreen();
   const d = Math.hypot((cursor.x - h.x) * 1.6, cursor.y - h.y - 0.15);
@@ -579,10 +680,11 @@ function animate(t, dt) {
 }
 
 // Automatic pause (fullscreen, busy GPU…): no more rendering, videos stopped; the
-// last image stays displayed. Slowed down: 5 frames/s. When she speaks, she comes
-// back to life for the duration of the answer.
-const perf = { paused: false, slow: false, held: false };
+// last image stays displayed. Slowed down: 5 frames/s. When she speaks on a screen that
+// can be seen, she comes back to life for the duration of the answer; hidden, she is only heard.
+const perf = { paused: false, slow: false, held: false, reason: null };
 const talkingNow = () => speaking.on || voice.sources.size > 0;
+const awake = () => speaksUp({ talking: talkingNow(), reason: perf.reason, here: role?.here !== false, out: rest.out });
 function holdVideos(hold) {
   for (const v of document.querySelectorAll('video')) {
     if (hold) { if (!v.paused) v.pause(); } else if (v.paused && v.src && !v.hidden && v.style.display !== 'none') v.play().catch(() => {});
@@ -591,6 +693,9 @@ function holdVideos(hold) {
 window.codie.on('perf:pause', p => {
   perf.paused = !!p?.paused && !PREVIEW && !OBS;
   perf.slow = p?.action === 'slow';
+  perf.reason = p?.reason ?? null;
+  if (p?.restAfter !== undefined) rest.after = p.restAfter; // tests
+  checkRest();
 });
 
 const emo = { face: null, target: 0, level: 0, until: 0 };
@@ -598,7 +703,7 @@ const emo = { face: null, target: 0, level: 0, until: 0 };
 // position does not allow gestures. During a scene pose, the gesture plays on top,
 // without changing loop. True if a gesture is played.
 function react(port, { polite = false } = {}) {
-  if (!motion?.mayReact || !live) return false;
+  if (!motion?.mayReact || !live || role?.here === false || (perf.paused && !perf.slow && !awake())) return false;
   if (body.alive) return stage.fading ? false : !!live.react(port, { polite });
   if (polite && (motion.current || stage.fading)) return false;
   const id = live.director.sample(port);
@@ -662,17 +767,18 @@ window.codie.on('emotion', e => {
 
 let last = 0;
 function loop(now) {
-  const hold = perf.paused && !perf.slow && !talkingNow();
+  const hold = perf.paused && !perf.slow && !awake();
   if (hold !== perf.held) { perf.held = hold; holdVideos(hold); }
   if (hold) { holdVideos(true); setTimeout(() => requestAnimationFrame(loop), 250); return; }
   requestAnimationFrame(loop);
-  const fps = perf.paused && !talkingNow() ? 5 : settings?.fps ?? 30;
+  const fps = perf.paused && !awake() ? 5 : settings?.fps ?? 30;
   if (now - last < 1000 / fps - 2) return;
   last = now;
   const dt = Math.min(clock.getDelta(), 0.1);
   const t = clock.elapsedTime;
-  animate(t, dt);
   if (layerEls.size) parallax();
+  if (away.gone || !vrm) return; // on another screen, or unloaded: the last image stays
+  animate(t, dt);
   followWindow(dt);
   headTurn?.apply(headTarget, dt);
   vrm?.update(dt);
@@ -692,13 +798,18 @@ function onState(s) {
   stage.pick = s.preview?.pick ?? null;
   document.body.classList.toggle('picking', stage.pick === 'gaze');
   if (!s.scene) applyBackground(s.background);
+  const first = !role;
+  if (first) role = { ...ALONE, ...s.screen };
+  if (first && !role.here) away.gone = true;
   applyScene(s.scene ?? null, s.preview);
+  if (first) { showCharacter(); if (!s.scene) scheduleSpot(); } else setRole(s.screen);
   applyView();
-  if (settings.model?.vrm) loadModel(settings.model.vrm);
+  if (settings.model?.vrm) { if (!rest.out) loadModel(settings.model.vrm); }
   else msg.textContent = 'Aucun modèle : ouvre les réglages depuis l’icône de la barre des tâches.';
 }
 
 window.codie.on('state', onState);
+window.codie.on('screen:role', r => { if (role) setRole(r); });
 window.codie.on('cursor', c => { cursor.x = c.x; cursor.y = c.y; });
 window.codie.on('animations:changed', () => loadExternalAnimations(true).then(loadAlive));
 window.codie.on('alive:changed', loadAlive);
