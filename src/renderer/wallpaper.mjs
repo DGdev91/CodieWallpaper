@@ -5,6 +5,7 @@ import { VRMLookAtQuaternionProxy } from '@pixiv/three-vrm-animation';
 import { Motion, loadExternalClip, BLEND } from './motion.mjs';
 import { AlivePlayer } from './alive-player.mjs';
 import { Body } from './body.mjs';
+import { HeadTurn, screenTarget } from './gaze.mjs';
 import { TakeStore } from './take-store.mjs';
 import { Rig } from '../studio/rig.mjs';
 import { EXPRESSIONS } from '../studio/anim.mjs';
@@ -47,6 +48,7 @@ let motion = null;
 // Alive mode: diagram made in the studio (alive.json), played when no scene pose is
 // imposed.
 let live = null, body = null, rig = null, items = [];
+let headTurn = null, headTarget = null; // head turned towards the point looked at (null: pose alone)
 const heads = new Map();              // height of the head in each loop
 const night = { next: 0 };
 const store = new TakeStore({ model: () => ({ vrm, rig }), read: f => window.codie.readModel(f), clip: id => motion?.find(id)?.action.getClip() ?? null });
@@ -158,8 +160,8 @@ function applyView() {
 function currentSpot() { return stage.scene?.character.spots[stage.spot] ?? null; }
 function placement() {
   const sp = currentSpot();
-  if (sp) return { x: sp.x, y: sp.y, zoom: sp.zoom, rotation: sp.rotation, tilt: sp.tilt ?? 0, lookAtCursor: sp.lookAtCursor, gaze: sp.gaze ?? 'screen', gazePoint: sp.gazePoint ?? { x: 0.5, y: 0.4 } };
-  return { x: settings?.offsetX ?? 0, y: settings?.offsetY ?? 0, zoom: settings?.zoom ?? 1, rotation: settings?.rotationY ?? 0, tilt: 0, lookAtCursor: !!settings?.lookAtCursor, gaze: 'screen' };
+  if (sp) return { x: sp.x, y: sp.y, zoom: sp.zoom, rotation: sp.rotation, tilt: sp.tilt ?? 0, lookAtCursor: sp.lookAtCursor, turnHead: sp.turnHead !== false, gazeDistance: sp.gazeDistance ?? 0.5, gaze: sp.gaze ?? 'screen', gazePoint: sp.gazePoint ?? { x: 0.5, y: 0.4 } };
+  return { x: settings?.offsetX ?? 0, y: settings?.offsetY ?? 0, zoom: settings?.zoom ?? 1, rotation: settings?.rotationY ?? 0, tilt: 0, lookAtCursor: !!settings?.lookAtCursor, turnHead: settings?.turnHead !== false, gazeDistance: settings?.gazeDistance ?? 0.5, gaze: 'screen' };
 }
 
 // ---- Lighting -----------------------------------------------------------------
@@ -429,6 +431,7 @@ async function loadModel(file) {
     }
     rig = Rig.fromVRM(vrm); // before any animation: reads the rest pose
     store.clear();
+    headTurn = new HeadTurn(vrm);
     motion = new Motion(vrm, { log: m => console.log(m) });
     live = body = null;
     if (debugHold) { const [id, t] = debugHold.split('@'); motion.hold = { id, t: Number(t) || 1 }; }
@@ -551,17 +554,16 @@ function animate(t, dt) {
 
   // Gaze: the mouse, a fixed point of the screen, straight ahead (eyes centred) or towards the screen.
   const pl = placement();
-  const gaze = pl.lookAtCursor ? 'cursor' : pl.gaze;
+  // Choosing the fixed point in the preview: she follows the mouse until the click.
+  const picking = PREVIEW && stage.pick === 'gaze' && stage.hover;
+  const gaze = picking ? 'point' : pl.lookAtCursor ? 'cursor' : pl.gaze;
+  headTarget = null;
   if (vrm?.lookAt) vrm.lookAt.target = gaze === 'neutral' ? null : lookTarget;
   if (gaze === 'cursor' || gaze === 'point') {
-    const at = gaze === 'cursor' ? cursor : pl.gazePoint;
-    const ndc = new THREE.Vector3(at.x * 2 - 1, -(at.y * 2 - 1), 0.5).unproject(camera);
-    const dir = ndc.sub(camera.position).normalize();
-    // Point aimed at on a plane in front of the face: on the character's own plane, a few
-    // centimetres away from the eyes were enough to push them all the way.
-    const plane = Math.min(modelHeight * 0.5, camera.position.z * 0.5);
-    const pt = camera.position.clone().add(dir.multiplyScalar((camera.position.z - plane) / -dir.z));
-    lookTarget.position.lerp(pt, 0.15);
+    const at = gaze === 'cursor' || picking ? cursor : pl.gazePoint;
+    const head = vrm.humanoid.getNormalizedBoneNode('head')?.getWorldPosition(_head) ?? _head.set(sway.x, sway.y + modelHeight * 0.88, 0);
+    lookTarget.position.lerp(screenTarget(camera, head, at, pl.gazeDistance), 1 - Math.exp(-dt * 10));
+    if (pl.turnHead) headTarget = lookTarget.position;
   } else if (gaze === 'neutral') {
     // Without a target, the eyes gently return to the centre and follow the head.
     if (vrm?.lookAt) { vrm.lookAt.yaw *= 0.85; vrm.lookAt.pitch *= 0.85; }
@@ -569,7 +571,7 @@ function animate(t, dt) {
   } else {
     lookTarget.position.lerp(new THREE.Vector3(sway.x, sway.y + modelHeight * 0.9, 3), 0.1);
   }
-  if (PREVIEW) showGazeMarker(gaze === 'point' ? pl.gazePoint : null);
+  if (PREVIEW) showGazeMarker(picking ? cursor : gaze === 'point' ? pl.gazePoint : null);
   presenceCheck(performance.now());
   nightCheck(performance.now());
 }
@@ -670,7 +672,9 @@ function loop(now) {
   animate(t, dt);
   if (layerEls.size) parallax();
   followWindow(dt);
+  headTurn?.apply(headTarget, dt);
   vrm?.update(dt);
+  headTurn?.restore();
   renderer.render(scene, camera);
 }
 
@@ -708,7 +712,9 @@ window.codie.on('debug:hold', pose => { const [id, t] = pose.split('@'); if (mot
 if (PREVIEW) {
   // Left click: move; right click: rotate.
   const drag = { on: false, mode: 'move', x: 0, y: 0 };
+  document.documentElement.addEventListener('mouseleave', () => { stage.hover = false; });
   window.addEventListener('mousemove', e => {
+    stage.hover = true;
     cursor.x = e.clientX / window.innerWidth; cursor.y = e.clientY / window.innerHeight;
     if (!drag.on) return;
     const sp = currentSpot();
@@ -728,6 +734,7 @@ if (PREVIEW) {
     if (stage.pick === 'gaze' && e.button === 0) {
       const p = { x: Math.round(e.clientX / window.innerWidth * 1000) / 1000, y: Math.round(e.clientY / window.innerHeight * 1000) / 1000 };
       currentSpot().gazePoint = p;
+      stage.pick = null; // the editor confirms just after
       window.codie.previewEdit({ spot: stage.spot, gazePoint: p });
       return;
     }

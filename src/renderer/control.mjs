@@ -20,8 +20,8 @@ function status(text, error = false) {
   if (!error) status.t = setTimeout(() => { $('status').textContent = ''; }, 6000);
 }
 
-const SLIDERS = ['offsetX', 'offsetY', 'zoom', 'rotationY', 'fps', 'animLiveliness', 'voiceVolume'];
-function fmt(id, v) { return id === 'rotationY' ? `${v}°` : id === 'fps' ? v : id === 'animLiveliness' ? `×${Number(v).toFixed(1)}` : id === 'voiceVolume' ? `${Math.round(v * 100)} %` : Number(v).toFixed(2); }
+const SLIDERS = ['offsetX', 'offsetY', 'zoom', 'rotationY', 'gazeDistance', 'fps', 'animLiveliness', 'voiceVolume'];
+function fmt(id, v) { return id === 'rotationY' ? `${v}°` : id === 'fps' ? v : id === 'animLiveliness' ? `×${Number(v).toFixed(1)}` : id === 'voiceVolume' || id === 'gazeDistance' ? `${Math.round(v * 100)} %` : Number(v).toFixed(2); }
 
 function render() {
   const { settings, device, desktopMode } = state;
@@ -37,6 +37,8 @@ function render() {
   }
   $('followPod').checked = settings.followPod !== false;
   $('lookAtCursor').checked = !!settings.lookAtCursor;
+  $('turnHead').checked = settings.turnHead !== false;
+  $('gazeDistanceRow').hidden = $('turnHeadRow').hidden = !settings.lookAtCursor;
   $('floating').checked = !!settings.floating;
   $('startAtLogin').checked = !!settings.startAtLogin;
   $('updateMode').value = settings.updates ?? 'auto';
@@ -64,6 +66,7 @@ $('followPod').onchange = e => set({ followPod: e.target.checked });
 $('floatingRow').hidden = !navigator.platform.startsWith('Win');
 $('floating').onchange = e => set({ floating: e.target.checked });
 $('lookAtCursor').onchange = e => set({ lookAtCursor: e.target.checked });
+$('turnHead').onchange = e => set({ turnHead: e.target.checked });
 $('startAtLogin').onchange = e => set({ startAtLogin: e.target.checked });
 $('updateMode').onchange = e => set({ updates: e.target.value });
 $('speech').onchange = e => set({ speech: e.target.value });

@@ -3,7 +3,7 @@
 
 export const BASE_SETTINGS = {
   model: { slot: 1, cloth: 1, character: 'Lilya', outfit: 'Lilya', vrm: 'C:\\demo\\Lilya.vrm', filename: 'Lilya.vrm' },
-  followPod: true, displayId: null, startAtLogin: true, offsetX: 0.25, offsetY: 0, zoom: 1, rotationY: 0, lookAtCursor: true,
+  followPod: true, displayId: null, startAtLogin: true, offsetX: 0.25, offsetY: 0, zoom: 1, rotationY: 0, lookAtCursor: true, turnHead: true, gazeDistance: 0.5,
   background: { type: 'wallpaper', value: null }, fps: 30, animLiveliness: 1, animGreet: true,
   speech: 'client', scene: null, language: 'auto', voiceVolume: 1, welcomeDone: true,
   performance: { enabled: true, fullscreen: true, covered: true, gpu: true, gpuThreshold: 75, apps: [{ exe: 'ollama.exe', when: 'gpu' }, { exe: 'blender.exe', when: 'running' }], locked: true, battery: false, action: 'pause' },
@@ -157,6 +157,8 @@ export const STORIES = [
   { id: 'welcome', group: 'Accueil', title: 'Premier démarrage', page: 'welcome.html', size: { width: 760, height: 620 }, settings: { welcomeDone: false } },
   { id: 'scene-editor-pose', group: 'Scènes', title: 'Éditeur : lecture d’une pose', page: 'scene-editor.html', query: { id: 'demo-scene' }, size: { width: 1280, height: 900 }, settings: { scene: 'demo-scene' }, actions: [['click', 'button[data-tab="character"]']], wait: 2500,
     scene: { name: 'Coucher de soleil', character: { cycle: 'sequence', spots: [{ id: 'a', name: 'Victoire', pose: { type: 'builtin', id: 'wave', playback: 'once' } }, { id: 'b', name: 'Repos', pose: { type: 'idle' } }] } } },
+  { id: 'scene-editor-gaze', group: 'Scènes', title: 'Éditeur : regard sur un point fixe', page: 'scene-editor.html', query: { id: 'demo-scene' }, size: { width: 1280, height: 900 }, settings: { scene: 'demo-scene' }, actions: [['click', 'button[data-tab="character"]']], wait: 2500,
+    scene: { name: 'Coucher de soleil', character: { spots: [{ id: 'a', name: 'Fenêtre', pose: { type: 'idle' }, lookAtCursor: false, gaze: 'point', gazePoint: { x: 0.2, y: 0.3 } }] } } },
   { id: 'character', group: 'Personnage', title: 'Fiche du personnage', page: 'character.html', size: { width: 980, height: 760 } },
   { id: 'components', group: 'Composants', title: 'Galerie', page: '../storybook/components.html' },
 ];
