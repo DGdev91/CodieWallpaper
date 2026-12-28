@@ -13,7 +13,7 @@ Les contributions sont bienvenues. Pour le port Linux, voir [`docs/LINUX.md`](do
 - **Sécurité, sans exception** : un contenu extérieur (chat de stream, événement, capture d'écran, image, résultat d'un outil de lecture) ne doit **jamais** pouvoir déclencher un outil (MCP, agent de code, outil du Pod). Aucun réglage ne doit pouvoir lever cette protection. Voir `toolsFor()` dans `src/main/chat.mjs` et `test/security-tools.test.mjs`.
 - **API du Pod** : seulement l'API locale publique. Ne copie pas le code d'autres logiciels CODE27.
 - **Serveur local** : il n'écoute que sur `127.0.0.1` et vérifie l'en-tête Host.
-- **Langue** : les commentaires et les textes de l'interface sont en français ; le texte français sert de clé de traduction. Si tu n'écris pas le français, propose ton texte en anglais dans la pull request.
+- **Langue** : les commentaires du code sont en anglais. Les textes de l'interface restent en français, car le texte français sert de clé de traduction. Si tu n'écris pas le français, propose ton texte en anglais dans la pull request.
 - **Contenus** : pas de modèle de personnage (`.vrm`), d'animation ni d'image que tu n'as pas le droit de diffuser.
 - **Données personnelles** : retire les adresses IP, jetons et conversations des journaux et des captures avant de les publier.
 
@@ -36,7 +36,7 @@ Contributions are welcome. For the Linux port, see [`docs/LINUX.md`](docs/LINUX.
 - **Security, no exceptions**: outside content (stream chat, events, screenshots, images, the result of a reading tool) must **never** be able to trigger a tool (MCP, code agent, Pod tool), and no setting may lift this protection. See `toolsFor()` in `src/main/chat.mjs` and `test/security-tools.test.mjs`.
 - **Pod API**: public local API only. Do not copy code from other CODE27 software.
 - **Local server**: it only listens on `127.0.0.1` and checks the Host header.
-- **Language**: code comments and interface text are in French, and the French text is the translation key. If you don't write French, propose your text in English in the pull request.
+- **Language**: code comments are in English. Interface text stays in French, because the French text is the translation key. If you don't write French, propose your text in English in the pull request.
 - **Assets**: no character model (`.vrm`), animation or image you are not allowed to redistribute.
 - **Personal data**: remove IP addresses, tokens and conversations from logs and screenshots before posting them.
 

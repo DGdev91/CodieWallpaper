@@ -44,7 +44,7 @@ Code original de CVincent, voir [CodieHub](https://codiehub.com/en/workshop/work
 - **Accueil** : au premier démarrage, une scène par défaut et, une fois le Pod appairé, le choix du personnage à afficher.
 - **Le Pod est trouvé tout seul sur le réseau** (mDNS), même si son adresse IP change.
 - **Mises à jour automatiques** depuis les releases GitHub (application installée seulement) : installer automatiquement, avertir seulement ou ne pas vérifier.
-- **5 langues** : français, English, 日本語, 简体中文, Español (Réglages › menu de langue ; par défaut, la langue de Windows).
+- **9 langues** : français, English, 日本語, 简体中文, Español, Italiano, Deutsch, Português (Brésil), 한국어 (Réglages › menu de langue ; par défaut, la langue du système).
 
 ## Linux (AppImage)
 
