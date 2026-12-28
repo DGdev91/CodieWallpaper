@@ -4,7 +4,8 @@ import { McpManager } from '../src/main/mcp-host.mjs';
 import { startOAuthServer } from './fixtures/mcp-oauth-server.mjs';
 
 test('connexion par compte : NEEDS_LOGIN sans navigateur, puis connexion, puis jetons réutilisés', async () => {
-  const srv = await startOAuthServer({ mcpPort: 39811, authPort: 39812 });
+  // Below 32768: Linux may hand out any higher port to the connections of the other tests.
+  const srv = await startOAuthServer({ mcpPort: 19811, authPort: 19812 });
   const saved = {};
   const store = { get: () => saved, set: patch => Object.assign(saved, patch) };
   let opened = 0;

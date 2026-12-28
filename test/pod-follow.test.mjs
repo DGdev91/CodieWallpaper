@@ -32,7 +32,7 @@ test('séquence réelle du Pod (versions réutilisées) : un seul changement, à
   await wait(50);
   assert.deepEqual(s.log, []);
   s.f.onEvent({ slot_number: 4, cloth_number: 1, loading: false, version: 7 });
-  await wait(60);
+  await wait(300);
   assert.deepEqual(s.log, ['discussion 4:1', 'modèle 4:1']);
 });
 
@@ -69,7 +69,7 @@ test('modèle indisponible : réessayé, sans recharger la discussion deux fois'
   const s = setup({ pod: { device: 'p', slot: 2, cloth: 1 }, show: async () => { if (++n === 1) throw new Error('réseau'); } });
   await s.f.check();
   assert.equal(s.saved.slot, 4);
-  await wait(80);
+  await wait(300);
   assert.equal(n, 2);
   assert.equal(s.saved.slot, 2);
   assert.deepEqual(s.log, ['discussion 2:1']);
@@ -92,7 +92,8 @@ test('événements : abonnement, réabonnement après coupure, sujets inconnus i
   });
   const ev = new PodEvents({ dev: () => ({ host: '127.0.0.1', port: wss.address().port, signedWsQuery: () => 's=1' }), topics: ['character_model'], onEvent: (t, d) => got.push([t, d.slot_number]), onReady: () => ready++ });
   ev.start();
-  await wait(1500);
+  for (let i = 0; i < 100 && ready < 2; i++) await wait(100); // up to 10 s on a slow machine
+  await wait(100);
   ev.stop(); wss.close();
   assert.deepEqual(subs, [['character_model'], ['character_model']]);
   assert.deepEqual(got, [['character_model', 1], ['character_model', 2]]);
@@ -103,7 +104,7 @@ test('liaison morte (aucune réponse aux pings) : coupée', async () => {
   const calls = [], on = {};
   const ws = { OPEN: 1, readyState: 1, on: (e, f) => { (on[e] ??= []).push(f); }, ping: () => calls.push('ping'), terminate: () => { calls.push('terminate'); on.close.forEach(f => f()); } };
   keepAlive(ws, { every: 15 });
-  await wait(80);
+  await wait(300);
   assert.deepEqual(calls, ['ping', 'terminate']);
 });
 
