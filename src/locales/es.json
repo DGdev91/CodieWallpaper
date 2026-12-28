@@ -2597,6 +2597,8 @@
   "Zoom de la frise : molette sur la frise (Maj + molette ou bouton droit glissé pour naviguer), touches + et −, 0 pour tout voir": "Zoom de la línea de tiempo: rueda sobre la línea de tiempo (Mayús + rueda o botón derecho arrastrado para navegar), teclas + y −, 0 para ver todo",
   "Zoomer (molette)": "Acercar (rueda)",
   "Zoomer la frise (+)": "Acercar la línea de tiempo (+)",
+  "Personnage dans une fenêtre flottante, au lieu du fond d’écran": "Personaje en una ventana flotante en lugar del fondo de pantalla",
+  "La fenêtre se déplace à la souris ; taille et premier plan se règlent par clic droit sur l’icône de la barre des tâches. Arrière-plan, scènes et position horizontale / verticale ne s’appliquent pas.": "La ventana se mueve con el ratón; el tamaño y el primer plano se ajustan con clic derecho en el icono de la barra de tareas. El fondo, las escenas y la posición horizontal / vertical no se aplican.",
   "le port {port} est déjà utilisé": "el puerto {port} ya está en uso",
   "Personnage {n}": "Personaje {n}",
   "tenue {n}": "atuendo {n}",

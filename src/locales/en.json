@@ -2597,6 +2597,8 @@
   "Zoom de la frise : molette sur la frise (Maj + molette ou bouton droit glissé pour naviguer), touches + et −, 0 pour tout voir": "Timeline zoom: scroll wheel on the timeline (Shift + scroll or right-click drag to navigate), + and − keys, 0 to view all",
   "Zoomer (molette)": "Zoom (scroll wheel)",
   "Zoomer la frise (+)": "Zoom in the timeline (+)",
+  "Personnage dans une fenêtre flottante, au lieu du fond d’écran": "Character in a floating window instead of the wallpaper",
+  "La fenêtre se déplace à la souris ; taille et premier plan se règlent par clic droit sur l’icône de la barre des tâches. Arrière-plan, scènes et position horizontale / verticale ne s’appliquent pas.": "Drag the window with the mouse; right-click the taskbar icon to set its size and keep it on top. Background, scenes and horizontal / vertical position do not apply.",
   "le port {port} est déjà utilisé": "port {port} is already in use",
   "Personnage {n}": "Character {n}",
   "tenue {n}": "outfit {n}",

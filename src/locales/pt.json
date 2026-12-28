@@ -2638,5 +2638,7 @@
   "segment {i} introuvable (0 à {max})": "segmento {i} não encontrado (0 a {max})",
   "modèle inconnu : {name}": "modelo desconhecido: {name}",
   "calque {id} introuvable": "camada {id} não encontrada",
-  "commande inconnue : {name}": "comando desconhecido: {name}"
+  "commande inconnue : {name}": "comando desconhecido: {name}",
+  "Personnage dans une fenêtre flottante, au lieu du fond d’écran": "Personagem em uma janela flutuante, em vez do papel de parede",
+  "La fenêtre se déplace à la souris ; taille et premier plan se règlent par clic droit sur l’icône de la barre des tâches. Arrière-plan, scènes et position horizontale / verticale ne s’appliquent pas.": "A janela pode ser movida com o mouse; o tamanho e o primeiro plano são ajustados com o botão direito no ícone da barra de tarefas. Plano de fundo, cenas e posição horizontal / vertical não se aplicam."
 }

@@ -79,6 +79,7 @@ const DEFAULTS = {
   displayLabel: null,     // name of the chosen monitor, in case its id changes (driver, cable)
   updates: 'auto',        // updates: auto | notify (only warn) | off
   startAtLogin: false,    // launch at system startup (reflects the system setting)
+  floating: false,        // Windows: character in a floating window instead of the wallpaper (Linux: always)
   offsetX: 0.25,          // -1..1, fraction of the width
   offsetY: 0,             // -1..1, fraction of the height
   zoom: 1,                // 0.3..4
@@ -255,9 +256,10 @@ function physicalBounds(d) {
   return { x: r.x - minX, y: r.y - minY, width: r.width, height: r.height };
 }
 
-// ---- Linux: the character alone, placed on the desktop -------------------------------------
-// The system wallpaper is not replaced: a transparent window, which can be moved
-// with the mouse, shows only the character.
+// ---- Floating character ---------------------------------------------------------------
+// The system wallpaper is not replaced: a transparent window, moved with the mouse,
+// shows only the character. Always on Linux, optional on Windows.
+const floating = () => LINUX || !!settings.floating;
 const CHARACTER_TITLE = 'Codie Character';
 const CHARACTER_SIZES = { s: [300, 500], m: [420, 700], l: [600, 1000] };
 let kwinBridge = null, characterRect = null, characterRev = 0;
@@ -280,7 +282,7 @@ function rememberCharacter(rect) {
   saveSettings();
 }
 // Framing specific to the window: character centred, no scenery nor background.
-const overlayState = s => (LINUX ? { ...s, settings: { ...s.settings, offsetX: 0, offsetY: 0, scene: null }, background: { type: 'transparent' }, scene: null } : s);
+const overlayState = s => (floating() ? { ...s, settings: { ...s.settings, offsetX: 0, offsetY: 0, scene: null }, background: { type: 'transparent' }, scene: null } : s);
 function sendCursor(p, b) {
   wallpaperWin?.webContents.send('cursor', { x: (p.x - b.x) / b.width, y: (p.y - b.y) / b.height });
 }
@@ -291,10 +293,13 @@ function createCharacterOverlay() {
   characterRev++;
   const win = wallpaperWin = new BrowserWindow({
     ...g, title: CHARACTER_TITLE, transparent: true, frame: false, hasShadow: false, resizable: false, maximizable: false,
-    fullscreenable: false, skipTaskbar: true, show: false, backgroundColor: '#00000000', icon: ICON,
+    // thickFrame: without it, Windows keeps an invisible 8 px border around the window.
+    fullscreenable: false, skipTaskbar: true, thickFrame: false, show: false, backgroundColor: '#00000000', icon: ICON,
     webPreferences: { preload: PRELOAD, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' },
   });
   win.setMenu(null);
+  // Windows: a right click on a drag region would open the system menu (with "Close").
+  win.on('system-context-menu', e => e.preventDefault());
   win.on('page-title-updated', e => e.preventDefault()); // the KWin script recognises the window by its title
   win.on('closed', () => { if (wallpaperWin === win) wallpaperWin = null; });
   win.webContents.on('console-message', (_e, level, message, line, source) => {
@@ -303,7 +308,7 @@ function createCharacterOverlay() {
   win.loadFile(R('wallpaper.html'), { query: { overlay: '1' } });
   win.once('ready-to-show', () => {
     win.showInactive();
-    desktopMode = KWIN ? 'kwin' : 'x11';
+    desktopMode = KWIN ? 'kwin' : WIN ? 'floating' : 'x11';
     if (KWIN) {
       kwinBridge ??= new KwinBridge({
         title: CHARACTER_TITLE,
@@ -315,7 +320,7 @@ function createCharacterOverlay() {
       });
       kwinBridge.start().catch(e => { desktopMode = `erreur: ${e.message}`; fs.appendFileSync(path.join(appHome(), 'wallpaper.log'), `kwin : ${e.message}\n`); });
     } else {
-      placeX11(win);
+      placeWindow(win);
       win.on('move', () => rememberCharacter(win.getBounds()));
     }
     pushState();
@@ -323,8 +328,9 @@ function createCharacterOverlay() {
   });
 }
 // Without KWin: position and stacking level requested from the window manager.
-function placeX11(win) {
+function placeWindow(win) {
   win.setBounds(characterGeometry());
+  if (WIN) { win.setAlwaysOnTop(!!settings.characterAbove); return; }
   try { setStacking(win, !!settings.characterAbove); }
   catch (e) { win.setAlwaysOnTop(!!settings.characterAbove); fs.appendFileSync(path.join(appHome(), 'wallpaper.log'), `x11 : ${e.message}\n`); }
 }
@@ -332,11 +338,12 @@ function placeX11(win) {
 function placeCharacter() {
   if (!wallpaperWin || wallpaperWin.isDestroyed()) return;
   characterRev++;
-  if (!KWIN) placeX11(wallpaperWin);
+  if (!KWIN) placeWindow(wallpaperWin);
 }
 
 function createWallpaper() {
-  if (LINUX) return createCharacterOverlay();
+  placedAt = null;
+  if (floating()) return createCharacterOverlay();
   const d = targetDisplay();
   wallpaperWin = new BrowserWindow({
     x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height,
@@ -403,7 +410,7 @@ function createWallpaper() {
 
 let placedAt = null;
 function placeWallpaper() {
-  if (LINUX) { placeCharacter(); if (!chosenDisplay()) waitForChosenDisplay(); return; }
+  if (floating()) { placeCharacter(); if (!chosenDisplay()) waitForChosenDisplay(); return; }
   // Not attached to the desktop yet: ready-to-show will place the window.
   if (!wallpaperWin || wallpaperWin.isDestroyed() || !placedAt) return;
   const bounds = physicalBounds(targetDisplay());
@@ -420,7 +427,7 @@ function placeWallpaper() {
 setInterval(() => {
   // KWin: the mouse position arrives through the script (Wayland does not give it).
   if (KWIN || !wallpaperWin || wallpaperWin.isDestroyed() || !settings.lookAtCursor || perfPause.paused) return;
-  sendCursor(screen.getCursorScreenPoint(), LINUX ? wallpaperWin.getBounds() : targetDisplay().bounds);
+  sendCursor(screen.getCursorScreenPoint(), floating() ? wallpaperWin.getBounds() : targetDisplay().bounds);
 }, 50);
 
 // Settings: central point, one page per topic (page = connection, streaming…).
@@ -931,8 +938,8 @@ function createTray() {
     { label: t('Éditeur de scène…'), click: () => createEditor(settings.scene ?? null) },
     { label: t('Studio d’animation…'), click: createStudio },
     { label: t('Jeu du Fou…'), click: createFool },
-    ...(LINUX ? [
-      { label: t('Toujours au premier plan'), type: 'checkbox', checked: !!settings.characterAbove, click: item => { settings.characterAbove = item.checked; saveSettings(); placeCharacter(); } },
+    ...(floating() ? [
+      { label: t('Toujours au premier plan'), type: 'checkbox', checked: !!settings.characterAbove, click: item => { settings.characterAbove = item.checked; saveSettings(); placeCharacter(); perf.reconfigure(); } },
       { label: t('Taille du personnage'), submenu: [['s', t('Petit')], ['m', t('Moyen')], ['l', t('Grand')]].map(([id, label]) => ({ label, type: 'radio', checked: (settings.characterSize ?? 'm') === id, click: () => { settings.characterSize = id; saveSettings(); placeCharacter(); } })) },
     ] : []),
     { label: t('Recharger le fond d’écran'), click: () => { wallpaperWin?.destroy(); createWallpaper(); } },
@@ -1434,11 +1441,12 @@ ipcMain.handle('activity:list', (_e) => ({ ok: true, data: activity }));
 let perfPause = { paused: false, action: 'pause', reason: null, detail: null };
 function sendPerfPause() { wallpaperWin?.webContents.send('perf:pause', perfPause); }
 const perf = new PerformanceMonitor({
-  config: () => ({ ...DEFAULTS.performance, ...settings.performance }),
+  // Windows, floating and always on top: a maximized window does not hide the character.
+  config: () => ({ ...DEFAULTS.performance, ...settings.performance, ...(WIN && settings.floating && settings.characterAbove ? { covered: false } : {}) }),
   // Wallpaper screen, in physical pixels (Windows screen coordinates).
   target: () => {
     if (!wallpaperWin || wallpaperWin.isDestroyed()) return null;
-    const d = LINUX && characterRect ? screen.getDisplayMatching(characterRect) : targetDisplay();
+    const d = floating() && characterRect ? screen.getDisplayMatching(characterRect) : targetDisplay();
     if (!WIN) return { monitor: d.bounds, work: d.workArea };
     return { monitor: screen.dipToScreenRect(null, d.bounds), work: screen.dipToScreenRect(null, d.workArea) };
   },
@@ -1561,8 +1569,10 @@ ipcMain.handle('settings:set', ok(patch => {
     setStartAtLogin(patch.startAtLogin);
     patch = { ...patch, startAtLogin: isStartAtLogin() };
   }
+  const modeChanged = patch.floating !== undefined && !!patch.floating !== !!settings.floating;
   settings = { ...settings, ...patch };
   saveSettings();
+  if (modeChanged && WIN) { wallpaperWin?.destroy(); createWallpaper(); createTray(); perf.reconfigure(); }
   if (displayChanged) { delete settings.characterPos; placeWallpaper(); }
   if (patch.screenShare) { share.reconfigure(); syncOverlay(); }
   if (patch.performance) perf.reconfigure();

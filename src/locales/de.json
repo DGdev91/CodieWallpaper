@@ -2638,5 +2638,7 @@
   "segment {i} introuvable (0 à {max})": "Segment {i} nicht gefunden (0 bis {max})",
   "modèle inconnu : {name}": "unbekannte Vorlage: {name}",
   "calque {id} introuvable": "Ebene {id} nicht gefunden",
-  "commande inconnue : {name}": "unbekannter Befehl: {name}"
+  "commande inconnue : {name}": "unbekannter Befehl: {name}",
+  "Personnage dans une fenêtre flottante, au lieu du fond d’écran": "Figur in einem schwebenden Fenster statt als Hintergrundbild",
+  "La fenêtre se déplace à la souris ; taille et premier plan se règlent par clic droit sur l’icône de la barre des tâches. Arrière-plan, scènes et position horizontale / verticale ne s’appliquent pas.": "Das Fenster lässt sich mit der Maus verschieben; Größe und Vordergrund stellst du per Rechtsklick auf das Symbol in der Taskleiste ein. Hintergrund, Szenen und horizontale / vertikale Position gelten hier nicht."
 }

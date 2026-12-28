@@ -2597,6 +2597,8 @@
   "Zoom de la frise : molette sur la frise (Maj + molette ou bouton droit glissé pour naviguer), touches + et −, 0 pour tout voir": "タイムラインのズーム：タイムライン上でマウスホイール（シフト＋マウスホイールまたは右ドラッグでナビゲーション）、＋および－キー、0で全体表示",
   "Zoomer (molette)": "ズーム（ホイール）",
   "Zoomer la frise (+)": "タイムラインをズームイン (+)",
+  "Personnage dans une fenêtre flottante, au lieu du fond d’écran": "壁紙の代わりにフローティングウィンドウにキャラクターを表示",
+  "La fenêtre se déplace à la souris ; taille et premier plan se règlent par clic droit sur l’icône de la barre des tâches. Arrière-plan, scènes et position horizontale / verticale ne s’appliquent pas.": "ウィンドウはマウスでドラッグして移動できます。サイズと最前面表示はタスクバーのアイコンを右クリックして設定します。背景、シーン、水平・垂直位置は適用されません。",
   "le port {port} est déjà utilisé": "ポート {port} はすでに使用されています",
   "Personnage {n}": "キャラクター {n}",
   "tenue {n}": "衣装 {n}",
