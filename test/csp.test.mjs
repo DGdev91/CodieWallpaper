@@ -1,5 +1,5 @@
-// L'importmap de wallpaper.html est autorisé par son empreinte dans la CSP :
-// modifier l'un sans l'autre empêche le fond d'écran de démarrer.
+// The importmap of wallpaper.html is allowed by its hash in the CSP: changing one
+// without the other prevents the wallpaper from starting.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

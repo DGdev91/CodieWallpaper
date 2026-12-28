@@ -1,12 +1,12 @@
-// Appel signé ponctuel, exécuté dans Electron pour lire l'identifiant chiffré.
-//   npx electron scripts/electron-cli.mjs GET /character/model/animation-bindings [json] [--out fichier]
+// One-off signed call, run inside Electron to read the encrypted credential.
+//   npx electron scripts/electron-cli.mjs GET /character/model/animation-bindings [json] [--out file]
 import { app, safeStorage } from 'electron';
 import fs from 'node:fs';
 import { Device, API, setProtector, appHome } from '../src/shared/device.mjs';
 import * as vault from '../src/main/vault.mjs';
 
 app.disableHardwareAcceleration();
-// Même dossier que l'app : la clé de safeStorage y est stockée.
+// Same folder as the app: the safeStorage key is stored there.
 app.setPath('userData', (await import('../src/shared/device.mjs')).appHome());
 const args = process.argv.slice(process.argv.findIndex(a => a.endsWith('electron-cli.mjs')) + 1);
 const outIdx = args.indexOf('--out');

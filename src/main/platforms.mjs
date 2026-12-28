@@ -1,22 +1,23 @@
-// Plateformes de stream (bêta) : bot Twitch (réponses écrites), YouTube (chat
-// d'un live), Kick (lecture du chat, non officielle), Streamer.bot (relais
-// local de plusieurs plateformes). Chaque adaptateur produit des messages au
-// format de twitch.mjs (kind 'msg' | 'event'), avec `platform`.
-// Tout ce qui arrive d'une plateforme est du contenu extérieur (règle de sécurité) :
-// il ne sert qu'à des tours sans outils.
+// Stream platforms (beta): Twitch bot (written replies), YouTube (chat of a live),
+// Kick (chat reading, unofficial), Streamer.bot (local relay of several platforms).
+// Each adapter produces messages in the format of twitch.mjs (kind 'msg' | 'event'),
+// with `platform`.
+// Everything coming from a platform is external content (security rule): it is only
+// used for turns without tools.
 import WebSocket from 'ws';
 import { sanitize } from './twitch.mjs';
+import { t } from '../shared/i18n.mjs';
 
 const json = async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.message || j.error?.message || `HTTP ${r.status}`), { status: r.status }); return j; };
 const NO_ROLES = { sub: false, vip: false, mod: false, broadcaster: false };
 
-// ---- Bot Twitch : connexion par code (application « Public » de l'utilisateur) ------------------
+// ---- Twitch bot: login by code (the user's "Public" application) ------------------
 export const TWITCH_SCOPES = 'user:read:chat user:write:chat';
 export async function twitchDeviceStart(clientId) {
   const body = new URLSearchParams({ client_id: clientId, scopes: TWITCH_SCOPES });
   return json(await fetch('https://id.twitch.tv/oauth2/device', { method: 'POST', body })); // { device_code, user_code, verification_uri, interval, expires_in }
 }
-// Attend que l'utilisateur ait accepté (ou abandonne après expiration).
+// Waits until the user has accepted (or gives up after expiry).
 export async function twitchDeviceWait(clientId, start, { signal } = {}) {
   const end = Date.now() + (start.expires_in ?? 1800) * 1000;
   while (Date.now() < end) {
@@ -31,7 +32,7 @@ export async function twitchDeviceWait(clientId, start, { signal } = {}) {
   throw new Error('code expiré');
 }
 export class TwitchBot {
-  // tokens() / setTokens(t) : jetons chiffrés par l'appelant ; clientId()
+  // tokens() / setTokens(t): tokens encrypted by the caller; clientId()
   constructor({ clientId, tokens, setTokens, log = () => {} }) { Object.assign(this, { clientId, tokens, setTokens, log }); this.me = null; this.ids = new Map(); }
   async refresh() {
     const t = this.tokens();
@@ -57,7 +58,7 @@ export class TwitchBot {
     if (this.ids.has(login)) return this.ids.get(login);
     const j = await this.api('GET', `/users?login=${encodeURIComponent(login)}`);
     const id = j.data?.[0]?.id;
-    if (!id) throw new Error(`chaîne ${login} introuvable`);
+    if (!id) throw new Error(t('chaîne {name} introuvable', { name: login }));
     this.ids.set(login, id);
     return id;
   }
@@ -69,7 +70,7 @@ export class TwitchBot {
   }
 }
 
-// ---- YouTube : chat d'un live (clé d'API de l'utilisateur, quota quotidien limité) -------------------
+// ---- YouTube: chat of a live (user's API key, limited daily quota) -------------------
 export function youtubeVideoId(input) {
   const s = String(input ?? '').trim();
   const m = /(?:v=|youtu\.be\/|\/live\/|\/shorts\/)([\w-]{11})/.exec(s);
@@ -91,7 +92,7 @@ export class YouTubeChat {
       const u = `https://www.googleapis.com/youtube/v3/liveChat/messages?liveChatId=${encodeURIComponent(this.chatId)}&part=snippet,authorDetails&maxResults=200${this.page ? `&pageToken=${this.page}` : ''}&key=${encodeURIComponent(this.key)}`;
       const j = await json(await fetch(u));
       this.page = j.nextPageToken;
-      // Premier passage : l'historique n'est pas relu.
+      // First pass: the history is not read again.
       if (!this.first) for (const it of j.items ?? []) this.emit(it);
       this.first = false;
       this.timer = setTimeout(() => this.poll(), Math.max(5000, j.pollingIntervalMillis ?? 8000));
@@ -108,7 +109,7 @@ export class YouTubeChat {
   stop() { clearTimeout(this.timer); this.timer = null; this.onStatus?.({ state: 'off' }); }
 }
 
-// ---- Kick : lecture du chat (WebSocket publique, non officielle) ----------------------------------
+// ---- Kick: chat reading (public WebSocket, unofficial) ----------------------------------
 const KICK_PUSHER = 'wss://ws-us2.pusher.com/app/32cbd69e4b950bf97679?protocol=7&client=js&version=8.4.0&flash=false';
 export class KickChat {
   constructor({ channel, onMessage, onStatus, log = () => {} }) { Object.assign(this, { channel, onMessage, onStatus, log }); this.ws = null; this.wanted = false; }
@@ -139,10 +140,10 @@ export class KickChat {
     ws.on('close', () => { this.onStatus?.({ state: this.wanted ? 'reconnecting' : 'off' }); if (this.wanted) setTimeout(() => this.connect(room), 5000); });
     ws.on('error', e => this.onStatus?.({ state: 'error', error: e.message }));
   }
-  stop() { this.wanted = false; try { this.ws?.close(); } catch { /* fermé */ } this.ws = null; }
+  stop() { this.wanted = false; try { this.ws?.close(); } catch { /* closed */ } this.ws = null; }
 }
 
-// ---- Streamer.bot : WebSocket locale, plusieurs plateformes d'un coup --------------------------------
+// ---- Streamer.bot: local WebSocket, several platforms at once --------------------------------
 export class StreamerBot {
   constructor({ host = '127.0.0.1', port = 8080, onMessage, onStatus, log = () => {} }) { Object.assign(this, { host, port, onMessage, onStatus, log }); this.ws = null; this.wanted = false; }
   start() {
@@ -168,5 +169,5 @@ export class StreamerBot {
     ws.on('close', () => { this.onStatus?.({ state: this.wanted ? 'reconnecting' : 'off' }); if (this.wanted) setTimeout(() => this.start(), 5000); });
     ws.on('error', e => this.onStatus?.({ state: 'error', error: e.message }));
   }
-  stop() { this.wanted = false; try { this.ws?.close(); } catch { /* fermé */ } this.ws = null; }
+  stop() { this.wanted = false; try { this.ws?.close(); } catch { /* closed */ } this.ws = null; }
 }

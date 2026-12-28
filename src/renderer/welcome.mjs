@@ -1,6 +1,6 @@
-// Premier démarrage : choix du personnage affiché, une fois le Pod appairé.
-// Seules les tenues personnalisées (VRM) peuvent s'afficher sur le PC : les
-// tenues officielles restent chiffrées sur le Pod.
+// First start: choice of the displayed character, once the Pod is paired.
+// Only custom outfits (VRM) can be displayed on the PC: official outfits stay
+// encrypted on the Pod.
 import { t } from './i18n.mjs';
 
 const $ = id => document.getElementById(id);
@@ -28,8 +28,8 @@ async function choose(c, o, current) {
   setBusy(true);
   status(t('Préparation de {name}…', { name: c.name }));
   try {
-    // Personnage déjà actif : changer de tenue suffit (le modèle est téléchargé).
-    // Sinon, on règle d'abord la tenue, puis on active le personnage.
+    // Character already active: changing outfit is enough (the model is downloaded).
+    // Otherwise, the outfit is set first, then the character activated.
     if (c.slot === current) await api.charWear(c.slot, o.cloth);
     else {
       if (c.selectedCloth !== o.cloth) await api.charWear(c.slot, o.cloth);
@@ -59,7 +59,7 @@ function card(c, current) {
       list.append(b);
     }
     body.append(list);
-    // Miniature de la première tenue affichable.
+    // Thumbnail of the first displayable outfit.
     api.charThumb(c.slot, (usable.find(o => o.cloth === c.selectedCloth) ?? usable[0]).cloth).then(url => {
       if (url) { img.style.backgroundImage = `url("${url}")`; img.textContent = ''; }
     }).catch(() => {});
@@ -90,7 +90,7 @@ api.on('character:progress', p => {
   if (p.step === 'download') status(t('Téléchargement du modèle de {name}…', { name: p.name ?? '' }));
   else if (p.step === 'switch' || p.step === 'outfit') status(t('Changement de personnage…'));
 });
-// Une tenue ajoutée dans la fenêtre du personnage apparaît ici.
+// An outfit added in the character window appears here.
 api.on('character:changed', () => { if (!busy) load(); });
 window.addEventListener('focus', () => { if (!busy) load(); });
 

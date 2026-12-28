@@ -1,6 +1,6 @@
-// Éditeur de lumières du Pod : frise des segments, calques (effets ou images
-// peintes), aperçu animé des 17 LED et dans le temps. Le rendu ici est une
-// approximation ; « Aperçu sur le Pod » joue le brouillon sur l'appareil.
+// Pod light editor: segment timeline, layers (effects or painted frames), animated
+// preview of the 17 LEDs and over time. The rendering here is an approximation;
+// "Preview on the Pod" plays the draft on the device.
 import { t } from './i18n.mjs';
 import { LED_COUNT, LIMITS, TYPES, PRESETS, validate, budget, renderAt, layout, procedural, sparkles, hex, fromHex, C } from '../shared/lights-engine.mjs';
 
@@ -18,7 +18,7 @@ const TYPE_INFO = {
 const PRIO_INFO = { IDLE: 'Au repos', MUSIC: 'Musique', INTERACTION: 'Conversation', ALERT: 'Alerte' };
 
 let project = (PRESETS[q.get('preset')] ?? PRESETS.christmas)[1]();
-let onPod = false; // le projet existe déjà sur le Pod (mise à jour plutôt que création)
+let onPod = false; // the project already exists on the Pod (update rather than creation)
 let segIdx = 0, layerIdx = 0;
 let playing = true, t0 = performance.now(), pausedAt = 0;
 let layoutMode = 'arc';
@@ -31,7 +31,7 @@ const now = () => playing ? (performance.now() - t0) % Math.max(1, project.durat
 function status(text, err) { $('status').textContent = text; $('status').style.color = err ? 'var(--danger)' : ''; clearTimeout(status.t); status.t = setTimeout(() => { $('status').textContent = ''; }, 5000); }
 function changed() { layout(project); render(); }
 
-// ---- LED ---------------------------------------------------------------------------
+// ---- LEDs ---------------------------------------------------------------------------
 function placeLeds() {
   const box = $('leds');
   box.className = `leds ${layoutMode}`;
@@ -59,7 +59,7 @@ function paintLeds(time) {
 }
 function loop() { paintLeds(now()); requestAnimationFrame(loop); }
 
-// ---- Frise --------------------------------------------------------------------------
+// ---- Timeline --------------------------------------------------------------------------
 function renderTimeline() {
   const total = project.durationMs;
   const ruler = $('ruler');
@@ -73,7 +73,7 @@ function renderTimeline() {
     b.onclick = () => { segIdx = i; layerIdx = 0; seek(s.startMs); render(); };
     return b;
   }), Object.assign(el('button', 'segadd', '＋'), { title: t('Ajouter un segment'), onclick: addSegment }));
-  // Image du projet : 17 lignes (LED) × largeur (temps).
+  // Image of the project: 17 rows (LEDs) × width (time).
   const film = $('film');
   const W = Math.max(200, Math.floor(film.clientWidth || 900));
   film.width = W; film.height = LED_COUNT * 6;
@@ -93,7 +93,7 @@ function renderTimeline() {
 function seek(time) { pausedAt = time; t0 = performance.now() - time; paintLeds(time); }
 $('film').onclick = e => { const r = e.target.getBoundingClientRect(); const time = ((e.clientX - r.left) / r.width) * project.durationMs; seek(time); const i = project.segments.findIndex(s => time >= s.startMs && time < s.startMs + s.durationMs); if (i >= 0 && i !== segIdx) { segIdx = i; layerIdx = 0; render(); } };
 
-// ---- Calques -------------------------------------------------------------------------
+// ---- Layers -------------------------------------------------------------------------
 function renderLayers() {
   const s = seg();
   $('segTitle').textContent = t('Segment {n}', { n: segIdx + 1 });
@@ -131,7 +131,7 @@ function addSegment() {
   segIdx = project.segments.length - 1; layerIdx = 0; changed();
 }
 
-// ---- Inspecteur ----------------------------------------------------------------------
+// ---- Inspector ----------------------------------------------------------------------
 function slider(label, value, min, max, step, onInput, fmt = v => v) {
   const l = el('label'); l.append(t(label));
   const r = el('input'); Object.assign(r, { type: 'range', min, max, step, value });
@@ -189,7 +189,7 @@ function renderInspector() {
       Object.assign(el('button', 'ghost', t('＋ Image')), { onclick: () => { if (budget(project).frames >= LIMITS.framesMax) return; const n = l.ledRange.endInclusive - l.ledRange.start + 1; l.frames.splice(paintFrame + 1, 0, { colors: structuredClone(l.frames[paintFrame]?.colors ?? Array.from({ length: n }, () => ({ r: 0, g: 0, b: 0 }))) }); paintFrame++; changed(); } }),
       Object.assign(el('button', 'ghost', t('Étincelles')), { onclick: () => { const s2 = sparkles(fromHex(brush === '#000000' ? '#ffffff' : brush), { fps: l.fps, seconds: l.frames.length / l.fps, density: 0.15, seed: Date.now() % 1000 }); l.frames = s2.frames.map(f => ({ colors: f.colors.slice(l.ledRange.start, l.ledRange.endInclusive + 1) })); changed(); } }));
     box.append(tools);
-    // Grille : une colonne par image, une ligne par LED de la plage.
+    // Grid: one column per frame, one row per LED of the range.
     const grid = el('div', 'paint');
     const n = l.ledRange.endInclusive - l.ledRange.start + 1;
     let down = false;
@@ -218,7 +218,7 @@ function renderInspector() {
   box.append(pl, el('p', 'help', t('« Alerte » passe devant la musique et la conversation (raid, rappel). « Au repos » est l’ambiance normale.')));
 }
 
-// ---- Ensemble --------------------------------------------------------------------------
+// ---- Whole --------------------------------------------------------------------------
 function renderBudget() {
   const b = budget(project);
   const chip = (txt, warn) => el('span', warn ? 'warn' : '', txt);
@@ -227,7 +227,7 @@ function renderBudget() {
     chip(t('{s}/60 s', { s: (b.durationMs / 1000).toFixed(1).replace('.', ',') }), b.durationMs > LIMITS.totalMax),
     chip(t('{n}/16 calques', { n: b.layers }), b.layers > LIMITS.layersPerSegment),
     chip(t('{n}/10800 images', { n: b.frames }), b.frames > LIMITS.framesMax));
-  $('issues').textContent = validate(project).join(' · ');
+  $('issues').textContent = validate(project, t).join(' · ');
 }
 function render() {
   if (segIdx >= project.segments.length) segIdx = project.segments.length - 1;
@@ -254,7 +254,7 @@ document.addEventListener('click', e => { if (!$('presets').contains(e.target)) 
 const toPod = (method, sub, body, ok) => api.api(method, sub, body).then(() => status(t(ok))).catch(e => status(e.message, true));
 $('podPreview').onclick = () => toPod('POST', '/light-projects/preview', { project }, 'Aperçu lancé sur le Pod.');
 async function saveToPod() {
-  const issues = validate(project);
+  const issues = validate(project, t);
   if (issues.length) throw new Error(issues.join(' · '));
   const body = { project: { ...project, updatedAt: Date.now() } };
   if (onPod) await api.api('PUT', `/light-projects/${encodeURIComponent(project.projectId)}`, body);
@@ -262,7 +262,7 @@ async function saveToPod() {
   api.lightsSaved?.();
 }
 $('save').onclick = () => saveToPod().then(() => status(t('Projet enregistré sur le Pod.'))).catch(e => status(e.message, true));
-// Ouvert depuis Réglages › Pod › Modifier : charge le projet du Pod.
+// Opened from Settings › Pod › Edit: loads the Pod project.
 api.on?.('lights:load', async id => {
   try {
     const full = await api.api('GET', `/light-projects/${encodeURIComponent(id)}`);
@@ -282,8 +282,8 @@ render();
 if (q.has('paint')) { const i = seg().layers.findIndex(l => l.kind === 'frame_patch'); if (i >= 0) { layerIdx = i; render(); } }
 if (q.has('pause')) { playing = false; pausedAt = Number(q.get('pause')) || 2500; }
 requestAnimationFrame(loop);
-// ---- Commandes du serveur MCP (codie-lights), via le pont de l'application ------------
-// Couleurs échangées en « #rrggbb » ; le projet interne garde le format du Pod ({ r, g, b }).
+// ---- Commands of the MCP server (codie-lights), through the application bridge ------------
+// Colours exchanged as "#rrggbb"; the internal project keeps the Pod format ({ r, g, b }).
 const isHex = v => typeof v === 'string' && /^#?[0-9a-f]{6}$/i.test(v);
 function inColors(v) {
   if (isHex(v)) return fromHex(v);
@@ -307,8 +307,8 @@ function makeLayer(spec = {}) {
   }
   return { ...procedural(sp.type ?? 'STATIC', sp.primaryColor ?? C.white, sp.secondaryColor ?? C.off), ...sp, kind: 'procedural' };
 }
-const segAt = i => { const sg = project.segments[i ?? segIdx]; if (!sg) throw new Error(`segment ${i} introuvable (0 à ${project.segments.length - 1})`); return sg; };
-function snapshot() { return { project: outColors(project), budget: budget(project), issues: validate(project), selection: { segment: segIdx, layer: layerIdx }, time: Math.round(now()) }; }
+const segAt = i => { const sg = project.segments[i ?? segIdx]; if (!sg) throw new Error(t('segment {i} introuvable (0 à {max})', { i, max: project.segments.length - 1 })); return sg; };
+function snapshot() { return { project: outColors(project), budget: budget(project), issues: validate(project, t), selection: { segment: segIdx, layer: layerIdx }, time: Math.round(now()) }; }
 function filmPng(width = 960) {
   const W = Math.min(1600, Math.max(200, width)), H = LED_COUNT * 8;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -321,7 +321,7 @@ function filmPng(width = 960) {
 const COMMANDS = {
   get_project: () => snapshot(),
   list_presets: () => Object.entries(PRESETS).map(([k, [label]]) => ({ name: k, label })),
-  apply_preset: ({ name }) => { const p = PRESETS[name]; if (!p) throw new Error(`modèle inconnu : ${name}`); project = p[1](); onPod = false; segIdx = 0; layerIdx = 0; render(); return snapshot(); },
+  apply_preset: ({ name }) => { const p = PRESETS[name]; if (!p) throw new Error(t('modèle inconnu : {name}', { name })); project = p[1](); onPod = false; segIdx = 0; layerIdx = 0; render(); return snapshot(); },
   set_project: ({ project: p }) => {
     const next = { projectId: project.projectId, version: 2, ledCount: 17, mode: 'normal', durationMs: 0, name: p.name ?? project.name,
       segments: (p.segments ?? []).map((sg, i) => ({ segmentId: `s${i}${Date.now().toString(36)}`, startMs: 0, durationMs: sg.durationMs ?? 4000, layers: (sg.layers ?? []).map(makeLayer) })) };
@@ -341,7 +341,7 @@ const COMMANDS = {
     const sg = segAt(si);
     const L = sg.layers;
     if (action === 'add') { if (L.length >= LIMITS.layersPerSegment) throw new Error('16 calques au plus'); L.splice(at ?? L.length, 0, makeLayer(spec)); layerIdx = at ?? L.length - 1; }
-    else if (action === 'update') { const cur = L[index]; if (!cur) throw new Error(`calque ${index} introuvable`); L[index] = spec?.frames || spec?.kind === 'frame_patch' ? makeLayer({ ...outColors(cur), ...spec }) : { ...cur, ...inColors(spec ?? {}) }; layerIdx = index; }
+    else if (action === 'update') { const cur = L[index]; if (!cur) throw new Error(t('calque {id} introuvable', { id: index })); L[index] = spec?.frames || spec?.kind === 'frame_patch' ? makeLayer({ ...outColors(cur), ...spec }) : { ...cur, ...inColors(spec ?? {}) }; layerIdx = index; }
     else if (action === 'remove') { L.splice(index, 1); layerIdx = Math.max(0, layerIdx - 1); }
     else if (action === 'move') { const [x] = L.splice(index, 1); L.splice(to, 0, x); layerIdx = to; }
     segIdx = si ?? segIdx;
@@ -354,11 +354,11 @@ const COMMANDS = {
       : action === 'stop_preview' ? await api.api('POST', '/light-projects/preview/stop', {})
       : action === 'save' ? await saveToPod()
       : action === 'apply' ? (await saveToPod(), await api.api('POST', `/light-projects/${encodeURIComponent(project.projectId)}/apply`, {}))
-      : (() => { throw new Error(`action inconnue : ${action}`); })();
+      : (() => { throw new Error(t('action inconnue : {name}', { name: action })); })();
     return { ok: true, action, result: r ?? null };
   },
 };
 window.lightsEditor = {
   get project() { return project; }, set project(p) { project = layout(p); render(); }, render,
-  async call(tool, args) { const f = COMMANDS[tool]; if (!f) throw new Error(`commande inconnue : ${tool}`); return f(args ?? {}); },
+  async call(tool, args) { const f = COMMANDS[tool]; if (!f) throw new Error(t('commande inconnue : {name}', { name: tool })); return f(args ?? {}); },
 };

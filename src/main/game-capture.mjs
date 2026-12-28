@@ -1,12 +1,12 @@
-// Capture du jeu. Un jeu DirectX (modèle « flip », comme Zenless Zone Zero) donne en
-// capture de fenêtre une image figée (la première prise) ou noire : quand le jeu est au
-// premier plan, on capture l'écran qui l'affiche et on recadre sur sa fenêtre. La capture
-// de fenêtre ne sert qu'en secours (jeu en arrière-plan).
+// Game capture. A DirectX game ("flip" model, like Zenless Zone Zero) gives a
+// frozen (the first one taken) or black image with window capture: when the game is
+// in the foreground, the screen showing it is captured and cropped to its window.
+// Window capture is only a fallback (game in the background).
 import { desktopCapturer, screen } from 'electron';
 import { usesPortal, portalCapture } from './linux-desktop.mjs';
 import { cropPlan, scaleCrop } from '../shared/capture-crop.mjs';
 
-// Image presque entièrement noire (capture refusée par le jeu ou la carte graphique).
+// Almost entirely black image (capture refused by the game or the graphics card).
 export function isBlack(img) {
   const small = img.resize({ width: 32, height: 18 }).toBitmap();
   let lit = 0;
@@ -33,9 +33,9 @@ async function fromWindow(win) {
   return src && !src.thumbnail.isEmpty() ? src.thumbnail : null;
 }
 
-// win : { hwnd, title, rect, foreground, key } ; renvoie { img, how } ou lève une erreur parlante.
+// win: { hwnd, title, rect, foreground, key }; returns { img, how } or throws an explicit error.
 export async function captureGame(win) {
-  // Wayland : la fenêtre choisie pour ce jeu (clé), au premier plan ou non.
+  // Wayland: the window chosen for this game (key), in the foreground or not.
   if (usesPortal) {
     const img = await portalCapture(win.key, 1600);
     if (!img.isEmpty() && !isBlack(img)) return { img, how: 'portail' };

@@ -7,7 +7,7 @@ test('risque et permission par défaut d’un outil MCP', () => {
   assert.equal(riskOf({ annotations: { destructiveHint: true } }), 'consequential');
   assert.equal(riskOf({}), 'reversible');
   assert.equal(defaultPerm({ annotations: { readOnlyHint: true } }), 'ask');
-  assert.equal(defaultPerm({}), 'hidden'); // jamais autorisé sans action de l'utilisateur
+  assert.equal(defaultPerm({}), 'hidden'); // never allowed without user action
 });
 
 test('noms d’outils valides pour le Pod', () => {
@@ -25,7 +25,7 @@ test('déclarations : outils masqués exclus, « demander d’abord » à part',
     { name: 'count', description: 'Compter', inputSchema: { properties: {} }, annotations: { readOnlyHint: true } },
   ] });
   const specs = m.podSpecs();
-  assert.deepEqual(specs.map(s => [s.spec.name, s.spec.confirmation_required, s.spec.parameters.properties.tool.enum]), [['mcp_mails', false, ['count']], ['mcp_mails_ask', false, ['search_mail']]]); // confirmation faite sur le PC par Codie Wallpaper
+  assert.deepEqual(specs.map(s => [s.spec.name, s.spec.confirmation_required, s.spec.parameters.properties.tool.enum]), [['mcp_mails', false, ['count']], ['mcp_mails_ask', false, ['search_mail']]]); // confirmation done on the PC by Codie Wallpaper
   assert.match(specs[1].spec.description, /approves each call on their PC/);
   assert.ok(specs.every(s => !JSON.stringify(s.spec).includes('send_mail')));
 });
@@ -39,8 +39,8 @@ test('déclarations : description sous la limite du Pod (512), même avec beauco
   assert.ok(spec.description.length <= POD_DESCRIPTION_MAX, `description de ${spec.description.length} caractères`);
   assert.equal(spec.parameters.properties.tool.enum.length, 25);
   assert.match(spec.parameters.properties.tool.description, /browser_tool_24\(target, filename\)/);
-  assert.ok(JSON.stringify(spec.parameters).length < 8192); // limite du schéma
-  // Version liée au contenu : une définition modifiée change de version (sinon 409 TOOL_VERSION_CONFLICT).
+  assert.ok(JSON.stringify(spec.parameters).length < 8192); // schema limit
+  // Version tied to the content: a changed definition changes version (otherwise 409 TOOL_VERSION_CONFLICT).
   const a = podReady(spec), b = podReady(spec), c = podReady({ ...spec, risk: 'consequential' });
   assert.equal(a.version, b.version);
   assert.notEqual(a.version, c.version);

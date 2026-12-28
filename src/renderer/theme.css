@@ -1,5 +1,5 @@
-/* Thème commun des fenêtres : Windows 11 (Mica), boutons natifs dans le coin,
-   clair ou sombre selon Windows. La classe .solid remplace Mica (Windows 10). */
+/* Common theme of the windows: Windows 11 (Mica), native buttons in the corner,
+      light or dark according to Windows. The .solid class replaces Mica (Windows 10). */
 :root {
   color-scheme: light dark;
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
@@ -40,14 +40,14 @@ body {
   margin: 0;
   font: 14px/1.5 var(--font);
   color: var(--text);
-  background: transparent;     /* laisse voir Mica */
+  background: transparent;     /* lets Mica show through */
   -webkit-font-smoothing: antialiased;
   user-select: none;
 }
 body.solid { background: var(--bg); }
 [hidden] { display: none !important; }
 
-/* Barre de titre : zone de déplacement ; les boutons natifs sont à droite. */
+/* Title bar: drag area; the native buttons are on the right. */
 .titlebar {
   position: fixed; top: 0; left: 0;
   width: env(titlebar-area-width, calc(100% - 140px));
@@ -87,9 +87,9 @@ input:not([type=checkbox]):not([type=range]):not([type=color]), select, textarea
   background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; outline: none;
 }
 input:focus, select:focus, textarea:focus { border-color: var(--accent); }
-/* La liste déroulante d'un <select> prend le fond des options (blanc par
-   défaut) alors que le texte hérite de la couleur du thème : texte clair sur
-   fond blanc en mode sombre. Fond opaque explicite. */
+/* The drop-down list of a <select> takes the background of the options (white by
+      default) while the text inherits the theme colour: light text on a white
+      background in dark mode. Explicit opaque background. */
 select option, select optgroup { background-color: var(--bg); color: var(--text); }
 select option:disabled { color: var(--muted); }
 input[type=range], input[type=checkbox] { accent-color: var(--accent); }
@@ -100,10 +100,10 @@ input[type=range], input[type=checkbox] { accent-color: var(--accent); }
 
 .muted { color: var(--muted); }
 
-/* Barre de titre « verre dépoli » : le contenu défile dessous sans se mélanger au texte. */
+/* "Frosted glass" title bar: the content scrolls underneath without mixing with the text. */
 .titlebar-bg {
   position: fixed; top: 0; left: 0; right: 0; height: var(--titlebar); z-index: 9;
-  /* Pas de backdrop-filter : peu fiable sur une fenêtre Mica transparente. */
+  /* No backdrop-filter: unreliable on a transparent Mica window. */
   background: var(--bg);
   border-bottom: 1px solid var(--line);
   pointer-events: none;

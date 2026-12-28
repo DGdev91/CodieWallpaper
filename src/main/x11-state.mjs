@@ -1,5 +1,5 @@
-// X11 et XWayland hors KDE : demande au gestionnaire de fenêtres (norme EWMH)
-// de garder la fenêtre sur le bureau (sous les autres) ou au premier plan.
+// X11 and XWayland outside KDE: asks the window manager (EWMH standard) to keep the
+// window on the desktop (below the others) or in the foreground.
 import koffi from 'koffi';
 
 let x = null;
@@ -8,7 +8,7 @@ function load() {
   const lib = koffi.load('libX11.so.6');
   const Msg = koffi.struct('XClientMessage', {
     type: 'int', serial: 'ulong', send_event: 'int', display: 'void *', window: 'ulong', message_type: 'ulong', format: 'int',
-    data: koffi.array('long', 5), pad: koffi.array('long', 12), // XEvent fait 24 longs
+    data: koffi.array('long', 5), pad: koffi.array('long', 12), // XEvent is 24 longs
   });
   const api = {
     Msg,

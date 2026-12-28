@@ -1,6 +1,6 @@
-// Écoute les événements en direct du Pod, sans rien modifier ni lancer de conversation.
-// N'affiche que des types, des états et des tailles : jamais le texte des messages.
-//   npx electron scripts/test-pod-events.mjs [secondes]
+// Listens to the Pod's live events, without changing anything or starting a conversation.
+// Prints only types, states and sizes: never the text of the messages.
+//   npx electron scripts/test-pod-events.mjs [seconds]
 import { app, safeStorage } from 'electron';
 import WebSocket from 'ws';
 import { API, Device, appHome, setProtector } from '../src/shared/device.mjs';
@@ -42,7 +42,7 @@ app.whenReady().then(async () => {
       if (TOPICS.includes(m.type)) return log(`${m.type} (${raw.length} o)`, describe(m.type, m.data ?? {}));
       log(m.type, JSON.stringify(m).slice(0, 300));
     });
-    // Comparaison avec la lecture actuelle de l'état du Pod.
+    // Comparison with the current way of reading the Pod's state.
     let last = null;
     while (!stop && Date.now() - t0 < seconds * 1000) {
       const s = await dev.get(`${API}/conversation/state`, { timeout: 4000 }).then(r => r.state, e => `injoignable (${e.code ?? e.name})`);
@@ -50,6 +50,6 @@ app.whenReady().then(async () => {
       await new Promise(r => setTimeout(r, 500));
     }
   } catch (e) { log('ERREUR', e.status ?? '', e.code ?? '', e.message); process.exitCode = 1; }
-  try { ws?.close(); } catch { /* fermée */ }
+  try { ws?.close(); } catch { /* closed */ }
   setTimeout(() => app.exit(process.exitCode ?? 0), 500);
 });

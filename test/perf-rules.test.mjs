@@ -36,9 +36,9 @@ test('charge GPU : délai d’entrée puis reprise retardée sous un seuil plus 
   assert.equal(at(0, 90).paused, false);
   assert.equal(at(GPU_ENTER_MS - 1, 90).paused, false);
   assert.equal(at(GPU_ENTER_MS, 90).reason, 'gpu');
-  // Creux à 60 % (au-dessus du seuil de reprise, 50 %) : toujours en pause.
+  // Dip at 60 % (above the resume threshold, 50 %): still paused.
   assert.equal(at(10000, 60).paused, true);
-  // Sous 50 % mais pas assez longtemps.
+  // Below 50 % but not long enough.
   assert.equal(at(11000, 20).paused, true);
   assert.equal(at(11000 + GPU_RESUME_MS - 1, 20).paused, true);
   assert.equal(at(11000 + GPU_RESUME_MS, 20).paused, false);
@@ -85,9 +85,9 @@ test('compteurs GPU : moteur le plus chargé par carte, sans le fond d’écran'
     { name: n(10, '0x1', 0, '3D'), status: 0, value: 30 },
     { name: n(11, '0x1', 0, '3D'), status: 0, value: 25 },
     { name: n(12, '0x1', 5, 'Compute_0'), status: 0, value: 70 },
-    { name: n(99, '0x1', 0, '3D'), status: 0, value: 40 },   // le fond d'écran lui-même
+    { name: n(99, '0x1', 0, '3D'), status: 0, value: 40 },   // the wallpaper itself
     { name: n(13, '0x2', 0, '3D'), status: 0, value: 10 },
-    { name: n(14, '0x1', 1, 'Copy'), status: 3, value: 100 }, // mesure invalide
+    { name: n(14, '0x1', 1, 'Copy'), status: 3, value: 100 }, // invalid measurement
   ];
   const r = aggregate(items, new Set([99]));
   assert.equal(r.load, 70);

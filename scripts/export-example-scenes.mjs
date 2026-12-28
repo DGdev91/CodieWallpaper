@@ -1,7 +1,7 @@
-// Exporte les scènes d'exemple (en français, la langue source) vers
-// examples/scenes, avec une miniature tirée des captures de l'aperçu.
-//   node scripts/export-example-scenes.mjs <dossier des images> <dossier des miniatures>
-// Le dossier des miniatures contient <nom de la scène>.jpg (480 px de large).
+// Exports the example scenes (in French, the source language) to
+// examples/scenes, with a thumbnail taken from the preview captures.
+//   node scripts/export-example-scenes.mjs <images folder> <thumbnails folder>
+// The thumbnails folder contains <scene name>.jpg (480 px wide).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

@@ -1,12 +1,12 @@
-// Mesures Windows pour la gestion automatique des performances :
-// fenêtres qui couvrent un écran, processus en cours, charge GPU par processus.
-// Tout passe par koffi (Win32 + PDH) : aucun utilitaire externe, et rien de
-// propre à un fabricant de carte graphique (compteurs WDDM « GPU Engine »).
+// Windows measurements for automatic performance management: windows covering a
+// screen, running processes, GPU load per process.
+// Everything goes through koffi (Win32 + PDH): no external utility, and nothing
+// specific to a graphics card vendor (WDDM "GPU Engine" counters).
 import koffi from 'koffi';
 import * as linux from './perf-linux.mjs';
 
 const LINUX = process.platform === 'linux';
-// Hors Windows, les fonctions Win32 sont remplacées par des coquilles jamais appelées.
+// Outside Windows, the Win32 functions are replaced with stubs that are never called.
 const load = name => (process.platform === 'win32' ? koffi.load(name) : { func: () => () => 0 });
 const user32 = load('user32.dll');
 const kernel32 = load('kernel32.dll');
@@ -30,12 +30,12 @@ const K32EnumProcesses = kernel32.func('bool __stdcall K32EnumProcesses(_Out_ ui
 let DwmGetWindowAttribute = null;
 try {
   DwmGetWindowAttribute = load('dwmapi.dll').func('int32 __stdcall DwmGetWindowAttribute(intptr h, uint32 attr, _Out_ uint32 *val, uint32 size)');
-} catch { /* sans DWM : on ne détecte pas les fenêtres masquées (cloaked) */ }
+} catch { /* without DWM: cloaked windows are not detected */ }
 
 const GWL_EXSTYLE = -20;
 const WS_EX_TOOLWINDOW = 0x80n, WS_EX_TRANSPARENT = 0x20n, WS_EX_NOACTIVATE = 0x08000000n;
 const DWMWA_CLOAKED = 14;
-// Le bureau lui-même, la barre des tâches et les fenêtres système plein écran.
+// The desktop itself, the taskbar and full-screen system windows.
 const IGNORED_CLASSES = new Set(['Progman', 'WorkerW', 'Shell_TrayWnd', 'Shell_SecondaryTrayWnd', 'Windows.UI.Core.CoreWindow', 'XamlExplorerHostIslandWindow', 'ForegroundStaging', 'MultitaskingViewFrame', 'TaskListThumbnailWnd']);
 
 const wide = (buf, n) => String.fromCharCode(...buf.subarray(0, n));
@@ -50,8 +50,8 @@ function cloaked(h) {
 }
 function pidOf(h) { const p = [0]; GetWindowThreadProcessId(h, p); return p[0]; }
 
-// ---- Processus ----------------------------------------------------------------------
-const nameCache = new Map(); // pid -> nom d'exécutable en minuscules (ou '')
+// ---- Processes ----------------------------------------------------------------------
+const nameCache = new Map(); // pid -> executable name in lowercase (or '')
 function exeOf(pid) {
   if (nameCache.has(pid)) return nameCache.get(pid);
   let name = '';
@@ -66,7 +66,7 @@ function exeOf(pid) {
   return name;
 }
 
-// Noms (minuscules) des exécutables en cours ; le cache suit les PID vivants.
+// Names (lowercase) of running executables; the cache follows the living PIDs.
 export function runningProcesses() {
   if (LINUX) return linux.runningProcesses();
   const pids = new Uint32Array(4096), needed = [0];
@@ -79,19 +79,19 @@ export function runningProcesses() {
 
 function titleOf(h) { const buf = new Uint16Array(256); return wide(buf, GetWindowTextW(h, buf, buf.length)); }
 
-// Fenêtre au premier plan : { exe, title, pid } (profils de jeu).
+// Foreground window: { exe, title, pid } (game profiles).
 export function foregroundWindow() {
   if (LINUX) return linux.foregroundWindow();
   const h = GetForegroundWindow();
   if (!h) return null;
   const pid = pidOf(h);
   const r = {};
-  // Rectangle en pixels physiques (l'app est « per-monitor DPI aware ») : sert à recadrer la capture du jeu.
+  // Rectangle in physical pixels (the app is "per-monitor DPI aware"): used to crop the game capture.
   const rect = GetWindowRect(h, r) ? { x: r.left, y: r.top, width: r.right - r.left, height: r.bottom - r.top } : null;
   return { exe: exeOf(pid), title: titleOf(h), pid, hwnd: Number(h), rect };
 }
 
-// Rectangle d'une fenêtre affichée (null si fermée, cachée ou réduite), en pixels physiques.
+// Rectangle of a displayed window (null if closed, hidden or minimized), in physical pixels.
 export function windowRect(hwnd) {
   if (LINUX) return linux.windowRect();
   if (!hwnd || !IsWindowVisible(hwnd) || IsIconic(hwnd)) return null;
@@ -99,7 +99,7 @@ export function windowRect(hwnd) {
   return GetWindowRect(hwnd, r) ? { x: r.left, y: r.top, width: r.right - r.left, height: r.bottom - r.top } : null;
 }
 
-// Fenêtres d'applications visibles et titrées (choisir un jeu ouvert).
+// Visible and titled application windows (to choose an open game).
 export function listAppWindows(ownPids = new Set()) {
   if (LINUX) return linux.listAppWindows(ownPids);
   const out = [];
@@ -126,10 +126,10 @@ export function foregroundExe() {
   return h ? exeOf(pidOf(h)) : '';
 }
 
-// ---- Fenêtres qui couvrent l'écran du fond d'écran -------------------------------------
-// monitor / work : rectangles en pixels physiques { x, y, width, height }.
-// Renvoie { fullscreen, covered, window } : une fenêtre visible couvre tout
-// l'écran (plein écran) ou toute la zone de travail (fenêtre agrandie).
+// ---- Windows covering the wallpaper screen -------------------------------------
+// monitor / work: rectangles in physical pixels { x, y, width, height }.
+// Returns { fullscreen, covered, window }: a visible window covers the whole screen
+// (fullscreen) or the whole work area (maximized window).
 export function coverage(monitor, work, ownPids = new Set()) {
   if (LINUX) return linux.coverage(monitor, work, ownPids);
   const r = {};
@@ -142,22 +142,22 @@ export function coverage(monitor, work, ownPids = new Set()) {
     const full = covers(true, monitor), maxed = !full && covers(true, work);
     if (!full && !maxed) return true;
     const ex = BigInt(GetWindowLongPtrW(h, GWL_EXSTYLE)) & 0xFFFFFFFFn;
-    // Surcouches transparentes (GeForce, Steam, Discord…) et palettes d'outils.
+    // Transparent overlays (GeForce, Steam, Discord…) and tool palettes.
     if (ex & (WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE)) return true;
     if (IGNORED_CLASSES.has(className(h)) || cloaked(h)) return true;
     const pid = pidOf(h);
     if (ownPids.has(pid)) return true;
     const info = { exe: exeOf(pid), cls: className(h) };
     if (full) { fullscreen ??= info; covered ??= info; } else covered ??= info;
-    return !fullscreen; // on s'arrête dès qu'un plein écran est trouvé
+    return !fullscreen; // we stop as soon as a fullscreen one is found
   }, koffi.pointer(EnumProc));
   try { EnumWindows(cb, 0); } finally { koffi.unregister(cb); }
   return { fullscreen: !!fullscreen, covered: !!covered, window: fullscreen ?? covered };
 }
 
-// ---- Charge GPU (compteurs Windows « GPU Engine ») ---------------------------------------
-// Instances : pid_1234_luid_0x…_0x…_phys_0_eng_3_engtype_3D. Les moteurs sont
-// indépendants : la charge d'une carte est celle de son moteur le plus occupé.
+// ---- GPU load (Windows "GPU Engine" counters) ---------------------------------------
+// Instances: pid_1234_luid_0x…_0x…_phys_0_eng_3_engtype_3D. Engines are independent:
+// the load of a card is that of its busiest engine.
 let pdh = null;
 function loadPdh() {
   if (pdh) return pdh;
@@ -189,7 +189,7 @@ export class GpuCounters {
       st = p.add(q[0], '\\GPU Engine(*)\\Utilization Percentage', 0, c);
       if (st) { p.close(q[0]); throw new Error(`compteurs GPU absents (0x${(st >>> 0).toString(16)})`); }
       this.q = q[0]; this.c = c[0];
-      p.collect(this.q); // première mesure : référence pour la suivante
+      p.collect(this.q); // first measurement: reference for the next one
       this.error = null;
       return true;
     } catch (e) { this.error = e.message; return false; }
@@ -201,7 +201,7 @@ export class GpuCounters {
     this.q = this.c = null;
   }
 
-  // { load, adapters: Map(luid -> %), byPid: Map(pid -> %) }, sans les PID exclus ; null si indisponible.
+  // { load, adapters: Map(luid -> %), byPid: Map(pid -> %) }, without the excluded PIDs; null if unavailable.
   sample(excludePids = new Set()) {
     if (this.linux) return aggregate(this.linux.items(), excludePids);
     if (!this.open()) return null;
@@ -219,7 +219,7 @@ export class GpuCounters {
   }
 }
 
-// Exporté pour les tests : items = [{ name, status, value }].
+// Exported for tests: items = [{ name, status, value }].
 export function aggregate(items, excludePids = new Set()) {
   const engines = new Map(); // luid|engtype -> %
   const perPid = new Map();  // pid -> Map(engtype -> %)

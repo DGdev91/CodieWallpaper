@@ -1,24 +1,25 @@
-// Bibliothèque d'animations de la communauté.
+// Library of community animations.
 //
-// Dossier : <appHome>/animations. Un fichier seul (.vrma, .fbx, .vmd) ou un pack
-// (.zip) importé y est copié ; un pack est extrait dans son propre sous-dossier.
-// Les réglages de chaque animation (activée, catégorie, fréquence) sont dans
-// library.json, indexés par chemin relatif.
+// Folder: <appHome>/animations. A single file (.vrma, .fbx, .vmd) or a pack (.zip)
+// that is imported is copied there; a pack is extracted into its own subfolder.
+// The settings of each animation (enabled, category, frequency) are in
+// library.json, indexed by relative path.
 //
-// Format d'un pack (.zip) :
-//   pack.json      (facultatif)
-//   *.vrma / *.fbx / *.vmd (n'importe où dans l'archive)
-// pack.json :
-//   { "name": "Idles de Machin", "author": "Machin", "license": "CC-BY 4.0",
+// Format of a pack (.zip):
+//   pack.json      (optional)
+//   *.vrma / *.fbx / *.vmd (anywhere in the archive)
+// pack.json:
+//   { "name": "Someone's idles", "author": "Someone", "license": "CC-BY 4.0",
 //     "url": "https://…",
-//     "animations": [ { "file": "idle_01.fbx", "label": "Se gratter la tête",
+//     "animations": [ { "file": "idle_01.fbx", "label": "Scratch head",
 //                       "category": "idle", "weight": 1.5 } ] }
-// Catégories : idle (repos, au hasard), greeting (quand la souris revient),
-// sleepy (la nuit), talk (pendant que le personnage parle), gesture (seulement
-// comme geste d'une émotion, jamais au hasard).
+// Categories: idle (rest, at random), greeting (when the mouse comes back),
+// sleepy (at night), talk (while the character speaks), gesture (only as the
+// gesture of an emotion, never at random).
 import fs from 'node:fs';
 import path from 'node:path';
 import { unzipSync } from 'fflate';
+import { t } from '../shared/i18n.mjs';
 
 export const CATEGORIES = ['idle', 'greeting', 'sleepy', 'talk', 'gesture'];
 const EXT = /\.(vrma|fbx|vmd)$/i;
@@ -28,7 +29,7 @@ export class AnimationLibrary {
     this.dir = dir;
     this.file = path.join(dir, 'library.json');
     fs.mkdirSync(dir, { recursive: true });
-    this.status = {}; // id -> { ok, error } signalé par le rendu
+    this.status = {}; // id -> { ok, error } reported by the renderer
   }
 
   #read() {
@@ -45,7 +46,7 @@ export class AnimationLibrary {
     return acc;
   }
 
-  // Liste complète, avec les valeurs par défaut pour les fichiers nouveaux.
+  // Full list, with default values for new files.
   list() {
     const db = this.#read();
     db.items ??= {}; db.packs ??= {};
@@ -61,7 +62,7 @@ export class AnimationLibrary {
       const pack = id.includes('/') ? id.split('/')[0] : null;
       out.push({ id, file, ...it, pack, packInfo: pack ? db.packs[pack] ?? null : null, status: this.status[id] ?? null });
     }
-    // Entrées dont le fichier a disparu.
+    // Entries whose file has disappeared.
     for (const id of Object.keys(db.items)) {
       if (!out.some(a => a.id === id)) { delete db.items[id]; changed = true; }
     }
@@ -79,7 +80,7 @@ export class AnimationLibrary {
       it.category = patch.category;
     }
     if (patch.weight !== undefined) it.weight = Math.min(3, Math.max(0.2, Number(patch.weight) || 1));
-    if (patch.project) it.project = String(patch.project); // projet du studio, pour la rouvrir
+    if (patch.project) it.project = String(patch.project); // studio project, to reopen it
     if (patch.label !== undefined) it.label = String(patch.label).slice(0, 80);
     this.#write(db);
   }
@@ -88,7 +89,7 @@ export class AnimationLibrary {
     const file = path.join(this.dir, ...id.split('/'));
     if (!file.startsWith(this.dir + path.sep)) throw new Error('chemin invalide');
     fs.rmSync(file, { force: true });
-    // Dossier de pack vide : on le retire.
+    // Empty pack folder: it is removed.
     const pack = id.includes('/') ? path.join(this.dir, id.split('/')[0]) : null;
     if (pack && !this.#scan(pack).length) {
       fs.rmSync(pack, { recursive: true, force: true });
@@ -109,7 +110,7 @@ export class AnimationLibrary {
     this.list();
   }
 
-  // Importe des fichiers .vrma / .fbx / .vmd / .zip. Renvoie un résumé.
+  // Imports .vrma / .fbx / .vmd / .zip files. Returns a summary.
   import(files) {
     const added = [], skipped = [];
     for (const src of files) {
@@ -121,7 +122,7 @@ export class AnimationLibrary {
         fs.copyFileSync(src, target);
         added.push(path.basename(target));
       } else {
-        skipped.push(`${name} : format non pris en charge`);
+        skipped.push(t('{name} : format non pris en charge', { name }));
       }
     }
     this.list();
@@ -177,7 +178,7 @@ function prettyName(id) {
   return path.basename(id).replace(EXT, '').replace(/[_-]+/g, ' ').trim();
 }
 
-// Devine la catégorie d'après le nom de fichier (en anglais ou en français).
+// Guesses the category from the file name (in English or French).
 function guessCategory(id) {
   const n = id.toLowerCase();
   if (/(wave|greet|hello|salut|coucou|bonjour)/.test(n)) return 'greeting';

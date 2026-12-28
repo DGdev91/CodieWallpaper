@@ -232,8 +232,8 @@ test('image 0 reliée à la pose de départ, dernière image à la pose d’arri
   assert.equal(linkedPose(rig, take, 1, o), null);
 });
 
-// Cas réel : deux clés IK (debout à l'image 5, un genou à terre à l'image 20),
-// entrée et sortie libres. Les jambes se retournaient de 180° d'une image à l'autre.
+// Real case: two IK keys (standing at frame 5, one knee on the ground at frame 20),
+// free entry and exit. The legs flipped by 180° from one frame to the next.
 test('se mettre à genoux : aucune jambe qui se retourne, rien sous le sol', () => {
   const stand = poseTake('stand', rig), kneel = poseTake('kneel', rig).poseAt(0), s0 = stand.poseAt(0);
   const down = rig.ikFromFk(s0.fk), side = down.leftFoot.p[0];
@@ -251,13 +251,13 @@ test('se mettre à genoux : aucune jambe qui se retourne, rien sous le sol', () 
       if (i > 100) for (const b of ['leftLowerLeg', 'rightLowerLeg', 'leftFoot', 'rightFoot', 'leftToes', 'rightToes']) assert.ok(pos[b].y > -0.03, `${b} image ${i / 5} : ${pos[b].y.toFixed(3)} m`);
       prev = p;
     }
-    // Départ identique à la première clé : le corps ne bouge pas avant elle.
+    // Start identical to the first key: the body does not move before it.
     if (known) assert.ok(gap(linkedPose(rig, take, 0.3, refs), s0) < 0.05);
   }
 });
 
-// three.js n'écrit une valeur que si elle change d'une image à l'autre : remettre
-// le squelette au repos entre deux lectures laissait une pose en T à sa place.
+// three.js only writes a value if it changes from one frame to the next: putting
+// the skeleton back to rest between two reads left a T pose in its place.
 test('fichier relu : un départ immobile garde sa pose, sans pose en T', () => {
   const scene = new THREE.Group(), nodes = {}, face = { weight: 0 };
   for (const b of rig.order) { const n = nodes[b] = new THREE.Object3D(); n.name = b; n.position.copy(rig.offset[b]); (nodes[rig.parent[b]] ?? scene).add(n); }

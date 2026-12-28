@@ -1,15 +1,16 @@
-// Pont local de l'éditeur de lumières pour le serveur MCP (lights-mcp.mjs) :
-// HTTP sur 127.0.0.1, port libre, jeton aléatoire, décrit dans
-// <appHome>/lights/bridge.json. Les commandes s'exécutent dans la fenêtre de
-// l'éditeur (window.lightsEditor.call). Rien n'est exposé au réseau.
+// Local bridge of the light editor for the MCP server (lights-mcp.mjs): HTTP on
+// 127.0.0.1, free port, random token, described in <appHome>/lights/bridge.json.
+// Commands run in the editor window (window.lightsEditor.call). Nothing is exposed
+// to the network.
 import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { t } from '../shared/i18n.mjs';
 
 export const lightsBridgeFile = home => path.join(home, 'lights', 'bridge.json');
 
-// getWin() : fenêtre de l'éditeur ou null ; openWin({ hidden }) : l'ouvre et attend qu'elle soit prête.
+// getWin(): editor window or null; openWin({ hidden }): opens it and waits until it is ready.
 export function startLightsBridge({ home, getWin, openWin, log = () => {} }) {
   const token = crypto.randomBytes(24).toString('hex');
   const file = lightsBridgeFile(home);
@@ -25,14 +26,14 @@ export function startLightsBridge({ home, getWin, openWin, log = () => {} }) {
       const win = getWin();
       if (!win || win.isDestroyed()) return send(200, { error: 'L’éditeur de lumières n’est pas ouvert : appelle open_editor (hidden=true pour ne pas prendre le focus).' });
       if (tool === 'ui_screenshot') {
-        // Fenêtre cachée : elle ne se redessine pas d'elle-même.
+        // Hidden window: it does not redraw by itself.
         win.webContents.invalidate();
         await new Promise(r => setTimeout(r, 250));
         const img = await win.webContents.capturePage();
         const w = Math.min(1400, Number(args?.width) || 1180);
         return send(200, { result: { image: img.resize({ width: w }).toPNG().toString('base64') } });
       }
-      const result = await win.webContents.executeJavaScript(`window.lightsEditor ? window.lightsEditor.call(${JSON.stringify(String(tool))}, ${JSON.stringify(args ?? {})}) : Promise.reject(new Error('éditeur pas encore prêt'))`, true);
+      const result = await win.webContents.executeJavaScript(`window.lightsEditor ? window.lightsEditor.call(${JSON.stringify(String(tool))}, ${JSON.stringify(args ?? {})}) : Promise.reject(new Error(${JSON.stringify(t('éditeur pas encore prêt'))}))`, true);
       send(200, { result });
     } catch (e) { send(200, { error: e.message }); }
   });
@@ -43,8 +44,8 @@ export function startLightsBridge({ home, getWin, openWin, log = () => {} }) {
   });
   return {
     stop() {
-      try { server.close(); } catch { /* déjà fermé */ }
-      try { if (JSON.parse(fs.readFileSync(file, 'utf8')).token === token) fs.rmSync(file); } catch { /* déjà parti */ }
+      try { server.close(); } catch { /* already closed */ }
+      try { if (JSON.parse(fs.readFileSync(file, 'utf8')).token === token) fs.rmSync(file); } catch { /* already gone */ }
     },
   };
 }

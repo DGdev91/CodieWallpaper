@@ -1,4 +1,4 @@
-// Test d'envoi d'image : tour silencieux (retention none, sans voix).
+// Image sending test: silent turn (retention none, no voice).
 //   npx electron scripts/test-image.mjs <image.png|jpg>
 import { app, safeStorage } from 'electron';
 import fs from 'node:fs';

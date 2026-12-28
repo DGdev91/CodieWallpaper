@@ -24,6 +24,6 @@ test('messages YouTube : format commun, Super Chat = remerciement', () => {
 });
 
 test('les plateformes passent par la file du stream : jamais d’outil', () => {
-  // ScreenShare envoie tous les messages de plateforme avec la source « twitch ».
+  // ScreenShare sends all platform messages with the source "twitch".
   assert.equal(toolsFor({ source: 'twitch' }), 'none');
 });

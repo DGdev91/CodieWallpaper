@@ -1,8 +1,8 @@
-// Conversation avec le personnage, via l'API du Pod :
-// POST /chat/turns (texte, ou image + texte en multipart) puis lecture du tour
-// jusqu'à son état final ; assistant_text grandit pendant la génération.
-// Voix : 'client' = jouée sur le PC (WebSocket audio), 'device' = sur le Pod,
-// 'none' = texte seulement.
+// Conversation with the character, through the Pod API:
+// POST /chat/turns (text, or image + text as multipart) then the turn is read until
+// its final state; assistant_text grows during generation.
+// Voice: 'client' = played on the PC (audio WebSocket), 'device' = on the Pod,
+// 'none' = text only.
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { API } from '../shared/device.mjs';
@@ -14,17 +14,17 @@ const TERMINAL = new Set(['completed', 'failed', 'cancelled']);
 const SPEECH = new Set(['client', 'device', 'none']);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// RÈGLE DE SÉCURITÉ : un contenu venu de l'extérieur (chat Twitch ou autre
-// plateforme, capture d'écran de jeu ou de stream, image) ne doit JAMAIS
-// pouvoir déclencher un outil : ni ceux du Pod, ni les intégrations externes
-// (MCP, agents de code, Waifu Bridge…). Un viewer ou un texte affiché à
-// l'écran pourrait sinon dicter des actions (injection de consignes).
-// Seul un message écrit par l'utilisateur, sans image, garde les outils.
-// Ne pas rendre ce choix réglable par l'appelant.
-// Le micro du PC (source 'mic') est la voix de l'utilisateur : outils permis.
-// externalContext : le message porte un rappel d'échanges venus d'un contenu extérieur
-// (conversation hors mémoire) : pas d'outils non plus. Ne peut que restreindre.
-// Étiquette d'un commentaire du jeu : [clé, paramètres] traduite par la fenêtre de discussion.
+// SECURITY RULE: content coming from outside (Twitch or other platform chat, game
+// or stream screenshot, image) must NEVER be able to trigger a tool: neither the
+// Pod's, nor the external integrations (MCP, coding agents, Waifu Bridge…).
+// A viewer or a text shown on screen could otherwise dictate actions (prompt
+// injection).
+// Only a message written by the user, without an image, keeps the tools.
+// Do not make this choice adjustable by the caller.
+// The PC microphone (source 'mic') is the user's voice: tools allowed.
+// externalContext: the message carries a recap of exchanges coming from external
+// content (off-memory conversation): no tools either. Can only restrict.
+// Label of a game comment: [key, parameters] translated by the chat window.
 export function gameLabel(game) {
   return game ? ['🎮 À propos de {game}', { game }] : '🎮 À propos de ton jeu';
 }
@@ -36,7 +36,7 @@ export function toolsFor({ source, image, externalContext = false }) {
 export class ChatService {
   constructor({ dev, emit, log = () => {} }) {
     this.dev = dev;     // () => Device
-    this.emit = emit;   // (canal, données) => void
+    this.emit = emit;   // (channel, data) => void
     this.log = log;
     this.active = new Map(); // turnId -> { audio, source }
     this.stateTimer = null;
@@ -51,35 +51,35 @@ export class ChatService {
     const chars = await d.get(`${API}/character/list`);
     const c = (chars ?? []).find(x => x.slot_number === slot.slot_number) ?? {};
     const portraitOf = cloth => { const p = localModel(slot.slot_number, cloth)?.portrait; return p ? pathToFileURL(p).href : null; };
-    // Portrait de la tenue portée ; celui d'une autre tenue ne sert que de dernier recours.
+    // Portrait of the outfit worn; that of another outfit is only a last resort.
     const portrait = portraitOf(slot.selected_cloth);
     const fallbackPortrait = [1, 2, 3, 4, 5].map(portraitOf).find(Boolean) ?? null;
     return { slot: slot.slot_number, cloth: slot.selected_cloth, name: c.presentation?.name || c.name || 'Personnage', portrait, fallbackPortrait };
   }
 
-  // Une page d'historique, du plus ancien au plus récent.
+  // One page of history, from oldest to newest.
   async history(slot, cursor) {
     const q = new URLSearchParams({ slot: String(slot), direction: 'older' });
     if (cursor) q.set('cursor', cursor);
     const page = await this.dev().get(`${API}/chat/history?${q}`);
-    // Le Pod enregistre une photo et son texte en deux messages : « image » (la photo) et
-    // « image_text » (« [image]texte », relié à la photo par metadata.image_chat_id).
-    // Commentaire du compagnon de jeu gardé en mémoire : notre demande (« [Capture de mon jeu] … »)
-    // et la capture sont masquées, seule sa réponse s'affiche, marquée comme un commentaire du jeu.
+    // The Pod stores a photo and its text as two messages: "image" (the photo) and
+    // "image_text" ("[image]text", linked to the photo by metadata.image_chat_id).
+    // Game companion comment kept in memory: our request ("[Capture de mon jeu] …")
+    // and the capture are hidden, only her answer is shown, marked as a game comment.
     const raw = page?.items ?? [];
     const bare = c => String(c ?? '').replace(/^\[image\]\s*/, '');
     const gameTag = `[${t('Capture de mon jeu')}]`;
     const isGame = i => i.role === 'user' && (bare(i.content).startsWith(gameTag) || bare(i.content).startsWith('[Capture de mon jeu]'));
     const linked = i => { try { return JSON.parse(i.metadata || '{}').image_chat_id ?? null; } catch { return null; } };
     const gameTurns = new Set(raw.filter(isGame).map(i => i.turn_id).filter(Boolean));
-    // Nom du jeu, lu dans notre demande (« Jeu : Nom. », en français ou dans la langue de l'app).
+    // Game name, read from our request ("Jeu : Name.", in French or in the app language).
     const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const nameRes = [...new Set(['Jeu : {name}.', t('Jeu : {name}.')])].map(k => new RegExp(esc(k).replace(esc('{name}'), '(.+?)') + '(?:\\s|$)'));
     const gameName = new Map(raw.filter(isGame).map(i => [i.turn_id, nameRes.map(r => bare(i.content).match(r)?.[1]).find(Boolean)]).filter(([k, v]) => k && v));
     const hidden = new Set(raw.filter(isGame).flatMap(i => [i.chat_id, linked(i)]).filter(Boolean));
-    // La photo d'un message « photo + texte » est déjà annoncée par le texte (📷).
+    // The photo of a "photo + text" message is already announced by the text (📷).
     const photoWithText = new Set(raw.filter(i => i.content_type === 'image_text').map(linked).filter(Boolean));
-    // L'image elle-même se télécharge par son identifiant (contenu du message « image »).
+    // The image itself is downloaded by its identifier (content of the "image" message).
     const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const photoOf = new Map(raw.filter(i => i.content_type === 'image' && UUID.test(String(i.content ?? '').trim())).map(i => [i.chat_id, String(i.content).trim()]));
     const imageIdOf = i => (i.content_type === 'image' ? photoOf.get(i.chat_id) : i.content_type === 'image_text' ? photoOf.get(linked(i)) : null) ?? null;
@@ -92,19 +92,19 @@ export class ChatService {
         imageId: i.role === 'user' ? imageIdOf(i) : null,
         ...(gameTurns.has(i.turn_id) && i.role !== 'user' ? { tag: gameLabel(gameName.get(i.turn_id)) } : {}),
       }))
-      // seq vaut souvent 0 : on trie par date (ISO, même format partout).
+      // seq is often 0: sorted by date (ISO, same format everywhere).
       .sort((a, b) => String(a.at).localeCompare(String(b.at)) || (a.role === 'user' ? -1 : 1));
     return { items, cursor: page?.has_more ? page.next_cursor : null };
   }
 
-  // image : { data: Buffer, mime } facultatif (JPEG ou PNG, 1 Mio au plus).
-  // source : 'chat', 'screen' (commentaire d'écran) ou 'twitch' ; source et meta
-  // sont renvoyés tels quels dans les événements.
-  // audio : true pour un tour dont l'entrée est le micro du PC (send renvoie
-  // alors { turnId, input: { push, complete } }).
+  // image: { data: Buffer, mime } optional (JPEG or PNG, 1 MiB at most).
+  // source: 'chat', 'screen' (screen comment) or 'twitch'; source and meta are
+  // returned as is in the events.
+  // audio: true for a turn whose input is the PC microphone (send then returns
+  // { turnId, input: { push, complete } }).
   async send({ slot, text = '', speech = 'client', image = null, audio = false, retention = 'full', interrupt = true, source = 'chat', meta = null }) {
     if (!SPEECH.has(speech)) speech = 'client';
-    // Chaque tour dit s'il est retenu par le Pod ; ce que tu as écrit sert à la conversation hors mémoire (PC).
+    // Each turn says whether the Pod retains it; what you wrote is used for the off-memory conversation (PC).
     meta = { ...(meta ?? {}), retention, slot, said: meta?.said ?? (source === 'chat' && text ? String(text).slice(0, 4000) : undefined) };
     const dev = this.dev();
     const req = {
@@ -128,7 +128,7 @@ export class ChatService {
     const entry = { audio: null, source, meta };
     this.active.set(turnId, entry);
     if (speech === 'client' || audio) {
-      // À ouvrir dans les 15 s : sans cette connexion le tour ne se termine pas.
+      // To be opened within 15 s: without this connection the turn does not finish.
       entry.audio = openTurnAudio(dev, turnId, {
         input: audio,
         onSegment: seg => this.emit('voice:segment', { turnId, segment: seg.segment, format: seg.audio?.format, data: seg.data }),
@@ -151,7 +151,7 @@ export class ChatService {
   #view(s) {
     return {
       turnId: s.turn_id, state: s.state, text: s.assistant_text ?? '', transcript: s.transcript ?? null,
-      error: s.error ? (s.error.message || s.error.code || 'erreur') : null,
+      error: s.error ? (s.error.message || s.error.code || t('erreur')) : null,
       errorCode: s.error?.code ?? null,
     };
   }
@@ -175,8 +175,8 @@ export class ChatService {
     }
   }
 
-  // État du Pod (Idle, Thinking, Talking…) : statut de la discussion et
-  // animation du personnage quand le Pod parle, y compris à la voix.
+  // Pod state (Idle, Thinking, Talking…): chat status and character animation
+  // when the Pod speaks, including by voice.
   startStatePolling() {
     if (this.stateTimer) return;
     let delay = 1000;

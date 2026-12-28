@@ -1,20 +1,20 @@
-// Mouvements intégrés, lecture des fichiers d'animation, et moteur des poses de
-// scène (Motion), avec des fondus enchaînés. La vie spontanée du personnage est
-// dans alive-player.mjs. Les clips viennent de deux sources :
-//  - des poses-clés intégrées, écrites sur le squelette VRM normalisé ;
-//  - des fichiers déposés par l'utilisateur : .vrma (VRM Animation), .fbx (Mixamo)
-//    et .vmd (MikuMikuDance, converti par vmd.mjs).
+// Built-in movements, reading of animation files, and engine of the scene poses
+// (Motion), with crossfades. The spontaneous life of the character is in
+// alive-player.mjs. Clips come from two sources:
+//  - built-in keyframes, written on the normalized VRM skeleton;
+//  - files dropped by the user: .vrma (VRM Animation), .fbx (Mixamo) and .vmd
+//    (MikuMikuDance, converted by vmd.mjs).
 //
-// Repère du squelette normalisé (VRM 1, modèle tourné vers +Z, pose en T) :
-// la gauche du personnage est +X. Bras gauche baissé : leftUpperArm.z < 0 ;
-// bras droit baissé : rightUpperArm.z > 0. Tête vers le bas : head.x > 0.
+// Frame of the normalized skeleton (VRM 1, model facing +Z, T pose): the left of the
+// character is +X. Left arm lowered: leftUpperArm.z < 0; right arm lowered:
+// rightUpperArm.z > 0. Head down: head.x > 0.
 import * as THREE from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { vmdToClip } from './vmd.mjs';
 import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-vrm-animation';
 
-// ---- Pose de repos ----------------------------------------------------------
+// ---- Rest pose ----------------------------------------------------------
 export const REST = {
   hips: [0, 0, 0], spine: [0, 0, 0], chest: [0, 0, 0], upperChest: [0, 0, 0], neck: [0, 0, 0], head: [0, 0, 0],
   leftShoulder: [0, 0, 0], rightShoulder: [0, 0, 0],
@@ -25,9 +25,9 @@ export const REST = {
 };
 const BONES = Object.keys(REST);
 
-// Une variante : durée, poids de tirage, et pour chaque os une liste de
-// [temps, dx, dy, dz] (décalage par rapport au repos, en radians). Les os
-// absents restent au repos. `face` anime des expressions : [temps, valeur].
+// A variant: duration, draw weight, and for each bone a list of [time, dx, dy, dz]
+// (offset from rest, in radians). Absent bones stay at rest. `face` animates
+// expressions: [time, value].
 export const IDLE_LOOP = {
   duration: 6,
   bones: {
@@ -156,16 +156,16 @@ export function sample(keys, t) {
   for (let i = 1; i < keys.length; i++) {
     if (t <= keys[i][0]) {
       const [t0, ...a] = keys[i - 1], [t1, ...b] = keys[i];
-      const k = (t - t0) / (t1 - t0), s = k * k * (3 - 2 * k); // lissage
+      const k = (t - t0) / (t1 - t0), s = k * k * (3 - 2 * k); // smoothing
       return a.map((v, j) => v + (b[j] - v) * s);
     }
   }
   return keys[keys.length - 1].slice(1);
 }
 
-// Construit un AnimationClip sur les os normalisés du VRM. Les angles sont écrits
-// pour un modèle tourné vers +Z (VRM 1). Un VRM 0.x regarde vers -Z : ses axes X
-// et Z sont inversés, sinon la rotation qui baisse les bras les lève.
+// Builds an AnimationClip on the normalized bones of the VRM. The angles are written
+// for a model facing +Z (VRM 1). A VRM 0.x looks towards -Z: its X and Z axes are
+// inverted, otherwise the rotation that lowers the arms raises them.
 export function buildClip(name, def, vrm) {
   const fps = 30, n = Math.ceil(def.duration * fps) + 1;
   const m = vrm.meta?.metaVersion === '0' ? -1 : 1;
@@ -187,7 +187,7 @@ export function buildClip(name, def, vrm) {
   return new THREE.AnimationClip(name, def.duration, tracks);
 }
 
-// ---- Fichiers externes ------------------------------------------------------
+// ---- External files ------------------------------------------------------
 const MIXAMO = {
   Hips: 'hips', Spine: 'spine', Spine1: 'chest', Spine2: 'upperChest', Neck: 'neck', Head: 'head',
   LeftShoulder: 'leftShoulder', LeftArm: 'leftUpperArm', LeftForeArm: 'leftLowerArm', LeftHand: 'leftHand',
@@ -203,7 +203,7 @@ for (const side of ['Left', 'Right']) {
   }
 }
 
-// Reciblage Mixamo -> VRM (méthode de l'exemple officiel three-vrm).
+// Mixamo -> VRM retargeting (method of the official three-vrm example).
 function mixamoClip(asset, vrm, name) {
   const src = THREE.AnimationClip.findByName(asset.animations, 'mixamo.com') ?? asset.animations[0];
   if (!src) throw new Error('aucune animation dans ce FBX');
@@ -230,7 +230,7 @@ function mixamoClip(asset, vrm, name) {
       }
       tracks.push(new THREE.QuaternionKeyframeTrack(`${node.name}.${prop}`, track.times, values.map((x, i) => (vrm0 && i % 2 === 0 ? -x : x))));
     } else if (track instanceof THREE.VectorKeyframeTrack && bone === 'hips') {
-      // Pas de déplacement au sol : on garde la hauteur, on retire la dérive X/Z.
+      // No movement on the ground: the height is kept, the X/Z drift removed.
       const x0 = track.values[0], z0 = track.values[2];
       const values = track.values.map((x, i) => {
         const c = i % 3;
@@ -257,24 +257,24 @@ export async function loadExternalClip(file, buffer, vrm) {
   if (!anim) throw new Error('aucune animation VRM dans ce fichier');
   const clip = createVRMAnimationClip(anim, vrm);
   clip.name = name;
-  // Le studio note dans le fichier si l'animation boucle.
+  // The studio notes in the file whether the animation loops.
   const loop = gltf.parser.json.animations?.[0]?.extras?.loop;
   if (typeof loop === 'boolean') clip.userData = { ...clip.userData, loop };
-  // Entrée et sortie libres (secondes avant la première clé, après la dernière).
+  // Free entry and exit (seconds before the first key, after the last one).
   const lead = gltf.parser.json.animations?.[0]?.extras?.lead;
   if (lead) clip.userData = { ...clip.userData, lead: { in: Math.min(clip.duration, Math.max(0, Number(lead.in) || 0)), out: Math.min(clip.duration, Math.max(0, Number(lead.out) || 0)) } };
   return clip;
 }
 
-// Durée du fondu entre deux poses (secondes).
+// Duration of the blend between two poses (seconds).
 export const BLEND = 0.6;
 
-// Vrai si le mouvement se raccorde à son début : la dernière image est proche
-// de la première, à la vitesse du mouvement près. Un cycle de marche boucle ;
-// une pose de victoire, qui finit bras levés, non.
+// True if the movement connects back to its beginning: the last frame is close to
+// the first, within the speed of the movement. A walk cycle loops; a victory pose,
+// which ends with raised arms, does not.
 export function clipLoops(clip) {
   if (typeof clip.userData?.loop === 'boolean') return clip.userData.loop;
-  if (clip.duration <= 0.05) return true; // pose d'une seule image
+  if (clip.duration <= 0.05) return true; // single-frame pose
   const angle = (v, i, j) => 2 * Math.acos(Math.min(1, Math.abs(v[i] * v[j] + v[i + 1] * v[j + 1] + v[i + 2] * v[j + 2] + v[i + 3] * v[j + 3])));
   const dist = (v, i, j) => Math.hypot(v[i] - v[j], v[i + 1] - v[j + 1], v[i + 2] - v[j + 2]);
   return clip.tracks.every(track => {
@@ -282,14 +282,14 @@ export function clipLoops(clip) {
     const size = rot ? 4 : 3, v = track.values, last = v.length - size;
     if ((!rot && !pos) || last < size) return true;
     const gap = rot ? angle : dist;
-    // Pas entre deux images voisines, au début et à la fin (sans objet si les clés sont espacées).
+    // Step between two neighbouring frames, at the beginning and end (irrelevant if the keys are spaced).
     const t = track.times, n = t.length;
     const step = Math.max(t[1] - t[0] < 0.06 ? gap(v, 0, size) : 0, t[n - 1] - t[n - 2] < 0.06 ? gap(v, last - size, last) : 0);
     return gap(v, 0, last) <= Math.max(rot ? 0.12 : 0.03, step * 2);
   });
 }
 
-// ---- Lecteur ----------------------------------------------------------------
+// ---- Player ----------------------------------------------------------------
 export class Motion {
   constructor(vrm, { log = () => {} } = {}) {
     this.vrm = vrm;
@@ -302,27 +302,27 @@ export class Motion {
       action: this.mixer.clipAction(buildClip(id, def, vrm)),
     }));
     this.external = [];
-    this.current = null;      // variante en cours
-    this.elapsed = 0;          // temps dans la variante
-    this.hold = null;          // débogage : { id, t }
-    this.fixed = null;         // pose imposée par une scène (voir setFixed)
-    this.reactive = null;      // gestes pendant une scène : oui, non, ou null (sauf pendant une pose)
+    this.current = null;      // current variant
+    this.elapsed = 0;          // time within the variant
+    this.hold = null;          // debugging: { id, t }
+    this.fixed = null;         // pose imposed by a scene (see setFixed)
+    this.reactive = null;      // gestures during a scene: yes, no, or null (except during a pose)
     this.faceKeys = new Set(Object.values(VARIANTS).flatMap(v => Object.keys(v.face ?? {})));
   }
 
-  // meta : { id, label }
+  // meta: { id, label }
   addExternal(clip, meta = {}) {
     this.external.push({ id: meta.id ?? clip.name, label: meta.label ?? clip.name, def: null, action: this.mixer.clipAction(clip) });
   }
 
-  // Entrée jouable à partir d'un clip (animation fournie par une scène).
+  // Playable entry from a clip (animation provided by a scene).
   entryFor(clip) { return { id: clip.name, label: clip.name, def: null, action: this.mixer.clipAction(clip) }; }
   find(id) { return [...this.variants, ...this.external].find(x => x.id === id) ?? null; }
 
-  // Animation affichée en ce moment : réaction, sinon pose de la scène, sinon repos.
+  // Animation displayed right now: reaction, otherwise scene pose, otherwise rest.
   #active() { return this.current?.action ?? this.fixed?.action ?? this.base; }
 
-  // Passe d'une action à une autre : fondu enchaîné, ou coupure nette (fade = 0).
+  // Goes from one action to another: crossfade, or sharp cut (fade = 0).
   #blend(from, to, fade) {
     if (fade > 0) {
       if (from !== to) from.fadeOut(fade);
@@ -335,29 +335,29 @@ export class Motion {
     to.reset().setEffectiveWeight(1).play();
   }
 
-  // Règle l'action de la pose de la scène : figée, une seule fois ou en boucle.
+  // Sets the action of the scene pose: frozen, once or looped.
   #enterFixed(from, fade) {
     const f = this.fixed, a = f.action;
     this.#blend(from, a, fade);
     if (f.once) a.setLoop(THREE.LoopOnce, 1); else a.setLoop(THREE.LoopRepeat, Infinity);
-    a.clampWhenFinished = f.once; // garde la dernière image jusqu'à la suite
+    a.clampWhenFinished = f.once; // keeps the last frame until what follows
     a.timeScale = f.hold === null ? 1 : 0;
     if (f.hold !== null) a.time = Math.min(f.hold, a.getClip().duration);
     f.elapsed = 0;
   }
 
-  // Pose imposée par une scène ; null rend la main aux animations de repos.
-  //  hold     : figée à cet instant (secondes)
-  //  playback : 'loop', 'once', ou 'auto' (selon le mouvement, voir clipLoops)
-  //  onEnd    : appelé une fois, `lead` secondes avant la fin d'une animation
-  //             jouée une fois ; sans lui, retour au repos
-  //  cut      : sans fondu (changement de scène)
+  // Pose imposed by a scene; null gives back to the rest animations.
+  //  hold     : frozen at this instant (seconds)
+  //  playback : 'loop', 'once', or 'auto' (according to the movement, see clipLoops)
+  //  onEnd    : called once, `lead` seconds before the end of an animation played
+  //             once; without it, back to rest
+  //  cut      : without blending (scene change)
   setFixed(entry, { hold = null, playback = 'auto', lead = BLEND, onEnd = null, cut = false } = {}) {
     const from = this.#active(), fade = cut ? 0 : BLEND;
     if (!entry) {
       if (!this.fixed) return;
       this.fixed = null;
-      // Une réaction en cours se termine d'elle-même, puis retourne au repos.
+      // A reaction in progress finishes by itself, then returns to rest.
       if (!this.current || cut) { this.current = null; this.#blend(from, this.base, fade); }
       return;
     }
@@ -366,8 +366,8 @@ export class Motion {
     const once = hold === null && clip.duration > 0.05 && (playback === 'once' || (playback === 'auto' && !seamless));
     this.current = null;
     this.fixed = { entry, action: entry.action, hold, once, onEnd, ended: false, elapsed: 0, lead: Math.min(lead, clip.duration / 2), seam: null };
-    // Boucle demandée sur un mouvement qui ne se raccorde pas : une seconde
-    // copie prend le relais en fondu, au lieu d'un saut à chaque tour.
+    // Loop requested on a movement that does not connect: a second copy takes over
+    // with a blend, instead of a jump at each cycle.
     if (hold === null && !once && !seamless) {
       entry.twin ??= this.mixer.clipAction(clip.clone());
       this.fixed.seam = Math.min(BLEND, clip.duration / 3);
@@ -402,8 +402,8 @@ export class Motion {
     this.external = [];
   }
 
-  // Une animation externe en cours qui ferme les paupières (clé « Yeux fermés »
-  // du studio, .vrma…) : le clignement automatique doit la laisser faire.
+  // An external animation in progress that closes the eyelids ("Eyes closed" key of
+  // the studio, .vrma…): the automatic blink must leave it alone.
   animatesBlink() {
     for (const a of [this.current?.action, this.fixed?.action]) {
       if (!a || !a.isRunning() || a.getEffectiveWeight() < 0.5) continue;
@@ -419,38 +419,38 @@ export class Motion {
     return [...this.variants, ...this.external].map(v => ({ id: v.id, label: v.label, external: !v.def }));
   }
 
-  // Joue une animation une fois, puis revient à la pose de la scène ou au repos.
+  // Plays an animation once, then returns to the scene pose or to rest.
   play(id) {
     const v = [...this.variants, ...this.external].find(x => x.id === id);
     if (!v) return false;
-    // Déjà à l'écran comme pose de la scène : rien à interrompre.
+    // Already on screen as the scene pose: nothing to interrupt.
     if (this.fixed && !this.current && this.fixed.entry === v) return false;
     this.#blend(this.#active(), v.action, Math.min(0.8, v.action.getClip().duration / 3));
     v.action.setLoop(THREE.LoopOnce, 1);
-    v.action.clampWhenFinished = true; // sinon retour brusque à la pose en T si le fondu tarde
-    v.action.timeScale = 1;            // la même animation a pu servir de pose figée
+    v.action.clampWhenFinished = true; // otherwise a sudden return to the T pose if the blend is late
+    v.action.timeScale = 1;            // the same animation may have served as a frozen pose
     this.current = v;
     this.elapsed = 0;
     this.log(`animation : ${v.label}`);
     return true;
   }
 
-  // Sans choix explicite, une pose de scène (assise, appuyée…) n'est pas interrompue.
+  // Without an explicit choice, a scene pose (sitting, leaning…) is not interrupted.
   get mayReact() { return this.reactive ?? !this.fixed; }
 
-  // Fondu de sortie d'une réaction ; plus court pour les animations brèves.
+  // Fade-out of a reaction; shorter for brief animations.
   #outro() { return Math.min(0.9, this.current.action.getClip().duration / 3); }
 
   #finish() {
     const from = this.current.action, fade = this.#outro();
     this.current = null;
-    // Une pose jouée une seule fois et interrompue ne recommence pas : on passe à la suite.
+    // A pose played once and interrupted does not restart: we move on.
     if (this.fixed?.once) { this.fixed.action = from; if (!this.fixed.ended) this.#endFixed(); }
     else if (this.fixed) this.#enterFixed(from, fade);
     else this.#blend(from, this.base, fade);
   }
 
-  // Expressions et yeux fermés demandés par la variante en cours.
+  // Expressions and closed eyes requested by the current variant.
   face() {
     const out = {};
     const def = this.current?.def;
@@ -466,7 +466,7 @@ export class Motion {
 
   update(dt) {
     if (this.hold) {
-      // Pose figée pour les captures de contrôle.
+      // Frozen pose for control captures.
       if (this.current?.id !== this.hold.id && !this.play(this.hold.id)) { this.hold = null; return; }
       for (const v of [...this.variants, ...this.external]) {
         if (v !== this.current) v.action.stopFading().setEffectiveWeight(0);

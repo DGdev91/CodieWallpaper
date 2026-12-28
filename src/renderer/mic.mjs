@@ -1,6 +1,6 @@
-// Fenêtre invisible du micro : capture, conversion en PCM 16 kHz (mic-worklet.js),
-// niveau, détection de la parole (mains libres) et envoi des blocs au
-// processus principal (main/mic.mjs). Rien n'est enregistré sur le disque.
+// Invisible microphone window: capture, conversion to 16 kHz PCM (mic-worklet.js),
+// level, speech detection (hands-free) and sending of the blocks to the main process
+// (main/mic.mjs). Nothing is recorded on disk.
 import { Vad, rms } from '../shared/vad.mjs';
 
 const api = window.codie;
@@ -9,19 +9,20 @@ let armed = false, handsfree = false, suppressed = false, monitor = false;
 let vad = new Vad();
 let lastLevel = 0;
 let opening = null, closeTimer = null;
-// Le micro n'est ouvert que lorsqu'on écoute vraiment : phrase en cours, mains libres
-// (hors pause) ou test des réglages. Sinon Windows le montrerait « utilisé » pour rien.
+// The microphone is only opened when actually listening: sentence in progress,
+// hands-free (except when paused) or settings test. Otherwise Windows would show it
+// as "in use" for nothing.
 const CLOSE_AFTER_MS = 3000;
 const wanted = () => armed || handsfree || monitor;
 
-// Contexte audio et convertisseur : préparés une fois (sans micro) pour rouvrir vite.
+// Audio context and converter: prepared once (without microphone) to reopen quickly.
 async function ensureCtx() {
   if (ctx) return;
   ctx = new AudioContext();
   await ctx.audioWorklet.addModule('mic-worklet.js');
   node = new AudioWorkletNode(ctx, 'pcm16k');
   node.port.onmessage = e => onFrame(new Int16Array(e.data));
-  // Le nœud doit être relié à la sortie pour être appelé ; gain nul : aucun son.
+  // The node must be connected to the output to be called; zero gain: no sound.
   const mute = ctx.createGain(); mute.gain.value = 0;
   node.connect(mute).connect(ctx.destination);
 }
@@ -43,12 +44,12 @@ async function open() {
   return opening;
 }
 function close() {
-  try { src?.disconnect(); } catch { /* déjà débranché */ }
+  try { src?.disconnect(); } catch { /* already disconnected */ }
   stream?.getTracks().forEach(t => t.stop());
   src = stream = null;
   ctx?.suspend().catch(() => {});
 }
-// Ouvre ou ferme le micro selon le besoin (fermeture différée : deux phrases de suite restent rapides).
+// Opens or closes the microphone as needed (deferred closing: two sentences in a row stay fast).
 function sync() {
   if (wanted()) { clearTimeout(closeTimer); closeTimer = null; if (!stream) open(); return; }
   if (stream && !closeTimer) closeTimer = setTimeout(() => { closeTimer = null; if (!wanted()) close(); }, CLOSE_AFTER_MS);
@@ -65,7 +66,7 @@ function onFrame(frame) {
   if ((monitor || armed || handsfree) && now - lastLevel > 80) { lastLevel = now; api.micEvent({ type: 'level', level: Math.min(1, level * 6) }); }
   if (armed && !handsfree) {
     api.micPush(new Uint8Array(frame.buffer));
-    // Appuyer pour parler : la fin de la phrase est détectée au silence.
+    // Push to talk: the end of the sentence is detected by silence.
     const r = vad.feed(frame, level);
     if (r?.type === 'start') api.micEvent({ type: 'speech' });
     if (r?.type === 'end') api.micEvent({ type: 'end' });

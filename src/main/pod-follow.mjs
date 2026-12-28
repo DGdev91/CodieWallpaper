@@ -1,23 +1,23 @@
-// Suit le personnage et la tenue choisis sur le Pod (écran, app mobile…).
-// Les événements ne servent que de signal : l'état appliqué est toujours relu sur le Pod.
-// Leur « version » ne permet pas d'écarter les doublons : le Pod la réutilise pour des
-// contenus différents (vérifié le 2026-12-27).
+// Follows the character and outfit chosen on the Pod (screen, mobile app…).
+// Events are only a signal: the state applied is always read again from the Pod.
+// Their "version" cannot be used to discard duplicates: the Pod reuses it for
+// different contents (checked on 2026-12-27).
 const keyOf = s => (s ? `${s.device}:${s.slot}:${s.cloth}` : null);
 
 export class PodFollow {
-  // read() : { device, slot, cloth } ou null ; saved()/save(état) : dernier état suivi (réglages) ;
-  // idle() : attend la fin d'un changement lancé par l'app ; onChange(état) : la discussion ;
-  // wantsModel() : le fond d'écran doit-il suivre ? ; displayed() : { slot, cloth } du modèle
-  // affiché, ou null ; showModel(état).
+  // read(): { device, slot, cloth } or null; saved()/save(state): last state followed (settings);
+  // idle(): waits for the end of a change started by the app; onChange(state): the chat;
+  // wantsModel(): should the wallpaper follow?; displayed(): { slot, cloth } of the model
+  // on screen, or null; showModel(state).
   constructor({ read, saved, save, idle = async () => {}, onChange, wantsModel, displayed, showModel, log = () => {}, settle = 600, retryIn = 30000 }) {
     Object.assign(this, { read, saved, save, idle, onChange, wantsModel, displayed, showModel, log, settle, retryIn });
-    this.shown = null;   // dernier état annoncé à la discussion
+    this.shown = null;   // last state announced to the chat
     this.failures = 0;
     this.timer = null;
     this.running = null;
   }
 
-  // Événement « character_model » : agir à la fin du chargement, une fois les changements calmés.
+  // "character_model" event: act at the end of the loading, once the changes have settled.
   onEvent(d) {
     if (d.loading) clearTimeout(this.timer);
     else this.schedule();
@@ -27,10 +27,10 @@ export class PodFollow {
 
   stop() { clearTimeout(this.timer); }
 
-  // Changement fait depuis l'app : déjà affiché, rien à refaire.
+  // Change made from the app: already displayed, nothing to redo.
   note(state) { this.shown = keyOf(state); this.save(state); }
 
-  // Relit le Pod et rattrape la différence. Un seul passage à la fois.
+  // Reads the Pod again and catches up on the difference. One pass at a time.
   check() {
     const run = (this.running ?? Promise.resolve()).then(() => this.#check()).catch(e => this.log(`suivi du Pod : ${e.message}`));
     this.running = run;
@@ -44,17 +44,17 @@ export class PodFollow {
     const key = keyOf(now), last = this.saved();
     const known = keyOf(last) === key;
     if (this.shown ? this.shown !== key : last && !known) this.onChange(now);
-    // C'est le modèle réellement affiché qui compte, pas seulement le dernier état retenu.
+    // What counts is the model really on screen, not only the last state recorded.
     const d = this.displayed();
     const matches = d?.slot === now.slot && d?.cloth === now.cloth;
     this.shown = key;
-    // Même emplacement mais autre Pod : le modèle est à revoir quand même.
+    // Same slot but another Pod: the model must be checked anyway.
     if (this.wantsModel() && (!matches || (last && !known))) {
       try { await this.showModel(now); }
       catch (e) {
         this.log(`suivi du Pod : modèle indisponible (${e.message})`);
         if (++this.failures <= 3) this.schedule(this.retryIn);
-        return; // non retenu : le prochain passage réessaie
+        return; // not recorded: the next pass tries again
       }
     }
     this.failures = 0;

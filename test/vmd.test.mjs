@@ -1,9 +1,9 @@
-// Conversion des mouvements MMD (.vmd) vers le squelette VRM.
+// Conversion of MMD movements (.vmd) to the VRM skeleton.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseVmd, convertVmd } from '../src/renderer/vmd.mjs';
 
-// ---- Écriture d'un petit .vmd ----
+// ---- Writing a small .vmd ----
 const sjisOf = (() => {
   const dec = new TextDecoder('shift_jis'); const cache = new Map();
   return ch => {
@@ -36,7 +36,7 @@ function writeVmd({ bones = [], morphs = [] }) {
   return all;
 }
 
-// ---- Squelette VRM de test (pose T, mètres, repère VRMA) ----
+// ---- Test VRM skeleton (T pose, metres, VRMA frame) ----
 const REST = {
   hips: [0, 0.9, 0], spine: [0, 1.0, 0], chest: [0, 1.15, 0], neck: [0, 1.4, 0], head: [0, 1.5, 0],
   leftShoulder: [0.03, 1.35, 0], leftUpperArm: [0.15, 1.35, 0], leftLowerArm: [0.4, 1.35, 0], leftHand: [0.62, 1.35, 0],
@@ -48,7 +48,7 @@ const PARENT = { spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck', lef
 for (const s of ['left', 'right']) Object.assign(PARENT, { [`${s}UpperArm`]: `${s}Shoulder`, [`${s}LowerArm`]: `${s}UpperArm`, [`${s}Hand`]: `${s}LowerArm`, [`${s}UpperLeg`]: 'hips', [`${s}LowerLeg`]: `${s}UpperLeg`, [`${s}Foot`]: `${s}LowerLeg`, [`${s}Toes`]: `${s}Foot` });
 const qmul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
 const qrot = (q, v) => { const c = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; const t = c(q, v).map(x => 2 * x); const ct = c(q, t); return v.map((x, k) => x + t[k] * q[3] + ct[k]); };
-function pose(r, f) {   // positions monde des articulations à l'image f
+function pose(r, f) {   // world positions of the joints at frame f
   const W = {}, P = {};
   const visit = b => {
     if (P[b]) return;
@@ -96,14 +96,14 @@ test('センター vers le bas : hanches baissées à l’échelle, genoux plié
 });
 
 test('足IK déplacé : le pied suit la cible ; repère miroir en z', () => {
-  // +Z en MMD = vers l'arrière du personnage = -Z en VRM.
+  // +Z in MMD = towards the back of the character = -Z in VRM.
   const r = convertVmd(parseVmd(writeVmd({ bones: [{ name: '左足ＩＫ', frame: 0, pos: [0, 2, 1] }] })), REST);
   const s = 0.78 / 10.4;
   near(pose(r, 0).leftFoot, [0.1, 0.07 + 2 * s, -s], 2e-3, 'pied gauche');
 });
 
 test('rotation de la tête : miroir en z, interpolation entre deux clés', () => {
-  const h = Math.PI / 12;   // 30° autour de Y en MMD
+  const h = Math.PI / 12;   // 30° around Y in MMD
   const r = convertVmd(parseVmd(writeVmd({ bones: [{ name: '頭', frame: 0 }, { name: '頭', frame: 10, rot: [0, Math.sin(h), 0, Math.cos(h)] }] })), REST);
   assert.equal(r.frames, 11);
   const q = r.rotations.head;

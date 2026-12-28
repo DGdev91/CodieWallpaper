@@ -1,13 +1,14 @@
-// Liste et export des modèles personnalisés (VRM) depuis le Codie.
+// List and export of the custom models (VRM) from the Codie.
 import fs from 'node:fs';
 import path from 'node:path';
 import { unzipSync } from 'fflate';
 import { API, appHome } from './device.mjs';
+import { t } from './i18n.mjs';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 export const modelsDir = () => path.join(appHome(), 'models');
 
-// Un modèle par (slot, tenue) ayant une liaison personnalisée.
+// One model per (slot, outfit) having a custom binding.
 export async function listCustomModels(dev) {
   const chars = await dev.get(`${API}/character/list`);
   const out = [];
@@ -19,7 +20,7 @@ export async function listCustomModels(dev) {
       const cloth = i + 1;
       out.push({
         slot: c.slot_number, cloth, character: c.presentation?.name || c.name,
-        outfit: names[cloth] || names[String(cloth)] || `Tenue ${cloth}`,
+        outfit: names[cloth] || names[String(cloth)] || t('Tenue {n}', { n: cloth }),
         binding: binding.trim(), selected: c.selected_cloth === cloth,
         local: localModel(c.slot_number, cloth),
       });
@@ -44,7 +45,7 @@ function findFiles(dir, re, acc = []) {
   return acc;
 }
 
-// async -> status -> result, chaque étape signée.
+// async -> status -> result, each step signed.
 export async function exportModel(dev, { slot, cloth, character, outfit }, onProgress = () => {}) {
   const job = await dev.request('POST', `${API}/cloth/download/async`, { slot_number: slot, cloth_id: cloth });
   const jobId = job?.job_id;
@@ -68,19 +69,19 @@ export async function exportModel(dev, { slot, cloth, character, outfit }, onPro
   for (const [name, data] of Object.entries(files)) {
     if (name.endsWith('/')) continue;
     const target = path.join(dir, 'files', name);
-    if (!target.startsWith(path.join(dir, 'files'))) continue; // pas de chemin hors du dossier
+    if (!target.startsWith(path.join(dir, 'files'))) continue; // no path outside the folder
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, data);
   }
   const vrm = findFiles(path.join(dir, 'files'), /\.(vrm|glb)$/i)[0];
-  if (!vrm) throw new Error(`Aucun fichier VRM dans l’export (${Object.keys(files).join(', ')})`);
+  if (!vrm) throw new Error(t('Aucun fichier VRM dans l’export ({files})', { files: Object.keys(files).join(', ') }));
   const portrait = findFiles(path.join(dir, 'files'), /\.(png|jpe?g|webp)$/i)[0] ?? null;
   const meta = { slot, cloth, character, outfit, vrm, portrait, exportedAt: Date.now(), filename: st.filename };
   fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2));
   return meta;
 }
 
-// Modèles VRM ajoutés à la main (glisser un fichier dans la fenêtre de contrôle).
+// VRM models added by hand (dragging a file into the control window).
 export function importLocalVrm(file) {
   const dir = path.join(modelsDir(), 'local');
   fs.mkdirSync(dir, { recursive: true });

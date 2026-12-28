@@ -1,4 +1,4 @@
-// Pont minimal entre la page du studio et le processus principal.
+// Minimal bridge between the studio page and the main process.
 const { contextBridge, ipcRenderer } = require('electron');
 
 const call = async (ch, ...a) => {
@@ -24,5 +24,5 @@ contextBridge.exposeInMainWorld('ae', {
   defaultAlive: () => call('ae:defaultAlive'),
   saveAlive: data => call('ae:saveAlive', data),
 });
-// Traduction de l'interface (src/renderer/i18n.mjs).
+// Interface translation (src/renderer/i18n.mjs).
 contextBridge.exposeInMainWorld('codie', { i18n: () => call('ae:i18n') });

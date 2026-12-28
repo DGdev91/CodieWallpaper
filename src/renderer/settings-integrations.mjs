@@ -1,6 +1,6 @@
-// Réglages › Intégrations : outils externes déclarés sur le Pod (API
-// /tool-integrations, protocole v1). Lecture seule pour l'instant : on voit ce
-// que d'autres programmes (plugin d'agents, Waifu Bridge…) ont déclaré.
+// Settings › Integrations: external tools declared on the Pod (/tool-integrations
+// API, protocol v1). Read only for now: you see what other programs (agent plugin,
+// Waifu Bridge…) have declared.
 import { t, tn } from './i18n.mjs';
 
 const $ = id => document.getElementById(id);
@@ -8,7 +8,7 @@ const A = (method, sub, body) => window.codie.api(method, sub, body);
 const RISK = { read: 'lecture', reversible: 'réversible', consequential: 'important' };
 
 let loadSeq = 0;
-// quiet : rafraîchissement automatique, sans le message « Lecture… » ni effacer la liste en cas d'échec.
+// quiet: automatic refresh, without the "Reading…" message nor clearing the list on failure.
 export async function loadIntegrations(device, { quiet = false } = {}) {
   const seq = ++loadSeq;
   const box = $('intList');
@@ -22,7 +22,7 @@ export async function loadIntegrations(device, { quiet = false } = {}) {
       ? t('Ce Pod ne gère pas encore les intégrations (logiciel 1.6.0 ou plus récent requis).') : t('Intégrations illisibles : {error}', { error: e.message }) }));
     return;
   }
-  if (seq !== loadSeq) return; // une lecture plus récente est en cours
+  if (seq !== loadSeq) return; // a more recent read is in progress
   list = Array.isArray(list) ? list : [];
   const used = list.reduce((n, i) => n + (i.tools?.length ?? 0), 0);
   if (!list.length) { box.innerHTML = ''; box.append(Object.assign(document.createElement('p'), { className: 'muted', textContent: t('Aucune intégration déclarée sur ce Pod.') })); return; }

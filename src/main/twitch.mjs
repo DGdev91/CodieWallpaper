@@ -1,8 +1,8 @@
-// Lecture du chat Twitch, en anonyme (aucun compte ni jeton : lecture seule).
-// Connexion IRC sur WebSocket, comme le fait un lecteur de chat public.
-// Les messages supprimés par la modération (CLEARMSG) et ceux des personnes
-// exclues ou mises en sourdine (CLEARCHAT) sont retirés de la file : le
-// personnage ne lit jamais ce que les modérateurs ont effacé.
+// Anonymous reading of the Twitch chat (no account nor token: read only).
+// IRC connection over WebSocket, as a public chat reader does.
+// Messages deleted by moderation (CLEARMSG) and those of banned or timed-out people
+// (CLEARCHAT) are removed from the queue: the character never reads what the
+// moderators erased.
 import WebSocket from 'ws';
 import { t } from '../shared/i18n.mjs';
 
@@ -10,7 +10,7 @@ const URL = 'wss://irc-ws.chat.twitch.tv:443';
 
 export const DEFAULT_BOTS = 'nightbot, streamelements, streamlabs, moobot, fossabot, wizebot, soundalerts, sery_bot, botrixoficial, kofistreambot';
 
-// --- Analyse IRC ---------------------------------------------------------------
+// --- IRC parsing ---------------------------------------------------------------
 const unescapeTag = v => v.replace(/\\(.)/g, (_m, c) => ({ s: ' ', ':': ';', '\\': '\\', r: '\r', n: '\n' }[c] ?? c));
 
 export function parseIrc(line) {
@@ -49,7 +49,7 @@ function roles(tags) {
   };
 }
 
-// --- Nettoyage du texte lu à voix haute ------------------------------------------
+// --- Cleaning of the text read aloud ------------------------------------------
 export function sanitize(text, max = 200) {
   let t = String(text ?? '')
     .replace(/^\u0001ACTION (.*)\u0001$/, '$1')                      // /me
@@ -66,21 +66,21 @@ const cleanName = s => sanitize(s, 25).replace(/[«»"]/g, '') || t('quelqu’un
 
 const listOf = s => String(s ?? '').split(/[,\n]/).map(x => x.trim().toLowerCase()).filter(Boolean);
 
-// --- File de messages --------------------------------------------------------------
-// Décide quels messages méritent une réaction et dans quel ordre.
+// --- Message queue --------------------------------------------------------------
+// Decides which messages deserve a reaction and in what order.
 export class ChatQueue {
   constructor(config) {
-    this.config = config;     // () => réglages Twitch
+    this.config = config;     // () => Twitch settings
     this.items = [];
-    this.answered = new Map(); // login -> dernière réponse (ms)
+    this.answered = new Map(); // login -> last answer (ms)
   }
 
-  // Renvoie true si le message est retenu.
+  // Returns true if the message is kept.
   push(item) {
     const cfg = this.config();
     if (item.kind === 'msg') {
       if (!item.text) return false;
-      // Commandes seulement : « !lilya question » (le préfixe est retiré).
+      // Commands only: "!lilya question" (the prefix is removed).
       if (cfg.commandsOnly) {
         const cmd = `!${String(cfg.trigger ?? '').toLowerCase().split(/\s+/)[0]}`;
         if (cmd.length < 2 || !item.raw.toLowerCase().startsWith(cmd)) return false;
@@ -94,7 +94,7 @@ export class ChatQueue {
       if (cfg.minRole === 'subs' && !(r.sub || r.vip || r.mod || r.broadcaster)) return false;
       if (cfg.minRole === 'mods' && !(r.mod || r.broadcaster)) return false;
       if (cfg.onlyBroadcaster && !r.broadcaster) return false;
-      // Interventions spontanées : parfois, un message qui ne la nomme pas.
+      // Spontaneous interventions: sometimes, a message that does not name her.
       if (cfg.onlyMentions && !item.mention && !item.bits && !(cfg.interjectPct > 0 && Math.random() * 100 < cfg.interjectPct)) return false;
       if (cfg.skipBroadcaster && r.broadcaster) return false;
     } else if (cfg.events === false) {
@@ -123,10 +123,10 @@ export class ChatQueue {
     if (i.roles?.mod || i.roles?.broadcaster) s += 8;
     if (i.roles?.vip) s += 6;
     if (i.roles?.sub) s += 5;
-    if (i.first) s += 10;                                   // premier message sur la chaîne
-    if (i.text?.includes('?')) s += 6;                      // une question
-    s += Math.min(6, (i.text?.length ?? 0) / 20);           // un vrai message plutôt qu'un emote
-    s -= (now - i.at) / 6000;                               // fraîcheur
+    if (i.first) s += 10;                                   // first message on the channel
+    if (i.text?.includes('?')) s += 6;                      // a question
+    s += Math.min(6, (i.text?.length ?? 0) / 20);           // a real message rather than an emote
+    s -= (now - i.at) / 6000;                               // freshness
     return s;
   }
 
@@ -137,7 +137,7 @@ export class ChatQueue {
     return this.items.filter(i => i.kind === 'event' || now - (this.answered.get(i.login) ?? 0) >= cool);
   }
 
-  // Choisit jusqu'à `max` messages de personnes différentes.
+  // Picks up to `max` messages from different people.
   take(max = 3) {
     const now = Date.now();
     this.#prune(now);
@@ -151,8 +151,8 @@ export class ChatQueue {
     }
     if (!picked.length) return [];
     for (const i of picked) if (i.kind === 'msg') this.answered.set(i.login, now);
-    // Ce qui est plus ancien que le dernier message choisi a défilé : on l'oublie
-    // (sauf les événements, qui attendent leur tour).
+    // What is older than the last chosen message has scrolled by: it is forgotten
+    // (except events, which wait for their turn).
     const newest = Math.max(...picked.map(i => i.at));
     const ids = new Set(picked.map(i => i.id));
     this.items = this.items.filter(i => !ids.has(i.id) && (i.kind === 'event' || i.at > newest));
@@ -160,9 +160,9 @@ export class ChatQueue {
   }
 }
 
-// --- Connexion -----------------------------------------------------------------------
+// --- Connection -----------------------------------------------------------------------
 export class TwitchChat {
-  // onMessage(item) ; onStatus({ state, channel, error })
+  // onMessage(item); onStatus({ state, channel, error })
   constructor({ onMessage, onStatus, names = () => [], log = () => {} }) {
     Object.assign(this, { onMessage, onStatus, names, log });
     this.ws = null;
@@ -214,7 +214,7 @@ export class TwitchChat {
     switch (m.command) {
       case 'PING': this.ws?.send(`PONG :${m.trailing ?? 'tmi.twitch.tv'}`); break;
       case 'RECONNECT': this.ws?.terminate(); break;
-      case '366': this.retry = 0; this.#status('connected'); break; // fin de la liste : salon rejoint
+      case '366': this.retry = 0; this.#status('connected'); break; // end of the list: channel joined
       case 'NOTICE': if (/login|authentication/i.test(m.trailing ?? '')) this.#status('error', m.trailing); break;
       case 'CLEARMSG': this.onMessage?.({ kind: 'delete', id: m.tags['target-msg-id'] }); break;
       case 'CLEARCHAT': this.onMessage?.(m.trailing ? { kind: 'purge', login: m.trailing.toLowerCase() } : { kind: 'clear' }); break;
@@ -254,8 +254,8 @@ export class TwitchChat {
       announcement: null,
     }[kind];
     if (msg === undefined) return;
-    // Un lot d'abonnements offerts arrive en deux temps : l'annonce (submysterygift),
-    // puis un message par abonnement. Seule l'annonce compte.
+    // A batch of gifted subscriptions arrives in two steps: the announcement
+    // (submysterygift), then one message per subscription. Only the announcement counts.
     if (kind === 'subgift' && m.tags['msg-param-community-gift-id']) return;
     const said = sanitize(m.trailing ?? '');
     const count = kind === 'submysterygift' ? Number(m.tags['msg-param-mass-gift-count']) || 1
@@ -274,7 +274,7 @@ export class TwitchChat {
     clearTimeout(this.timer);
     const ws = this.ws;
     this.ws = null;
-    try { ws?.close(); } catch { /* déjà fermé */ }
+    try { ws?.close(); } catch { /* already closed */ }
     if (this.state !== 'off') this.#status('off');
   }
 }

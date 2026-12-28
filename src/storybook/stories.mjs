@@ -1,5 +1,5 @@
-// Histoires du storybook : une page réelle de l'application + un état fictif.
-// Aucune donnée réelle : Pod de démo (Lilya), réglages et chiffres inventés.
+// Storybook stories: a real page of the application + a fictional state.
+// No real data: demo Pod (Lilya), invented settings and figures.
 
 export const BASE_SETTINGS = {
   model: { slot: 1, cloth: 1, character: 'Lilya', outfit: 'Lilya', vrm: 'C:\\demo\\Lilya.vrm', filename: 'Lilya.vrm' },
@@ -8,7 +8,7 @@ export const BASE_SETTINGS = {
   speech: 'client', scene: null, language: 'auto', voiceVolume: 1, welcomeDone: true,
   performance: { enabled: true, fullscreen: true, covered: true, gpu: true, gpuThreshold: 75, apps: [{ exe: 'ollama.exe', when: 'gpu' }, { exe: 'blender.exe', when: 'running' }], locked: true, battery: false, action: 'pause' },
   obsCharacter: { enabled: false, x: 0, y: 0, zoom: 1, rotation: 0, voice: false, fps: 60 },
-  // Données d'exemple des pages en aperçu (fictives).
+  // Example data of the preview pages (fictional).
   voiceInput: { enabled: true, device: 'default', mode: 'ptt', hotkey: 'Ctrl+Alt+Espace', wakeName: 'Lilya', silenceMs: 800, muteWhileSpeaking: true, interrupt: 'cancel', streamSafe: true, retention: 'full' },
   companion: {
     mode: 'private', enabled: true, listenOnly: false,

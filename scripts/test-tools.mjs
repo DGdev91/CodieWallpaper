@@ -1,6 +1,6 @@
-// Test de l'hôte d'outils sur le Pod : déclare l'outil « regarder le jeu »,
-// attend que la WebSocket exécutrice soit prête, puis retire l'intégration.
-// Aucune conversation n'est lancée.   npx electron scripts/test-tools.mjs
+// Test of the tool host on the Pod: declares the "watch the game" tool, waits for
+// the executor WebSocket to be ready, then removes the integration.
+// No conversation is started.   npx electron scripts/test-tools.mjs
 import { app, safeStorage } from 'electron';
 import { Device, appHome, setProtector } from '../src/shared/device.mjs';
 import * as vault from '../src/main/vault.mjs';

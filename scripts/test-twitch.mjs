@@ -1,5 +1,5 @@
-// Test du mode streaming sans Twitch ni voix : de faux messages du chat sont
-// mis dans la file, puis le personnage y répond (retention none, sans voix).
+// Test of streaming mode without Twitch or voice: fake chat messages are put in
+// the queue, then the character answers them (retention none, no voice).
 //   npx electron scripts/test-twitch.mjs
 import { app, safeStorage } from 'electron';
 import { Device, API, appHome, setProtector } from '../src/shared/device.mjs';

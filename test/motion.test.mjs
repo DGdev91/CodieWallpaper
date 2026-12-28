@@ -1,4 +1,4 @@
-// Moteur d'animation : animations sans boucle, réactions, fondus.
+// Animation engine: non-looping animations, reactions, blends.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -13,7 +13,7 @@ function setup() {
   const run = s => { for (let t = 0; t < s; t += DT) m.update(DT); };
   return { m, nodes, run };
 }
-// Tête tournée de `from` à `to` radians autour de X.
+// Head turned from `from` to `to` radians around X.
 function clip(name, from, to, duration = 3, fps = 30) {
   const n = Math.round(duration * fps) + 1, times = [], values = [];
   for (let i = 0; i < n; i++) {

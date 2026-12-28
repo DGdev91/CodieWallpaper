@@ -1,14 +1,14 @@
-// Événements en direct du Pod (/v1/ws/events) : une liaison, réabonnée après chaque coupure.
-// SÉCURITÉ : un événement est une donnée, jamais une consigne. Il ne lance ni outil, ni tour
-// de discussion. Le journal ne note jamais le contenu.
+// Live events of the Pod (/v1/ws/events): one connection, subscribed again after each drop.
+// SECURITY: an event is data, never an instruction. It starts neither a tool nor a chat
+// turn. The log never records the content.
 import WebSocket from 'ws';
 import { keepAlive } from './ws-alive.mjs';
 
 const PATH = '/v1/ws/events';
-const UNSUPPORTED_RETRY = 10 * 60000; // Pod trop ancien : inutile d'insister
+const UNSUPPORTED_RETRY = 10 * 60000; // Pod too old: no point in insisting
 
 export class PodEvents {
-  // onReady() : abonnement accepté (l'état a pu changer pendant la coupure : le relire).
+  // onReady(): subscription accepted (the state may have changed during the drop: read it again).
   constructor({ dev, topics, onEvent, onReady = () => {}, log = () => {}, pingEvery = 20000 }) {
     Object.assign(this, { dev, topics, onEvent, onReady, log, pingEvery });
     this.ws = null;
@@ -25,10 +25,10 @@ export class PodEvents {
     this.#drop();
   }
 
-  // Changement de Pod ou sortie de veille : l'ancienne liaison ne vaut plus rien.
+  // Pod changed or PC woken up: the old connection is worthless.
   restart() { this.stop(); this.retry = 1000; this.start(); }
 
-  #drop() { const old = this.ws; this.ws = null; try { old?.terminate(); } catch { /* fermée */ } }
+  #drop() { const old = this.ws; this.ws = null; try { old?.terminate(); } catch { /* closed */ } }
 
   #later(ms) { clearTimeout(this.timer); if (this.wanted) this.timer = setTimeout(() => this.#connect(), ms); }
 
@@ -38,7 +38,7 @@ export class PodEvents {
     try {
       const dev = this.dev();
       ws = new WebSocket(`ws://${dev.host}:${dev.port}${PATH}?${dev.signedWsQuery(PATH)}`, { handshakeTimeout: 10000 });
-    } catch { this.#later(30000); return; } // pas encore appairé
+    } catch { this.#later(30000); return; } // not paired yet
     this.ws = ws;
     let unsupported = false;
     keepAlive(ws, { every: this.pingEvery });
@@ -59,9 +59,9 @@ export class PodEvents {
       req.destroy();
       ws.terminate();
     });
-    ws.on('error', () => { /* « close » suit toujours */ });
+    ws.on('error', () => { /* "close" always follows */ });
     ws.on('close', () => {
-      if (this.ws !== ws) return; // liaison remplacée
+      if (this.ws !== ws) return; // connection replaced
       this.ws = null;
       this.#later(unsupported ? UNSUPPORTED_RETRY : this.retry);
       this.retry = Math.min(30000, this.retry * 2);

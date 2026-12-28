@@ -1,10 +1,10 @@
-// Capture de pose depuis une webcam, une vidéo ou une image (MediaPipe Pose).
+// Pose capture from a webcam, a video or an image (MediaPipe Pose).
 //
-// Les points 3D « monde » de MediaPipe (mètres, origine entre les hanches,
-// x vers la droite de l'image, y vers le bas, z qui s'éloigne de la caméra)
-// sont convertis dans le repère canonique (x' = x, y' = -y, z' = -z) : une
-// personne face à la caméra a sa gauche en +X, comme le personnage.
-// On en déduit la direction de chaque segment, puis la rotation de l'os.
+// The "world" 3D points of MediaPipe (metres, origin between the hips, x towards the
+// right of the image, y down, z away from the camera) are converted into the
+// canonical frame (x' = x, y' = -y, z' = -z): a person facing the camera has their
+// left at +X, like the character.
+// The direction of each segment is deduced, then the bone rotation.
 import * as THREE from 'three';
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
 import { aim, util } from './rig.mjs';
@@ -39,7 +39,7 @@ export class PoseDetector {
     if (this.mode !== mode) { await this.lm.setOptions({ runningMode: mode }); this.mode = mode; }
   }
 
-  // Vidéo ou webcam : horodatage strictement croissant.
+  // Video or webcam: strictly increasing timestamp.
   async detectVideo(el) {
     await this.#setMode('VIDEO');
     this.ts = Math.max(this.ts + 1, Math.round(performance.now()));
@@ -60,7 +60,7 @@ export class PoseDetector {
     return { world, image };
   }
 
-  // Moyenne des dernières détections (lisse le tremblement).
+  // Average of the latest detections (smooths the shaking).
   averaged(n = 5) {
     const h = this.history.slice(-n);
     if (!h.length) return null;
@@ -72,12 +72,12 @@ export class PoseDetector {
   }
 }
 
-// Points MediaPipe -> pose FK. `parts` : liste de clés de PARTS.
-// Les rotations locales sont calculées sur la pose capturée complète, puis
-// seules celles des parties choisies sont copiées dans `fk`.
-// swapSides : échange seulement les étiquettes gauche / droite (MediaPipe les
-// confond parfois quand la personne tourne le dos) ; flipDepth : inverse la
-// profondeur (personne vue de dos prise pour une personne de face).
+// MediaPipe points -> FK pose. `parts`: list of PARTS keys.
+// Local rotations are computed on the complete captured pose, then only those of the
+// chosen parts are copied into `fk`.
+// swapSides: only swaps the left / right labels (MediaPipe sometimes confuses them
+// when the person turns their back); flipDepth: inverts depth (person seen from
+// behind mistaken for a person facing).
 export function poseFromLandmarks(rig, fk, world, { parts = Object.keys(PARTS), mirror = false, swapSides = false, flipDepth = false } = {}) {
   const swap = i => {
     if (mirror === swapSides) return i;
@@ -93,7 +93,7 @@ export function poseFromLandmarks(rig, fk, world, { parts = Object.keys(PARTS), 
 
   const hipsAcross = P(L.lHip).sub(P(L.rHip));
   const torsoUp = mid(L.lSh, L.rSh).sub(mid(L.lHip, L.rHip));
-  // Les hanches prennent un peu de l'inclinaison du torse, le dos fait le reste.
+  // The hips take a bit of the torso tilt, the back does the rest.
   W.hips = aim(X, Y, hipsAcross, Y.clone().lerp(torsoUp.clone().normalize(), 0.3));
   const chestW = aim(X, Y, P(L.lSh).sub(P(L.rSh)), torsoUp);
   const spine = rig.spine;
@@ -101,7 +101,7 @@ export function poseFromLandmarks(rig, fk, world, { parts = Object.keys(PARTS), 
   spine.forEach((b, i) => { W[b] = W.hips.clone().multiply(util.qpow(rel, (i + 1) / spine.length)); });
   const top = spine.length ? W[spine.at(-1)] : W.hips;
 
-  // Tête : axe des oreilles et direction du nez (le nez est un peu plus bas que les oreilles au repos).
+  // Head: axis of the ears and direction of the nose (the nose is a bit lower than the ears at rest).
   const ears = P(L.lEar).sub(P(L.rEar));
   const fwd = P(L.nose).sub(mid(L.lEar, L.rEar));
   const headW = aim(X, new THREE.Vector3(0, -0.35, 1), ears, fwd);
@@ -123,7 +123,7 @@ export function poseFromLandmarks(rig, fk, world, { parts = Object.keys(PARTS), 
     const k = s[0];
     limb(`${s}UpperArm`, `${s}LowerArm`, `${s}Hand`, L[`${k}Sh`], L[`${k}El`], L[`${k}Wr`], new THREE.Vector3(0, 0, -1), top);
     limb(`${s}UpperLeg`, `${s}LowerLeg`, `${s}Foot`, L[`${k}Hip`], L[`${k}Knee`], L[`${k}Ank`], new THREE.Vector3(0, 0, 1), W.hips);
-    // Poignet : du poignet vers le milieu index / auriculaire ; l'auriculaire -> index donne la torsion.
+    // Wrist: from the wrist to the middle of index / little finger; little finger -> index gives the twist.
     const hand = `${s}Hand`;
     if (rig.has.has(hand)) {
       const fingersMid = mid(L[`${k}Index`], L[`${k}Pinky`]);
@@ -146,7 +146,7 @@ export function poseFromLandmarks(rig, fk, world, { parts = Object.keys(PARTS), 
   return out;
 }
 
-// Écart angulaire total entre deux poses FK (os du corps).
+// Total angular difference between two FK poses (body bones).
 export function poseDistance(rig, a, b) {
   let d = 0;
   for (const bone of rig.order) {
@@ -156,7 +156,7 @@ export function poseDistance(rig, a, b) {
   return d;
 }
 
-// Dessin des points sur l'aperçu vidéo.
+// Drawing of the points on the video preview.
 const LINKS = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 29], [29, 31], [28, 30], [30, 32], [15, 19], [16, 20], [0, 7], [0, 8]];
 export function drawLandmarks(ctx, image, w, h) {
   ctx.clearRect(0, 0, w, h);

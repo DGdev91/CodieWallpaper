@@ -68,7 +68,7 @@ textarea {
 .send.stop { background: var(--text); color: var(--bg); }
 .hint { max-width: 760px; margin: 6px auto 0; font-size: 11px; text-align: center; }
 
-/* Outils de la zone de saisie */
+/* Tools of the input area */
 .box .tool { width: 30px; height: 30px; color: var(--muted); flex: none; margin-bottom: 2px; }
 .box .tool:hover { color: var(--text); }
 .box.drop { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
@@ -77,12 +77,12 @@ textarea {
 .chip img { display: block; max-height: 110px; max-width: 220px; }
 .chip .icon-btn { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; font-size: 11px; background: rgb(0 0 0 / .55); color: #fff; }
 
-/* Photo dans un message */
+/* Photo in a message */
 .msg .photo { display: block; max-width: 240px; max-height: 240px; border-radius: 12px; margin-bottom: 6px; cursor: zoom-in; }
 .msg.user .body:has(.photo:only-child) { background: transparent; padding: 0; }
 .tag { display: inline-block; font-size: 10.5px; color: var(--muted); margin-bottom: 2px; }
 
-/* Bandeau et panneau du partage d'écran */
+/* Screen sharing banner and panel */
 .share-banner {
   position: fixed; top: calc(var(--titlebar) + 6px); left: 50%; transform: translateX(-50%); z-index: 8;
   display: flex; align-items: center; gap: 10px; padding: 5px 12px; border-radius: 20px;
@@ -117,11 +117,11 @@ body:not(.solid) .panel { background: color-mix(in srgb, var(--bg) 92%, transpar
 .source.sel { border-color: var(--accent); }
 .sources .loading { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 10px 0; }
 
-/* Agrandissement d'une photo */
+/* Enlarging a photo */
 .viewer { position: fixed; inset: 0; z-index: 50; background: rgb(0 0 0 / .8); display: grid; place-items: center; cursor: zoom-out; }
 .viewer img { max-width: 94vw; max-height: 90vh; border-radius: 8px; }
 
-/* Mode streaming */
+/* Streaming mode */
 .sect { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
 .sect .check.head { margin: 2px 0 6px; }
 .sect.off > div { display: none; }
@@ -140,7 +140,7 @@ body:not(.solid) .panel { background: color-mix(in srgb, var(--bg) 92%, transpar
 .quote { font-size: 11.5px; color: var(--muted); border-left: 2px solid #9147ff; padding: 1px 0 1px 7px; margin: 2px 0 4px; }
 .quote b { color: var(--fg, inherit); font-weight: 600; }
 
-/* Sélecteur de personnage */
+/* Character selector */
 .who-btn { display: flex; align-items: center; gap: 10px; min-width: 0; background: none; border: 0; padding: 3px 8px 3px 3px;
   margin-left: -6px; border-radius: 8px; cursor: pointer; text-align: left; color: inherit; -webkit-app-region: no-drag; }
 .who-btn:hover, .who-btn[aria-expanded="true"] { background: var(--surface-2); }
@@ -171,12 +171,12 @@ body:not(.solid) .panel { background: color-mix(in srgb, var(--bg) 92%, transpar
 .cm-note { font-size: 11.5px; margin: 2px 8px 6px; }
 .cm-config { width: 100%; margin-top: 4px; padding: 8px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--accent); cursor: pointer; text-align: left; border-radius: 0 0 8px 8px; }
 .cm-config:hover { background: var(--surface-2); }
-/* Bandeau étroit : le texte se raccourcit, les boutons restent visibles. */
+/* Narrow banner: the text gets shorter, the buttons stay visible. */
 .share-banner { min-width: 0; max-width: calc(100% - 16px); }
 .share-banner .rec, .share-banner .pill, .share-banner .link { flex: none; }
 #shareText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ---- Micro (aperçu : visible avec ?preview, dans le storybook) ---- */
+/* ---- Microphone (preview: visible with ?preview, in the storybook) ---- */
 body:not(.show-preview) [data-preview] { display: none !important; }
 .mic { display: flex; align-items: center; flex: none; margin-bottom: 2px; }
 .mic-btn.on { color: #fff !important; background: #e5484d !important; border-radius: 50%; }
@@ -210,10 +210,10 @@ body:not(.show-preview) [data-preview] { display: none !important; }
 .msg-voice .bars { display: inline-flex; gap: 2px; align-items: center; height: 14px; }
 .msg-voice .bars i { width: 2px; border-radius: 1px; background: currentColor; }
 .transcribing { font-style: italic; opacity: .7; }
-/* Micro désactivé dans les réglages : pas de bouton. */
+/* Microphone disabled in the settings: no button. */
 .mic-off { display: none !important; }
 
-/* Demande d'autorisation d'un outil */
+/* Permission request for a tool */
 .confirm-card { align-self: stretch; margin: 4px 0; padding: 12px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--accent, #7c6cff) 55%, transparent); background: color-mix(in srgb, var(--accent, #7c6cff) 10%, transparent); display: flex; flex-direction: column; gap: 8px; animation: rise .18s ease-out; }
 .confirm-card .cc-title { font-weight: 600; }
 .confirm-card .cc-body { font-size: 13px; opacity: .9; }
@@ -229,7 +229,7 @@ body:not(.show-preview) [data-preview] { display: none !important; }
 .confirm-card .cc-actions button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
 .confirm-card .cc-actions button:disabled { opacity: .5; cursor: default; }
 
-/* Conversation hors mémoire */
+/* Off-memory conversation */
 .offline-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 4px 0 8px; padding: 10px 12px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--muted) 60%, transparent); background: color-mix(in srgb, var(--muted) 10%, transparent); font-size: 12.5px; }
 .offline-banner b { font-size: 13px; }
 .offline-banner span { flex: 1 1 100%; opacity: .85; }

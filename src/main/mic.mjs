@@ -1,37 +1,37 @@
-// Micro du PC : on parle au personnage, le Pod transcrit et répond.
-// La capture se fait dans une fenêtre invisible (renderer/mic.html) qui envoie
-// des blocs PCM 16 kHz de 20 ms ; ce service crée le tour (`audio_stream`),
-// lui transmet le son et gère les modes :
-//   ptt       : maintenir le raccourci (touche relâchée = fin) ou le bouton ;
-//   toggle    : un appui pour commencer, fin au silence ou au second appui ;
-//   handsfree : écoute permanente, une phrase = un tour (détection de voix) ;
-//   wake      : comme handsfree, mais la phrase doit commencer par le nom
-//               d'appel (vérifié sur la transcription du Pod ; bêta).
+// PC microphone: you talk to the character, the Pod transcribes and answers.
+// Capture happens in an invisible window (renderer/mic.html) that sends 20 ms blocks
+// of 16 kHz PCM; this service creates the turn (`audio_stream`), passes it the sound
+// and handles the modes:
+//   ptt       : hold the shortcut (key released = end) or the button;
+//   toggle    : one press to start, ends on silence or second press;
+//   handsfree : always listening, one sentence = one turn (voice detection);
+//   wake      : like handsfree, but the sentence must start with the call name
+//               (checked on the Pod transcription; beta).
 import { BrowserWindow, globalShortcut } from 'electron';
 import koffi from 'koffi';
 import { toAccelerator, mainKeyVk, startsWithName, interruptPolicy, canMerge } from '../shared/vad.mjs';
 
 let GetAsyncKeyState = null;
-try { GetAsyncKeyState = koffi.load('user32.dll').func('int16 __stdcall GetAsyncKeyState(int vk)'); } catch { /* hors Windows */ }
+try { GetAsyncKeyState = koffi.load('user32.dll').func('int16 __stdcall GetAsyncKeyState(int vk)'); } catch { /* outside Windows */ }
 
 export const MIC_DEFAULTS = { enabled: false, device: 'default', mode: 'ptt', hotkey: 'Ctrl+Alt+Espace', wakeName: '', silenceMs: 800, muteWhileSpeaking: true, interrupt: 'cancel', eventsWait: false, resumeMerge: true, streamSafe: true, retention: 'full' };
 const MAX_MS = 29000;
-// Appui bref sur « maintenir pour parler » : l'écoute reste ouverte jusqu'au silence (ou un second appui).
+// Short press on "hold to talk": listening stays open until silence (or a second press).
 export const TAP_MS = 400;
-const NO_SPEECH_MS = 8000; // écoute ouverte sans parole : annulée
-const GAP = Buffer.alloc(16000 * 2 / 4); // 250 ms de silence entre deux segments fusionnés
+const NO_SPEECH_MS = 8000; // listening opened without speech: cancelled
+const GAP = Buffer.alloc(16000 * 2 / 4); // 250 ms of silence between two merged segments
 const TERMINAL = new Set(['completed', 'failed', 'cancelled']);
 export class MicService {
-  // chat : ChatService ; config() : réglages voiceInput ; slot() : créneau courant ;
-  // speech() : sortie de la voix ; speaking() : elle parle en ce moment ;
-  // stopVoice() : coupe sa voix sur le PC ; activeTurn() : tour en cours (ou null) ;
-  // emit(ch, data) : vers les fenêtres ; preload / page : fenêtre de capture.
+  // chat: ChatService; config(): voiceInput settings; slot(): current slot;
+  // speech(): voice output; speaking(): she is talking right now;
+  // stopVoice(): cuts her voice on the PC; activeTurn(): current turn (or null);
+  // emit(ch, data): to the windows; preload / page: capture window.
   constructor({ chat, config, slot, speech, speaking, stopVoice, activeTurn, turnSource = () => null, onInterrupt, emit, preload, page, log = () => {} }) {
     Object.assign(this, { chat, config, slot, speech, speaking, stopVoice, activeTurn, turnSource, onInterrupt, emit, preload, page, log });
     this.win = null;
     this.state = 'off';
     this.turn = null;      // { turnId, input, startedAt, wake }
-    this.paused = false;   // mains libres en pause
+    this.paused = false;   // hands-free paused
     this.hotkey = null;
     this.pollTimer = null;
     this.devices = [];
@@ -42,7 +42,7 @@ export class MicService {
   setState(state) { this.state = state; this.emit('mic:state', this.status()); }
   status() { const c = this.cfg(); return { state: this.state, mode: c.mode, paused: this.paused, startedAt: this.turn?.startedAt ?? null, latched: !!this.turn?.latched, hotkey: c.hotkey, wakeName: c.wakeName, devices: this.devices }; }
 
-  // ---- Fenêtre de capture et réglages ---------------------------------------------------
+  // ---- Capture window and settings ---------------------------------------------------
   apply() {
     const c = this.cfg();
     if (!c.enabled) { this.shutdown(); return; }
@@ -67,12 +67,12 @@ export class MicService {
   }
   shutdown() {
     this.endUtterance(false);
-    if (this.hotkey) { try { globalShortcut.unregister(this.hotkey); } catch { /* déjà libre */ } this.hotkey = null; }
+    if (this.hotkey) { try { globalShortcut.unregister(this.hotkey); } catch { /* already free */ } this.hotkey = null; }
     if (this.win && !this.win.isDestroyed()) this.win.destroy();
     this.win = null;
     this.setState('off');
   }
-  // Avant le chargement de la page, les commandes attendent (sauf config, renvoyée au chargement).
+  // Before the page is loaded, commands wait (except config, sent again on load).
   send(cmd) {
     if (!this.win || this.win.isDestroyed()) return;
     if (!this.ready) { if (cmd.type !== 'config') this.queue.push(cmd); return; }
@@ -82,7 +82,7 @@ export class MicService {
   registerHotkey(c) {
     const accel = toAccelerator(c.hotkey);
     if (this.hotkey === accel) return;
-    if (this.hotkey) { try { globalShortcut.unregister(this.hotkey); } catch { /* libre */ } }
+    if (this.hotkey) { try { globalShortcut.unregister(this.hotkey); } catch { /* free */ } }
     this.hotkey = null;
     if (!accel || c.mode === 'handsfree' || c.mode === 'wake') return;
     try {
@@ -93,12 +93,12 @@ export class MicService {
   onHotkey() {
     const c = this.cfg();
     if (c.mode === 'toggle') { if (this.turn) this.endUtterance(true); else this.startUtterance(); return; }
-    // Maintenir : la touche est suivie jusqu'à son relâchement.
-    if (this.turn?.latched) { this.endUtterance(true); return; } // second appui : envoi
+    // Hold: the key is followed until it is released.
+    if (this.turn?.latched) { this.endUtterance(true); return; } // second press: send
     if (this.turn) return;
     this.startUtterance();
-    // Linux : le relâchement d'un raccourci global n'est pas signalé ; l'appui
-    // ouvre l'écoute jusqu'au silence ou à un second appui.
+    // Linux: the release of a global shortcut is not reported; the press opens
+    // listening until silence or a second press.
     if (!GetAsyncKeyState) { if (this.turn) this.latch(this.turn); return; }
     const vk = mainKeyVk(toAccelerator(c.hotkey));
     if (!vk || !GetAsyncKeyState) return;
@@ -108,13 +108,13 @@ export class MicService {
     }, 40);
   }
 
-  // ---- Commandes de l'interface -----------------------------------------------------------
+  // ---- Interface commands -----------------------------------------------------------
   ptt(down) {
     if (down) { if (this.turn?.latched) this.turn.stopOnUp = true; else this.startUtterance(); return; }
     if (this.turn?.latched) { if (this.turn.stopOnUp) this.endUtterance(true); return; }
     this.release();
   }
-  // Fin de l'appui : appui bref = écoute jusqu'au silence, sinon envoi.
+  // End of the press: short press = listen until silence, otherwise send.
   release() {
     const turn = this.turn;
     if (!turn || turn.ended) return;
@@ -126,7 +126,7 @@ export class MicService {
     this.watchSpeech(turn);
     this.emit('mic:state', this.status());
   }
-  // Écoute ouverte (clic) : sans parole au bout de quelques secondes, rien n'est envoyé.
+  // Listening opened (click): without speech after a few seconds, nothing is sent.
   watchSpeech(turn) {
     clearTimeout(this.speechTimer);
     this.speechTimer = setTimeout(() => { if (this.turn === turn && !turn.heard) this.endUtterance(false); }, NO_SPEECH_MS);
@@ -141,7 +141,7 @@ export class MicService {
     return this.devices;
   }
 
-  // ---- Messages de la fenêtre de capture ---------------------------------------------------
+  // ---- Messages from the capture window ---------------------------------------------------
   onChunk(bytes) {
     const turn = this.turn;
     if (!turn || turn.ended) return;
@@ -159,18 +159,18 @@ export class MicService {
     if (e.type === 'speech' && this.turn) this.turn.heard = true;
     if (e.type === 'end' && this.turn && !this.turn.ended && (c.mode !== 'ptt' || this.turn.latched)) this.endUtterance(true);
   }
-  // Elle parle : en mains libres, le micro s'arrête pour ne pas l'entendre.
+  // She is talking: in hands-free mode, the microphone stops so as not to hear her.
   onSpeaking(on) {
     const c = this.cfg();
     if (c.muteWhileSpeaking && (c.mode === 'handsfree' || c.mode === 'wake')) this.send({ type: 'suppress', on });
   }
 
-  // ---- Une phrase = un tour ------------------------------------------------------------------
+  // ---- One sentence = one turn ------------------------------------------------------------------
   startUtterance({ wake = false } = {}) {
     const c = this.cfg();
     if (!c.enabled || this.turn) return;
-    // Elle parle ou réfléchit encore : selon le réglage, on l'interrompt ou on attend.
-    // Reprise : sa réflexion sur la phrase précédente est annulée, les deux phrases partent ensemble.
+    // She is still talking or thinking: depending on the setting, we interrupt or wait.
+    // Resumption: her thinking on the previous sentence is cancelled, both sentences go together.
     const prev = this.lastSent;
     if (canMerge(prev, Date.now(), { enabled: c.resumeMerge, maxMs: MAX_MS })) return this.resumeUtterance(prev);
     const busy = this.activeTurn();
@@ -178,7 +178,7 @@ export class MicService {
     if (busy && policy === 'cancel') { this.stopVoice(); this.chat.cancel(busy).catch(() => {}); this.onInterrupt?.(); }
     const turn = { turnId: null, input: null, buffer: [], pcm: [], startedAt: Date.now(), wake, ended: false, cancelled: false, waitFor: busy && policy !== 'cancel' ? busy : null, mergedFrom: null };
     this.turn = turn;
-    const open = c.mode === 'toggle'; // écoute ouverte : la fin au silence attend d'abord la parole
+    const open = c.mode === 'toggle'; // listening opened: ending on silence first waits for speech
     this.send({ type: 'arm', on: true, waitSpeech: open });
     if (open) this.watchSpeech(turn);
     this.setState('listening');
@@ -187,7 +187,7 @@ export class MicService {
   resumeUtterance(prev) {
     const old = prev.turn;
     this.lastSent = null;
-    old.cancelled = true; // si le tour n'existe pas encore, createTurn l'annulera
+    old.cancelled = true; // if the turn does not exist yet, createTurn will cancel it
     if (old.turnId) { this.stopVoice(); this.chat.cancel(old.turnId).catch(() => {}); }
     this.emit('mic:merged', { from: old.turnId });
     const pcm = [...old.pcm, GAP];
@@ -218,7 +218,7 @@ export class MicService {
     this.send({ type: 'arm', on: false });
     turn.ended = true;
     if (!send || (!turn.latched && Date.now() - turn.startedAt < 300) || (turn.latched && !turn.heard)) {
-      // Annulé, ou appui trop bref : rien n'est envoyé.
+      // Cancelled, or press too short: nothing is sent.
       turn.cancelled = true;
       if (turn.turnId) this.chat.cancel(turn.turnId).catch(() => {});
       this.turn = null;
@@ -226,12 +226,12 @@ export class MicService {
       return;
     }
     if (turn.waitFor) { this.setState('waiting'); this.flushWhenFree(turn); return; }
-    turn.input?.complete(); // sinon createTurn terminera l'entrée dès que le tour existe
-    this.lastSent = { turn, at: Date.now(), ms: turn.pcm.reduce((n, b) => n + b.length, 0) / 32, responded: false, done: false }; // 32 octets par ms
+    turn.input?.complete(); // otherwise createTurn will end the input as soon as the turn exists
+    this.lastSent = { turn, at: Date.now(), ms: turn.pcm.reduce((n, b) => n + b.length, 0) / 32, responded: false, done: false }; // 32 bytes per ms
     this.turn = null;
     this.setState('idle');
   }
-  // « Finir sa réponse » : la phrase enregistrée part quand elle a fini.
+  // "Finish her answer": the recorded sentence goes out when she is done.
   flushWhenFree(turn) {
     const tick = () => {
       if (this.activeTurn()) return setTimeout(tick, 300);
@@ -239,9 +239,9 @@ export class MicService {
     };
     tick();
   }
-  // Nom d'appel (bêta) : sans le nom en début de phrase, le tour est annulé.
+  // Call name (beta): without the name at the start of the sentence, the turn is cancelled.
   onTurn(t) {
-    // Dès qu'elle répond (texte, voix) ou que le tour se termine, plus de reprise possible.
+    // As soon as she answers (text, voice) or the turn ends, no more resumption is possible.
     const prev = this.lastSent;
     if (prev && t.turnId && t.turnId === prev.turn.turnId && (t.text || t.state === 'responding' || TERMINAL.has(t.state))) {
       prev.responded = !!t.text || t.state === 'responding';

@@ -9,6 +9,15 @@
 - **Messages written on your phone appear in the open chat window**, with the reply, without reloading it. A message deleted on the Pod disappears too.
 - **When the character changes on the Pod**, the name, avatar and history follow. Your draft stays in place, and a reply in progress isn’t cut off.
 
+## Floating window on Windows
+- **The character can be shown in a transparent window** that you drag with the mouse, instead of replacing the wallpaper. The option is off by default and is found in the settings.
+- Right-click the taskbar icon to set its size and “Always on top”.
+
+## Four new languages
+- **Italian, German, Brazilian Portuguese and Korean.** Messages that stayed in French are now translated too.
+
+Thanks to **DGdev91** for the floating window and the translations.
+
 ## Fixes
 - **Wallpaper gone after the PC sleeps**: when Windows rebuilds its desktop, the app notices and puts the character back on its own.
 - **Pod tools offline after the PC sleeps**: the connection could stay dead without the app noticing. It is now monitored and reopened.

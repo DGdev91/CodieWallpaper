@@ -1,6 +1,6 @@
-// Diagramme du mode Vivant (<appHome>/alive.json), lu par le studio, le fond
-// d'écran et la page OBS. Sans fichier, il est créé une fois à partir des choix
-// faits dans les réglages avant la 2.2 (catégories, gestes des émotions).
+// Diagram of the Alive mode (<appHome>/alive.json), read by the studio, the
+// wallpaper and the OBS page. Without a file, it is created once from the choices
+// made in the settings before 2.2 (categories, emotion gestures).
 import fs from 'node:fs';
 import { defaultAlive, normalizeAlive } from '../shared/alive.mjs';
 
@@ -13,9 +13,9 @@ export class AliveFile {
   load() {
     if (fs.existsSync(this.file)) {
       let saved = null;
-      try { saved = normalizeAlive(JSON.parse(fs.readFileSync(this.file, 'utf8'))); } catch { /* illisible */ }
+      try { saved = normalizeAlive(JSON.parse(fs.readFileSync(this.file, 'utf8'))); } catch { /* unreadable */ }
       if (saved) return saved;
-      fs.copyFileSync(this.file, `${this.file}.illisible`); // gardé, au lieu d'être écrasé
+      fs.copyFileSync(this.file, `${this.file}.illisible`); // kept, instead of being overwritten
     }
     return this.save(this.defaults());
   }

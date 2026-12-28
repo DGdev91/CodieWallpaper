@@ -1,8 +1,8 @@
-// Surveille la présence du fond d'écran sur le bureau. Au réveil du PC, Windows peut recréer
-// la fenêtre WorkerW : la nôtre, qui en est l'enfant, est alors détruite avec elle.
+// Watches that the wallpaper is still on the desktop. When the PC wakes up, Windows may recreate
+// the WorkerW window: ours, which is its child, is then destroyed with it.
 
-// Décision pure. s : { explorer, alive, parent, host, visible } ; null = tout va bien.
-//   'wait' : Explorer absent, rien à faire pour l'instant.
+// Pure decision. s: { explorer, alive, parent, host, visible }; null = all is well.
+//   'wait': Explorer is missing, nothing to do for now.
 export function desktopFault(s) {
   if (!s.explorer) return 'wait';
   if (!s.alive) return 'fenêtre détruite avec le bureau';
@@ -13,7 +13,7 @@ export function desktopFault(s) {
 }
 
 export class DesktopWatch {
-  // probe() : état ci-dessus, ou null si le fond n'est pas encore en place ; repair(raison).
+  // probe(): state above, or null when there is nothing to check yet; repair(reason).
   constructor({ probe, repair, log = () => {}, every = 5000, maxDelay = 60000, now = Date.now }) {
     Object.assign(this, { probe, repair, log, every, maxDelay, now });
     this.timer = null;
@@ -25,7 +25,7 @@ export class DesktopWatch {
   start() { this.stop(); this.timer = setInterval(() => this.check(), this.every); }
   stop() { clearInterval(this.timer); this.timer = null; this.soon.forEach(clearTimeout); this.soon = []; }
 
-  // Réveil, déverrouillage, écrans changés : Windows peut recréer le bureau un peu après.
+  // Wake-up, unlock, screens changed: Windows may recreate the desktop shortly afterwards.
   checkSoon() {
     if (!this.timer) return;
     this.soon.forEach(clearTimeout);
@@ -41,7 +41,7 @@ export class DesktopWatch {
     if (fault === 'wait') return;
     if (!fault) { this.tries = 0; this.nextTry = 0; return; }
     if (this.now() < this.nextTry) return;
-    // Essais de plus en plus espacés si la réparation ne tient pas.
+    // Attempts get further and further apart if the repair does not hold.
     this.nextTry = this.now() + Math.min(this.maxDelay, this.every * 2 ** this.tries++);
     this.log(`bureau : ${fault}, fond d’écran remis en place`);
     try { this.repair(fault); } catch (e) { this.log(`bureau : réparation impossible (${e.message})`); }

@@ -1,6 +1,6 @@
-// Crée les scènes d'exemple et les exporte dans examples/scenes (.codiescene).
-// Les arrière-plans ont été générés localement (ComfyUI, Qwen-Image) pour l'application.
-//   node scripts/make-example-scene.mjs <dossier des images> [dossier des scènes]
+// Creates the example scenes and exports them to examples/scenes (.codiescene).
+// The backgrounds were generated locally (ComfyUI, Qwen-Image) for the application.
+//   node scripts/make-example-scene.mjs <images folder> [scenes folder]
 import path from 'node:path';
 import { SceneStore } from '../src/main/scenes.mjs';
 import { appHome } from '../src/shared/device.mjs';
@@ -17,11 +17,11 @@ function make(file, scene, build) {
   currentId = store.create(scene);
   const s = store.get(currentId);
   store.save(currentId, { ...s, ...build() });
-  // Export vers examples/scenes seulement si demandé (EXPORT=1).
+  // Export to examples/scenes only if requested (EXPORT=1).
   console.log(currentId, process.env.EXPORT ? store.exportTo(currentId, out(file)) : '');
 }
 
-// 1. Sans image : dégradés seulement.
+// 1. No image: gradients only.
 make('coucher-de-soleil', { name: 'Exemple : coucher de soleil', author: 'Codie Wallpaper',
   description: 'Ciel dégradé, halo de soleil, brume au premier plan et vignette. Deux positions : debout à droite, puis mains dans le dos à gauche.' }, () => ({
   layers: [
@@ -39,7 +39,7 @@ make('coucher-de-soleil', { name: 'Exemple : coucher de soleil', author: 'Codie 
   lighting: { ambient: { color: '#ffc6a8', intensity: 0.55 }, key: { color: '#ffb07a', intensity: 1.15, azimuth: -60, elevation: 12 }, rim: { color: '#ffd27a', intensity: 0.9, azimuth: 150, elevation: 15 } },
 }));
 
-// 2. Chambre douillette, nuit de pluie.
+// 2. Cosy bedroom, rainy night.
 make('chambre-nuit-pluie', { name: 'Chambre douillette, nuit de pluie', author: 'Codie Wallpaper',
   description: 'Une chambre éclairée par une lampe de chevet, la pluie sur la ville derrière la fenêtre. Lumière chaude de la lampe, contre-jour bleuté de la fenêtre.' }, () => ({
   layers: [
@@ -56,7 +56,7 @@ make('chambre-nuit-pluie', { name: 'Chambre douillette, nuit de pluie', author: 
   lighting: { ambient: { color: '#8a93d6', intensity: 0.5 }, key: { color: '#ffb46e', intensity: 1.3, azimuth: -65, elevation: 10 }, rim: { color: '#7fa8ff', intensity: 1.1, azimuth: 165, elevation: 25 } },
 }));
 
-// 3. Toit de l'école au coucher du soleil.
+// 3. School rooftop at sunset.
 make('toit-coucher-soleil', { name: 'Toit de l’école au coucher du soleil', author: 'Codie Wallpaper',
   description: 'Le soleil se couche derrière la ville. Contre-jour doré, ciel rose et brume de chaleur au premier plan.' }, () => ({
   layers: [
@@ -71,7 +71,7 @@ make('toit-coucher-soleil', { name: 'Toit de l’école au coucher du soleil', a
   lighting: { ambient: { color: '#ffb7a0', intensity: 0.6 }, key: { color: '#ffd2a8', intensity: 0.9, azimuth: 40, elevation: 20 }, rim: { color: '#ffb35c', intensity: 1.8, azimuth: -160, elevation: 10 } },
 }));
 
-// 4. Ruelle néon sous la pluie.
+// 4. Neon alley in the rain.
 make('ruelle-neon', { name: 'Ruelle néon sous la pluie', author: 'Codie Wallpaper',
   description: 'Une ruelle mouillée, éclairée par des enseignes roses et cyan. Lumière néon de chaque côté, vue légèrement en contre-plongée.' }, () => ({
   layers: [
