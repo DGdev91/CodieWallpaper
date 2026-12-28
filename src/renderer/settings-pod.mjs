@@ -1,6 +1,6 @@
-// Réglages › Pod : appareil, écran, intelligence (comptes et rôles), à propos
-// de toi et consigne globale, langue, proactivité, alarmes et rappels, lumières.
-// Tout est lu et écrit sur le Pod actif par l'API locale.
+// Settings › Pod: device, screen, intelligence (accounts and roles), about you and
+// global instruction, language, proactivity, alarms and reminders, lights.
+// Everything is read and written on the active Pod through the local API.
 import { t } from './i18n.mjs';
 import { renderAt, layout } from '../shared/lights-engine.mjs';
 
@@ -29,10 +29,10 @@ const TRIGGERS = {
 const DAYS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 const RINGTONES = [['ringtone_default', 'Sonnerie normale'], ['ringtone_soft', 'Douce'], ['ringtone_nature', 'Nature']];
 
-let D = null;          // dernières données lues
+let D = null;          // last data read
 let loaded = false;
 let device = null;
-const tested = new Map(); // profil -> modèles proposés par le test de connexion
+const tested = new Map(); // profile -> models offered by the connection test
 
 function kv(box, rows) {
   box.replaceChildren(...rows.filter(([, v]) => v != null && v !== '').flatMap(([k, v]) => [el('dt', '', t(k)), el('dd', '', String(v))]));
@@ -64,7 +64,7 @@ export async function loadPod(dev) {
 }
 function renderAll() { renderInfo(); renderScreen(); renderAi(); renderAbout(); renderLang(); renderProactive(); renderAlarms(); renderLights(); }
 
-// ---- Appareil, écran, langue --------------------------------------------------------------
+// ---- Device, screen, language --------------------------------------------------------------
 function renderInfo() {
   const s = D.system;
   kv($('podInfo'), [['Nom', device.name], ['Adresse', device.host], ['Compte', s?.username], ['Langue de l’écran', s?.language], ['Fuseau horaire', s?.timezone], ['Version', [s?.build_type, s?.feature_tag].filter(Boolean).join(' · ')]]);
@@ -89,7 +89,7 @@ $('podBrightness').addEventListener('input', e => { e.target.nextElementSibling.
 $('podBrightness').addEventListener('change', e => put('PUT', '/device/brightness', { level: Number(e.target.value) }).catch(() => {}));
 $('podAiLang').onchange = e => put('PUT', '/ai-language', { ai_language: e.target.value }, 'Langue enregistrée (prise en compte à la prochaine conversation).').catch(() => {});
 
-// ---- Intelligence : comptes et rôles -------------------------------------------------------
+// ---- Intelligence: accounts and roles -------------------------------------------------------
 const providerOf = id => D.catalog.find(p => p.id === id);
 function renderAi() {
   $('aiProfiles').replaceChildren(...(D.profiles.length ? D.profiles : [null]).map(p => {
@@ -120,7 +120,7 @@ function renderAi() {
     card.append(head, acts);
     return card;
   }));
-  // Formulaire d'ajout
+  // Add form
   $('aiProvider').replaceChildren(...D.catalog.map(p => new Option(p.display_name ?? p.id, p.id)));
   const syncForm = () => {
     const pr = providerOf($('aiProvider').value);
@@ -135,7 +135,7 @@ function renderAi() {
   };
   $('aiProvider').onchange = syncForm;
   syncForm();
-  // Rôles
+  // Roles
   const main = ['llm', 'vlm', 'asr', 'tts'];
   const rows = [...main, ...D.routes.map(r => r.capability).filter(c => !main.includes(c))].filter((c, i, a) => a.indexOf(c) === i);
   $('aiRoutes').replaceChildren(...rows.map(cap => {
@@ -190,7 +190,7 @@ $('aiCreate').onclick = async () => {
   } catch (e) { fail(e); }
 };
 
-// ---- À propos de toi et consigne globale ------------------------------------------------------
+// ---- About you and global instruction ------------------------------------------------------
 function renderAbout() {
   const a = D.about;
   const box = $('aboutMe');
@@ -217,7 +217,7 @@ function renderAbout() {
     row('address', 'Lieu', place));
   if (document.activeElement !== $('sysPrompt')) $('sysPrompt').value = D.globalPrompt ?? stripOurs(D.prompt?.system_prompt ?? '');
 }
-// Partie ajoutée par le Prompt Studio dans la consigne globale (voir main.mjs).
+// Part added by the Prompt Studio to the global instruction (see main.mjs).
 const OURS = '\n\n⟦Codie Wallpaper⟧';
 const stripOurs = s => { const i = s.indexOf(OURS.trim()); return (i >= 0 ? s.slice(0, i) : s).trim(); };
 $('aboutSave').onclick = async () => {
@@ -232,13 +232,13 @@ $('aboutSave').onclick = async () => {
   a.address = { ...a.address, city: val('address.city'), province: val('address.province'), country: val('address.country') };
   try { const r = await A('PUT', '/ai/about-me', { about_me: a }); D.about = r?.about_me ?? a; status(t('Enregistré sur le Pod.')); renderAbout(); } catch (e) { fail(e); }
 };
-// La consigne globale est gardée par l'app, qui la combine avec le Prompt Studio avant de l'envoyer au Pod.
+// The global instruction is kept by the app, which combines it with the Prompt Studio before sending it to the Pod.
 $('sysPrompt').onchange = async e => {
   D.globalPrompt = e.target.value.trim();
   try { await api.setSettings({ globalPrompt: D.globalPrompt }); status(t('Consigne enregistrée.')); } catch (err) { fail(err); }
 };
 
-// ---- Proactivité ------------------------------------------------------------------------------
+// ---- Proactivity ------------------------------------------------------------------------------
 let proTimer = null;
 const saveProactive = () => { clearTimeout(proTimer); proTimer = setTimeout(() => put('PUT', '/proactive/config', { config: D.proactive }, 'Conversation proactive enregistrée.').then(r => { if (r?.config) D.proactive = r.config; }).catch(() => {}), 400); };
 function cooldownSelect(value, onChange) {
@@ -312,7 +312,7 @@ function renderProactive() {
   $('proInhibitors').replaceChildren(...rows);
 }
 
-// ---- Alarmes et rappels ------------------------------------------------------------------------
+// ---- Alarms and reminders ------------------------------------------------------------------------
 const pad = n => String(n).padStart(2, '0');
 function renderAlarms() {
   const cards = [];
@@ -405,7 +405,7 @@ function memoForm() {
 $('alarmAdd').onclick = () => alarmForm();
 $('memoAdd').onclick = () => memoForm();
 
-// ---- Lumières ------------------------------------------------------------------------------------
+// ---- Lights ------------------------------------------------------------------------------------
 async function renderLights() {
   const m = D.master;
   $('lightsOn').checked = m ? m.normalEnabled ?? m.enabled : false;
@@ -426,7 +426,7 @@ async function renderLights() {
     card.onclick = async () => {
       try { await A('POST', `/light-projects/${encodeURIComponent(id)}/apply`); D.applied = { ...D.applied, projectId: id }; status(t('« {name} » appliqué.', { name: p.name })); renderLights(); } catch (e) { fail(e); }
     };
-    // Aperçu : le projet complet n'est donné que projet par projet.
+    // Preview: the full project is only given project by project.
     A('GET', `/light-projects/${encodeURIComponent(id)}`).then(full => {
       const proj = layout(structuredClone(full));
       const ctx = cv.getContext('2d');
@@ -435,7 +435,7 @@ async function renderLights() {
     return card;
   }));
 }
-// Pendant un live : un projet par événement (settings.lightsLive).
+// During a live: one project per event (settings.lightsLive).
 const LIVE_EVENTS = [['raid', 'Raid'], ['giftsub', 'Abonnements offerts (au-dessus du seuil)'], ['sub', 'Nouvel abonnement'], ['bits', 'Bits (au-dessus du seuil)'], ['patience', 'Elle râle (interrompue trop souvent)']];
 async function renderLightEvents() {
   const st = await api.state().catch(() => null);

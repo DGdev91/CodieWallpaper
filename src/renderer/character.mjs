@@ -5,11 +5,11 @@ const api = window.codie;
 const A = (method, sub, body) => api.api(method, sub, body);
 
 let data = null;        // { current, characters }
-let cur = null;         // personnage affiché
+let cur = null;         // displayed character
 let tab = 'info';
-const loaded = new Set(); // onglets déjà chargés pour ce personnage
+const loaded = new Set(); // tabs already loaded for this character
 
-// ---- Utilitaires ----------------------------------------------------------------
+// ---- Utilities ----------------------------------------------------------------
 let toastTimer = null;
 function toast(text, err = false) {
   const t = $('toast');
@@ -39,14 +39,14 @@ async function busy(button, fn) {
 const LOCALE = lang === 'fr' ? 'fr-CA' : lang;
 const fmtDate = (d, opts) => new Date(d).toLocaleDateString(LOCALE, opts);
 const fmtTime = d => new Date(d).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
-// Pluriels : chaque forme est une phrase à traduire.
+// Plurals: each form is a sentence to translate.
 const PLURAL = {
   animation: ['{n} animation', '{n} animations'], message: ['{n} message', '{n} messages'],
   souvenir: ['{n} souvenir', '{n} souvenirs'], page: ['{n} page', '{n} pages'],
 };
 const plural = (n, w) => tn(n, ...PLURAL[w]);
 
-// ---- Personnage choisi ----------------------------------------------------------------
+// ---- Chosen character ----------------------------------------------------------------
 async function loadData(slot) {
   data = await api.charList();
   const s = slot ?? cur?.slot ?? data.current;
@@ -80,7 +80,7 @@ function show(name) {
 }
 $('nav').onclick = e => { const b = e.target.closest('button[data-tab]'); if (b) show(b.dataset.tab); };
 
-// ---- Informations ----------------------------------------------------------------------
+// ---- Information ----------------------------------------------------------------------
 function loadInfo() {
   $('fName').value = cur.rawName.trim();
   $('fDesc').value = cur.description;
@@ -97,8 +97,8 @@ $('infoSave').onclick = () => busy($('infoSave'), async () => {
   toast('Informations enregistrées.');
 });
 
-// ---- Personnalité ------------------------------------------------------------------------
-// Le Pod n'annonce pas sa limite : on la découvre si un enregistrement est refusé.
+// ---- Personality ------------------------------------------------------------------------
+// The Pod does not announce its limit: it is discovered when a save is refused.
 let promptLimit = Number(localStorage.getItem('promptLimit')) || null;
 function countPrompt() {
   const n = $('fPrompt').value.length;
@@ -134,7 +134,7 @@ $('promptSave').onclick = () => busy($('promptSave'), async () => {
   toast('Personnalité enregistrée.');
 });
 
-// ---- Tenues -------------------------------------------------------------------------------
+// ---- Outfits -------------------------------------------------------------------------------
 const KIND = { custom: 'Personnalisée', official: 'Officielle', linked: 'Liée', none: 'Vide' };
 function linkOptions() {
   const opts = [new Option('— Aucun lien —', '')];
@@ -296,7 +296,7 @@ async function preview(e, row, button) {
   });
 }
 
-// ---- Voix ---------------------------------------------------------------------------------------
+// ---- Voice ---------------------------------------------------------------------------------------
 let voice = { groups: [], sample: null };
 const groupOf = key => voice.groups.find(g => g.group_key === key);
 async function loadVoice() {
@@ -335,7 +335,7 @@ function renderVoices() {
     }
     return v;
   }));
-  // Clonage
+  // Cloning
   const clone = g.clone_voice_ids ?? [];
   $('cloneCard').hidden = !clone.length;
   if (clone.length) {
@@ -374,7 +374,7 @@ $('recBtn').onclick = () => busy(null, async () => {
   recTimer = setInterval(async () => {
     const s = Math.round((Date.now() - t0) / 1000);
     $('recBtn').textContent = t('⏹ Arrêter ({n} s)', { n: s });
-    if (s >= 31) $('recBtn').click(); // le Pod s'arrête de lui-même à 30 s
+    if (s >= 31) $('recBtn').click(); // the Pod stops by itself at 30 s
   }, 500);
 });
 $('fileBtn').onclick = () => busy($('fileBtn'), async () => { const f = await api.voicePickFile(); if (f) setSample({ file: f }); });
@@ -413,7 +413,7 @@ $('cloneDelete').onclick = () => {
   busy($('cloneDelete'), async () => { await A('POST', '/voice_clone/delete', { voice_id: id, group_key: g.group_key }); await loadVoice(); toast('Voix supprimée.'); });
 };
 
-// ---- Historique -----------------------------------------------------------------------------------
+// ---- History -----------------------------------------------------------------------------------
 let hist = { date: null, cursor: null, selected: new Set() };
 async function loadHistory() {
   const [dates, count] = await Promise.all([
@@ -483,7 +483,7 @@ $('histClear').onclick = () => {
   busy($('histClear'), async () => { await A('DELETE', `/chat/history/slot/${cur.slot}`); hist.date = null; toast('Historique effacé.'); await loadHistory(); });
 };
 
-// ---- Mémoire ----------------------------------------------------------------------------------------
+// ---- Memory ----------------------------------------------------------------------------------------
 const CATS = {
   user_profile: 'Profil', preference: 'Préférence', relationship: 'Relation', constraint: 'Habitude', event: 'Événement',
   fact: 'Fait', goal: 'Objectif', emotion: 'Émotion', experience: 'Expérience', plan: 'Projet', interest: 'Intérêt', health: 'Santé',
@@ -560,7 +560,7 @@ function renderMemory() {
 $('memSearch').oninput = renderMemory;
 $('memCat').onchange = renderMemory;
 
-// ---- Journal --------------------------------------------------------------------------------------------
+// ---- Diary --------------------------------------------------------------------------------------------
 let diary = { entries: [], page: 0, pages: 1, open: null };
 async function loadDiary(more = false) {
   if (!cur.cloudId) throw new Error('Identité du personnage inconnue');
@@ -631,7 +631,7 @@ $('diaryDelete').onclick = () => {
 };
 $('diaryMore').onclick = () => loadDiary(true).catch(fail);
 
-// ---- Démarrage -------------------------------------------------------------------------------------------
+// ---- Startup -------------------------------------------------------------------------------------------
 const LOADERS = { info: loadInfo, persona: loadPersona, outfits: loadOutfits, anims: loadAnims, voice: loadVoice, history: loadHistory, memory: loadMemory, diary: () => loadDiary() };
 
 api.on('character:changed', () => refresh().catch(fail));

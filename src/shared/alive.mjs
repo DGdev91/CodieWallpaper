@@ -1,27 +1,27 @@
-// Mode vivant : diagramme de nœuds qui décrit ce que fait le personnage.
-// Logique pure : aucun accès au rendu ni au disque.
+// Alive mode: node diagram describing what the character does.
+// Pure logic: no access to the renderer nor to the disk.
 //
-// alive.json :
-//   { version: 3, start: 'stand', free: false,     free : nœuds placés à la main
+// alive.json:
+//   { version: 3, start: 'stand', free: false,     free: nodes placed by hand
 //     nodes: [
-//       { kind: 'loop',  id, name, x, y, folded,    état où le personnage reste
-//         pose: { id, at },                         animation ; at = image figée (s) ou null
-//         ex: { x, y },                             place de son nœud d'expressions
-//         outs: { idle: [groupes], joy: [nœuds], … } },
-//       { kind: 'play',  id, x, y, anim, upper, reversed, duration, base, next },  lecture seule
+//       { kind: 'loop',  id, name, x, y, folded,    state where the character stays
+//         pose: { id, at },                         animation; at = frozen frame (s) or null
+//         ex: { x, y },                             place of its expressions node
+//         outs: { idle: [groups], joy: [nodes], … } },
+//       { kind: 'play',  id, x, y, anim, upper, reversed, duration, base, next },  read only
 //       { kind: 'group', id, name, x, y, wait: [min, max], items: [{ id, weight, upper }], base, next },
 //     ] }
 //
-// Animations : « pose:<id> » (fournie), « builtin:<id> » (mouvement intégré),
-// « lib:<id> » (bibliothèque).
-// play.anim null : passage calculé, en `duration` secondes, vers la boucle qui suit.
-// next null : retour à la boucle de départ. base : boucle à rejoindre avant de
-// jouer (« se lever d'abord ») ; null = là où le personnage se trouve.
-// Un groupe relié à « Au repos » attend un temps tiré au hasard dans `wait` à
-// chaque fois ; sans animation, il passe directement à sa suite. Relié à une
-// émotion ou à une lecture, il choisit une animation tout de suite.
-// Sorties d'une boucle (PORTS) : au repos, salut (la souris revient), parole (elle
-// commence à parler) et une par émotion.
+// Animations: "pose:<id>" (provided), "builtin:<id>" (built-in movement),
+// "lib:<id>" (library).
+// play.anim null: computed transition, in `duration` seconds, to the loop that follows.
+// next null: back to the start loop. base: loop to join before playing
+// ("get up first"); null = wherever the character is.
+// A group linked to "At rest" waits a random time within `wait` each time; without an
+// animation, it goes straight to what follows. Linked to an emotion or to a read, it
+// picks an animation right away.
+// Outputs of a loop (PORTS): at rest, greeting (the mouse comes back), speech (she
+// starts talking) and one per emotion.
 import { EMOTIONS } from './emotions.mjs';
 import { gesturesFor } from './gestures.mjs';
 
@@ -46,13 +46,13 @@ export const nodeOf = (alive, id) => alive.nodes.find(n => n.id === id) ?? null;
 export const loopsOf = alive => alive.nodes.filter(n => n.kind === 'loop');
 export const portsOf = loop => PORTS.filter(p => loop.outs[p]?.length);
 export const edgeId = (from, port, to) => `${from}|${port}|${to ?? ''}`;
-export const exHeight = loop => GRID.HEAD + GRID.LINE * (portsOf(loop).length + 1); // + ligne « ajouter »
+export const exHeight = loop => GRID.HEAD + GRID.LINE * (portsOf(loop).length + 1); // + "add" row
 export function edgesOf(alive) {
   return alive.nodes.flatMap(n => (n.kind === 'loop' ? portsOf(n).flatMap(port => n.outs[port].map(to => ({ from: n.id, port, to }))) : n.next ? [{ from: n.id, port: 'next', to: n.next }] : []));
 }
 
-// ---- Lecture et conversion ------------------------------------------------------
-// Données lues sur le disque ou reçues d'une fenêtre : valeurs bornées, liens morts retirés.
+// ---- Reading and conversion ------------------------------------------------------
+// Data read from disk or received from a window: values bounded, dead links removed.
 export function normalizeAlive(raw) {
   if (Array.isArray(raw?.stances)) raw = fromV1(raw);
   if (!(raw?.version >= 3)) raw = withGreeting(raw);
@@ -84,14 +84,14 @@ export function normalizeAlive(raw) {
   return placed && alive.free ? alive : layout(alive);
 }
 
-// Avant la version 3, le salut n'était pas dans le diagramme : ajouté à la boucle de départ.
+// Before version 3, the greeting was not in the diagram: added to the start loop.
 function withGreeting(raw) {
   const loops = (Array.isArray(raw?.nodes) ? raw.nodes : []).filter(n => n?.kind === 'loop'), l = loops.find(n => n.id === raw.start) ?? loops[0];
   if (!l || loops.some(n => n.outs?.greet) || raw.nodes.some(n => n?.id === `${l.id}-greet`)) return raw;
   return { ...raw, nodes: [...raw.nodes.map(n => (n === l ? { ...n, outs: { ...n.outs, greet: [`${l.id}-greet`] } } : n)), newPlay({ id: `${l.id}-greet`, anim: 'builtin:wave', x: at(l.x) + 2 * GRID.COL, y: at(l.y) - GRID.ROW })] };
 }
 
-// Premier format (poses, passages et expressions séparés) → nœuds.
+// First format (poses, transitions and expressions separate) → nodes.
 function fromV1(raw) {
   const nodes = [], stances = raw.stances.filter(s => typeof s?.id === 'string');
   const moves = (Array.isArray(raw.transitions) ? raw.transitions : []);
@@ -102,7 +102,7 @@ function fromV1(raw) {
     const gesture = (id, list, extra) => (list.length === 1 ? newPlay({ id, anim: list[0].id, upper: list[0].upper, ...extra }) : newGroup({ id, items: list, ...extra }));
     nodes.push(loop);
     if (s.idles?.length) add('idle', newGroup({ id: `${s.id}-idle`, name: 'Petits gestes', wait: range1(s.wait, [5, 12]), items: s.idles }));
-    // Changements de pose spontanés : un minuteur chacun, plus lent s'il est plus rare.
+    // Spontaneous pose changes: one timer each, slower if it is rarer.
     const own = moves.filter(x => x.from === s.id && (x.weight ?? 1) > 0), total = own.reduce((n, x) => n + (x.weight ?? 1), 0);
     for (const x of own) {
       const go = newPlay({ id: `${s.id}-to-${x.to}`, anim: x.id ?? null, reversed: x.reversed, duration: x.duration ?? 1.4, next: x.to });
@@ -116,7 +116,7 @@ function fromV1(raw) {
         const there = stances.find(o => o.id === r.to)?.emotions?.[e], list = there?.mode === 'play' ? items(there.gestures) : [];
         if (!list.length) continue;
         const g = gesture(`${s.id}-${e}`, list, { base: r.to, next: r.back === false ? r.to : s.id });
-        const by = moves.find(x => x.from === s.id && x.to === r.to && x.id); // passage fait à la main : gardé
+        const by = moves.find(x => x.from === s.id && x.to === r.to && x.id); // transition made by hand: kept
         if (by) { nodes.push(g); add(e, newPlay({ id: `${s.id}-${e}-via`, anim: by.id, reversed: by.reversed, next: g.id })); } else add(e, g);
       }
     }
@@ -125,15 +125,15 @@ function fromV1(raw) {
   return { start: raw.start, nodes };
 }
 
-// Diagramme de départ : debout et à genoux. Il reprend la bibliothèque (selon les
-// anciennes catégories) et les gestes choisis avant la 2.2. t : traduction des noms.
+// Starting diagram: standing and kneeling. It takes up the library (according to the
+// old categories) and the gestures chosen before 2.2. t: translation of the names.
 export function defaultAlive({ library = [], emotions = {}, builtin = true, t = s => s } = {}) {
   const lib = cat => library.filter(a => a.enabled !== false && a.category === cat).map(a => ({ id: `lib:${a.id}`, weight: a.weight ?? 1 }));
   const own = list => (builtin ? list : list.filter(x => !x.id.startsWith('builtin:')));
   const b = (id, weight = 1) => ({ id: `builtin:${id}`, weight });
   const nodes = [], loop = (id, name) => { const l = newLoop(t(name), { id, pose: { id: `pose:${id}`, at: null } }); nodes.push(l); return l; };
   const add = (l, port, n) => { nodes.push(n); (l.outs[port] ??= []).push(n.id); return n; };
-  // Une animation : lecture seule. Plusieurs : groupe aléatoire. Aucune : pas de lien.
+  // One animation: read only. Several: random group. None: no link.
   const gesture = (l, port, list, extra = {}) => {
     const id = `${l.id}-${port}`;
     if (list.length) add(l, port, list.length === 1 ? newPlay({ id, anim: list[0].id, ...extra }) : newGroup({ id, items: items(list), ...extra }));
@@ -160,8 +160,8 @@ export function defaultAlive({ library = [], emotions = {}, builtin = true, t = 
   return normalizeAlive({ version: 3, start: 'stand', nodes });
 }
 
-// ---- Diagramme --------------------------------------------------------------------
-// Lectures et groupes qui dépendent d'une boucle, sans traverser les autres boucles.
+// ---- Diagram --------------------------------------------------------------------
+// Reads and groups that depend on a loop, without crossing the other loops.
 export function branchOf(alive, loop) {
   const out = new Set(), todo = portsOf(loop).flatMap(p => loop.outs[p]);
   while (todo.length) {
@@ -172,14 +172,14 @@ export function branchOf(alive, loop) {
   return out;
 }
 export const ownerOf = (alive, id) => loopsOf(alive).find(l => l.id === id || branchOf(alive, l).has(id)) ?? null;
-// Nœuds cachés : ceux dont toutes les boucles d'origine sont repliées.
+// Hidden nodes: those whose origin loops are all folded.
 export function hiddenNodes(alive) {
   const folded = new Set(), open = new Set();
   for (const l of loopsOf(alive)) for (const id of branchOf(alive, l)) (l.folded ? folded : open).add(id);
   return new Set([...folded].filter(id => !open.has(id)));
 }
 
-// Range tout de gauche à droite, une ligne par branche.
+// Arranges everything from left to right, one row per branch.
 export function layout(alive) {
   const { COL, ROW } = GRID, done = new Set();
   const place = (id, x, y, hidden) => {
@@ -197,15 +197,15 @@ export function layout(alive) {
   const root = id => { if (!done.has(id)) y = place(id, 0, y, false) + (nodeOf(alive, id).kind === 'loop' ? 14 : 0); };
   root(alive.start);
   for (const l of loopsOf(alive)) root(l.id);
-  const fed = new Set(alive.nodes.map(n => n.next)); // nœuds seuls : têtes de chaîne d'abord
+  const fed = new Set(alive.nodes.map(n => n.next)); // lone nodes: chain heads first
   for (const n of alive.nodes) if (!fed.has(n.id)) root(n.id);
   for (const n of alive.nodes) root(n.id);
   alive.free = false;
   return alive;
 }
 
-// Relie une sortie à un nœud. « Au repos » a besoin d'un rythme : un minuteur
-// est ajouté devant ce qui n'est pas un groupe. Renvoie le nœud relié, ou null.
+// Links an output to a node. "At rest" needs a rhythm: a timer is added in front of
+// what is not a group. Returns the linked node, or null.
 export function connect(alive, from, port, to) {
   const a = nodeOf(alive, from), b = nodeOf(alive, to);
   if (!a || !b || a === b) return null;
@@ -224,7 +224,7 @@ export function disconnect(alive, from, port, to) {
   a.outs[port] = (a.outs[port] ?? []).filter(id => id !== to);
   if (!a.outs[port].length) delete a.outs[port];
 }
-// Une boucle part avec les nœuds qui ne servent qu'à elle ; la dernière reste.
+// A loop goes away with the nodes that only serve it; the last one stays.
 export function removeNode(alive, id) {
   const n = nodeOf(alive, id), loops = loopsOf(alive);
   if (!n || (n.kind === 'loop' && loops.length < 2)) return false;
@@ -250,38 +250,37 @@ export function pickWeighted(list, { last = null, random = Math.random } = {}) {
   return pool.at(-1) ?? null;
 }
 
-// Boucles où une animation est utilisée (nom de la boucle, ou null si le nœud n'est relié à rien).
+// Loops where an animation is used (loop name, or null if the node is linked to nothing).
 export function usesOf(alive, id) {
   return alive.nodes.filter(n => (n.kind === 'loop' ? n.pose.id === id : n.kind === 'play' ? n.anim === id : n.items.some(x => x.id === id)))
     .map(n => ownerOf(alive, n.id)?.name ?? null);
 }
 
-// ---- Déroulement ------------------------------------------------------------------
-// Décide quoi jouer. Le lecteur appelle `finished()` à la fin d'une étape jouée
-// une fois, et `tick(dt)` pendant le repos ; les deux renvoient l'étape à lancer
-// ou null. Étapes :
-//   { type: 'rest', loop }                                   la boucle tourne
-//   { type: 'play', loop, node, id, upper, reversed, travel }  travel : mène à une autre boucle
-//   { type: 'move', from, to, node, duration, settle }       passage calculé ; settle : inutile
-//                                                            si le personnage y est déjà
-// `edge` : lien du diagramme qui vient d'être suivi.
+// ---- Execution ------------------------------------------------------------------
+// Decides what to play. The player calls `finished()` at the end of a step played
+// once, and `tick(dt)` during rest; both return the step to start or null. Steps:
+//   { type: 'rest', loop }                                   the loop runs
+//   { type: 'play', loop, node, id, upper, reversed, travel }  travel: leads to another loop
+//   { type: 'move', from, to, node, duration, settle }       computed transition; settle: useless
+//                                                            if the character is already there
+// `edge`: link of the diagram that was just followed.
 export class Director {
   constructor(alive, { random = Math.random } = {}) {
     this.random = random;
     this.alive = alive;
     this.loop = alive.start;
-    this.origin = this.loop; // boucle où revenir quand une branche n'a pas de suite
+    this.origin = this.loop; // loop to come back to when a branch has no continuation
     this.step = null;
-    this.pending = null;     // émotion reçue pendant un déplacement
-    this.last = new Map();   // dernière animation tirée, par groupe
-    this.timers = new Map(); // secondes avant chaque groupe de repos
-    this.auto = true;        // vie spontanée
-    this.playable = () => true;  // animation disponible ? (fichier retiré ou désactivé : non)
-    this.mayTravel = () => true; // changement de pose spontané permis vers cette boucle ?
+    this.pending = null;     // emotion received during a move
+    this.last = new Map();   // last animation drawn, per group
+    this.timers = new Map(); // seconds before each rest group
+    this.auto = true;        // spontaneous life
+    this.playable = () => true;  // animation available? (file removed or disabled: no)
+    this.mayTravel = () => true; // spontaneous pose change allowed towards this loop?
   }
   node(id) { return id ? nodeOf(this.alive, id) : null; }
   get current() { return this.node(this.loop) ?? this.node(this.alive.start); }
-  // Configuration modifiée pendant la lecture.
+  // Configuration changed during playback.
   setAlive(alive) {
     const before = new Map([...this.timers.keys()].map(id => [id, String(this.node(id)?.wait)]));
     this.alive = alive;
@@ -302,7 +301,7 @@ export class Director {
   }
   #enter(id, edge, hops = 0) {
     const n = this.node(id);
-    if (hops > 50) return this.rest(); // nœuds vides reliés en rond
+    if (hops > 50) return this.rest(); // empty nodes linked in a circle
     if (!n) return this.origin !== this.loop && this.node(this.origin) ? this.#move(this.origin, edge) : this.rest();
     if (n.kind === 'loop') return n.id === this.loop ? this.rest() : this.#move(n.id, edge);
     if (n.base && n.base !== this.loop) return this.#move(n.base, edge, { after: n.id });
@@ -313,7 +312,7 @@ export class Director {
     this.last.set(n.id, pick.id);
     return this.#go({ type: 'play', loop: this.loop, node: n.id, id: pick.id, upper: pick.upper, reversed: !!n.reversed, travel, edge });
   }
-  // Branche partie de la boucle affichée ; null si elle ne contient rien à jouer.
+  // Branch starting from the displayed loop; null if it contains nothing to play.
   #start(id, port) {
     const before = this.step;
     this.origin = this.loop;
@@ -345,13 +344,13 @@ export class Director {
     if (to && to !== this.loop && !this.mayTravel(to)) return null;
     return this.#start(due, 'idle');
   }
-  // Boucle au bout d'une branche, ou null si elle revient à son départ.
+  // Loop at the end of a branch, or null if it comes back to its start.
   #leadsTo(id) {
     for (let n = this.node(id), i = 0; n && i < 50; n = this.node(n.next), i++) if (n.kind === 'loop') return n.id;
     return null;
   }
-  // Animation d'une réaction sans suivre le diagramme : personnage dans une pose de
-  // scène. Les branches qui changent de pose sont écartées. Identifiant ou null.
+  // Animation of a reaction without following the diagram: character in a scene pose.
+  // Branches that change pose are discarded. Identifier or null.
   sample(port) {
     const start = this.node(this.alive.start);
     const list = (start.outs[port] ?? []).filter(id => [null, start.id].includes(this.#leadsTo(id))).map(id => this.node(id))
@@ -361,14 +360,14 @@ export class Director {
     return pick?.id ?? null;
   }
   get moving() { return this.step?.type === 'move' || !!this.step?.travel; }
-  // Émotion détectée : étape à lancer tout de suite, ou null (visage seul, ou
-  // réaction gardée pour la fin du déplacement en cours).
+  // Emotion detected: step to start right away, or null (face only, or reaction kept
+  // for the end of the move in progress).
   emotion(e) {
     if (this.moving) { this.pending = e; return null; }
     const list = this.current.outs[e] ?? [];
     return list.length ? this.#start(list[Math.min(list.length - 1, Math.floor(this.random() * list.length))], e) : null;
   }
-  // Va directement à une boucle.
+  // Goes directly to a loop.
   goTo(id) {
     if (this.step?.type === 'move') { this.origin = id; this.step.after = id; return null; }
     if (id === this.loop) return null;
@@ -376,6 +375,6 @@ export class Director {
     return this.#move(id, null);
   }
   preview(id, upper = false) { this.origin = this.loop; return this.#go({ type: 'play', loop: this.loop, node: null, id, upper, reversed: false, travel: false, edge: null }); }
-  // Joue une branche à partir d'un nœud, depuis la boucle à laquelle il appartient.
+  // Plays a branch from a node, from the loop it belongs to.
   run(id) { this.origin = this.loop; return this.#enter(id, null); }
 }

@@ -1,8 +1,8 @@
-// Copie dans src/vendor/three/addons les modules de three/examples/jsm utilisés
-// par l'app, avec leurs imports relatifs. electron-builder écarte tout dossier
-// « examples » des dépendances : sans cette copie, l'app installée ne charge
-// ni les modèles (GLTFLoader) ni les animations Mixamo (FBXLoader).
-//   node scripts/vendor-three.mjs   (lancé aussi avant npm run dist)
+// Copies into src/vendor/three/addons the three/examples/jsm modules used by the
+// app, with their relative imports. electron-builder drops every "examples" folder
+// of the dependencies: without this copy, the installed app loads neither the
+// models (GLTFLoader) nor the Mixamo animations (FBXLoader).
+//   node scripts/vendor-three.mjs   (also run before npm run dist)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +11,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const src = path.join(root, 'node_modules', 'three', 'examples', 'jsm');
 const dest = path.join(root, 'src', 'vendor', 'three', 'addons');
 
-// Modules importés en « three/addons/… » dans src (hors vendor).
+// Modules imported as "three/addons/…" in src (excluding vendor).
 const entries = new Set();
 (function scan(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -21,7 +21,7 @@ const entries = new Set();
   }
 })(path.join(root, 'src'));
 
-// Fermeture par les imports relatifs.
+// Closure over the relative imports.
 const todo = [...entries], done = new Set();
 while (todo.length) {
   const rel = path.normalize(todo.pop());

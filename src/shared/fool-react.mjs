@@ -1,5 +1,5 @@
-// Consigne envoyée au Pod pour que le personnage réagisse au Jeu du Fou. Elle est écrite
-// ici, à partir d'un identifiant connu et de nombres : la fenêtre ne peut pas y glisser de texte.
+// Instruction sent to the Pod so that the character reacts to the Fool's game. It is
+// written here, from a known identifier and numbers: the window cannot slip text into it.
 import { HANDS } from './fool-game.mjs';
 
 const EVENTS = {

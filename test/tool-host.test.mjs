@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { WebSocketServer } from 'ws';
 import { ToolHost } from '../src/main/tool-host.mjs';
 
-// Faux Pod : enveloppe { type, data } comme le vrai (appel dans data, réponse dans data).
+// Fake Pod: { type, data } envelope like the real one (call in data, answer in data).
 test('exécutrice : appel lu dans data, réponse enveloppée, conversation contaminée bloquée', async () => {
   const wss = new WebSocketServer({ port: 0, host: '127.0.0.1' });
   await new Promise(r => wss.once('listening', r));
@@ -33,21 +33,21 @@ test('exécutrice : appel lu dans data, réponse enveloppée, conversation conta
   assert.deepEqual(byId.i1.data, { invocation_id: 'i1', status: 'succeeded', data: { result: 'salut' } });
   assert.equal(byId.i2.data.status, 'failed');
   assert.equal(byId.i2.data.code, 'BLOCKED_UNTRUSTED_CONTEXT');
-  assert.deepEqual(calls, [[{ texte: 'salut' }, 's-ok']]); // l'outil n'a jamais tourné pour la conversation contaminée
+  assert.deepEqual(calls, [[{ texte: 'salut' }, 's-ok']]); // the tool never ran for the tainted conversation
 });
 
 test('exécutrice : une liaison remplacée ne relance pas de reconnexion (pas de boucle)', async () => {
   const wss = new WebSocketServer({ port: 0, host: '127.0.0.1' });
   await new Promise(r => wss.once('listening', r));
   let connections = 0;
-  // Comme le Pod : la dernière connexion remplace la précédente.
+  // Like the Pod: the latest connection replaces the previous one.
   let current = null;
   wss.on('connection', ws => { connections++; current?.close(); current = ws; ws.send(JSON.stringify({ type: 'ready', data: {} })); });
   const host = new ToolHost({ dev: () => ({ host: '127.0.0.1', port: wss.address().port, signedWsQuery: () => 'sig=test' }), id: () => 'x', tools: () => [] });
   host.wanted = true;
   host.connect();
   await new Promise(r => setTimeout(r, 300));
-  // Redéclaration : la liaison est remplacée.
+  // Redeclaration: the link is replaced.
   const old = host.ws; host.ws = null; old.close(); host.connect();
   await new Promise(r => setTimeout(r, 2500));
   host.wanted = false; host.ws?.close(); wss.close();

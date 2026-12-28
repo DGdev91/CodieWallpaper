@@ -1,26 +1,26 @@
-// Corps du personnage : le mode Vivant (AlivePlayer) quand rien ne lui est
-// imposé, sinon le moteur des poses de scène (Motion). Passe de l'un à l'autre
-// en fondu, ou net au changement de scène.
+// Body of the character: the Alive mode (AlivePlayer) when nothing is imposed on
+// it, otherwise the scene pose engine (Motion). Goes from one to the other with a
+// blend, or sharply on scene change.
 import { BLEND } from './motion.mjs';
 import { restore, snapshot } from './takes.mjs';
 
 export class Body {
   constructor(vrm, rig, motion, live) {
     Object.assign(this, { vrm, rig, motion, live });
-    this.alive = false;  // le mode Vivant tient le corps
-    this.mixer = null;   // ce que le moteur des scènes avait laissé sur le squelette
-    this.from = null;    // pose quittée, pendant le fondu vers une pose de scène
-    this.cut = false;    // prochain passage sans fondu
+    this.alive = false;  // the Alive mode holds the body
+    this.mixer = null;   // what the scene engine had left on the skeleton
+    this.from = null;    // pose being left, during the blend towards a scene pose
+    this.cut = false;    // next transition without blending
   }
   get wanted() { return !this.motion.fixed && !this.motion.hold && !!this.live; }
 
-  // Avance le corps. Renvoie les expressions du mode Vivant, ou null si Motion joue.
+  // Advances the body. Returns the expressions of the Alive mode, or null if Motion is playing.
   update(dt, idle = dt) {
     if (this.wanted !== this.alive) this.#swap();
     if (this.alive) {
       const pose = this.live.tick(dt, idle);
       if (pose) { this.rig.applyToVRM(this.vrm, pose.fk, pose.fingers); return pose.expr ?? {}; }
-      return {}; // premier chargement : la pose affichée reste
+      return {}; // first loading: the displayed pose stays
     }
     if (!this.from) { this.motion.update(dt); return null; }
     restore(this.mixer);

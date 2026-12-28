@@ -1,4 +1,4 @@
-// Confirmation sur le PC d'une action demandée au Pod (outil MCP, agent de code).
+// Confirmation on the PC of an action requested from the Pod (MCP tool, coding agent).
 import { t } from './i18n.mjs';
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);

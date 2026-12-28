@@ -1,12 +1,12 @@
-// Mouvements intégrés sur un modèle VRM 0.x, tourné vers -Z (retour d'un
-// utilisateur : personnage bloqué les bras en l'air).
+// Built-in movements on a VRM 0.x model, facing -Z (feedback from a user: character
+// stuck with arms in the air).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { buildClip, IDLE_LOOP, VARIANTS } from '../src/renderer/motion.mjs';
 
 const model = metaVersion => ({ meta: { metaVersion }, humanoid: { getNormalizedBoneNode: b => ({ name: b }) } });
-const turn = new THREE.Quaternion(0, 1, 0, 0); // demi-tour entre les deux formats
+const turn = new THREE.Quaternion(0, 1, 0, 0); // half-turn between the two formats
 
 test('un VRM 0.x fait les mêmes mouvements qu’un VRM 1, au demi-tour près', () => {
   for (const [id, def] of [['idle', IDLE_LOOP], ...Object.entries(VARIANTS)]) {

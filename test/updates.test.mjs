@@ -49,7 +49,7 @@ test('automatique : télécharge et installe au démarrage, sans boucle si l’i
   await make().check('startup');
   assert.deepEqual(calls, ['check', 'download', 'install true,true']);
   calls.length = 0;
-  const s = await make().check('startup'); // relancée, toujours dans l'ancienne version
+  const s = await make().check('startup'); // relaunched, still in the old version
   assert.deepEqual(calls, ['check', 'download', 'avis ready']);
   assert.equal(s.state, 'ready');
 });

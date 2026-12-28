@@ -1,4 +1,4 @@
-/* Le Jeu du Fou : une table de jeu, sombre quel que soit le thème de Windows. */
+/* The Fool's game: a card table, dark whatever the Windows theme. */
 :root {
   --felt: #1d3b38; --felt-2: #17302f; --rail: #122624; --thread: rgb(246 240 226 / .16);
   --ivory: #f6f0e2; --ivory-dim: rgb(246 240 226 / .66); --ink: #24201c; --blood: #b3262e; --brass: #dba94a;
@@ -31,7 +31,7 @@
 .group.can .side.mine { border-color: var(--brass); background: rgb(219 169 74 / .1); cursor: pointer; }
 .group.can .side.mine:hover, .group.over .side.mine { background: rgb(219 169 74 / .24); }
 .center { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin: 4px -14px; padding: 8px 10px; background: var(--rail); border-block: 1px solid var(--thread); }
-/* Avantage : le bord du centre s'allume du côté de celui qui mène. */
+/* Advantage: the edge of the centre lights up on the side of whoever leads. */
 .center.me { box-shadow: inset 0 -4px 0 #5fbf87; } .center.foe { box-shadow: inset 0 4px 0 #e5565e; }
 .pair { display: flex; gap: 8px; }
 .lead, .risk { display: grid; gap: 1px; font-size: 12px; line-height: 1.3; color: var(--ivory-dim); min-width: 0; overflow-wrap: anywhere; }
@@ -51,7 +51,7 @@
 .card.red { color: var(--blood); }
 .card .v { position: absolute; left: 6px; top: 3px; font-size: 19px; font-weight: 700; line-height: 1.1; }
 .card .s { position: absolute; right: 6px; bottom: 2px; font-size: 32px; line-height: 1.1; }
-/* Joker : habit de bouffon, et la carte qu'il remplace une fois posé. */
+/* Joker: jester costume, and the card it replaces once placed. */
 .card.joker { background: linear-gradient(135deg, #6b2a7d 50%, #b3262e 50%); color: var(--ivory); }
 .card.joker .v { color: #ffd98a; }
 .card.joker .s, .hand .card.joker .s { font: 700 12px/1.2 var(--font); left: 5px; right: auto; top: 27px; bottom: auto; }
@@ -59,13 +59,13 @@
 .card .as.red { color: var(--blood); }
 .card.wild .s { color: #6b2a7d; }
 .card.wild { background: linear-gradient(160deg, var(--ivory) 55%, #dcc3e6); }
-/* Dos en losanges, comme l'habit d'un bouffon. */
+/* Diamond-patterned back, like a jester's costume. */
 .card.back {
   background: var(--ivory) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='18'%3E%3Cpath d='M6 0l6 9-6 9-6-9z' fill='%23b3262e'/%3E%3C/svg%3E") center / 12px 18px;
   border: 3px solid var(--ivory);
 }
 .card.pending { outline: 2px solid var(--brass); outline-offset: 1px; cursor: pointer; }
-/* Effet de la carte si on la pose : piégée, attaque ou soin. */
+/* Effect of the card if placed: trapped, attack or heal. */
 .fx { position: absolute; left: 4px; bottom: 4px; display: grid; gap: 1px; justify-items: start; }
 .fx i { font: 700 11px/13px var(--font); padding: 0 4px; border-radius: 4px; color: #fff; }
 .fx .curse { background: var(--blood); } .fx .strike { background: #7a5410; } .fx .heal { background: #1f6b45; }
@@ -87,7 +87,7 @@
 .hand .card:hover { transform: translateY(-8px); }
 .hand .card.sel { transform: translateY(-18px); outline: 3px solid var(--brass); }
 .hand.many .card { margin-left: -20px; }
-/* Cartes qui se chevauchent : la couleur se lit sous la valeur, à gauche. */
+/* Overlapping cards: the suit is read below the value, on the left. */
 .hand .card .s { left: 5px; right: auto; top: 25px; bottom: auto; font-size: 24px; }
 .mid { min-width: 0; }
 .aids { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 28px; font-size: 12px; color: var(--ivory-dim); }

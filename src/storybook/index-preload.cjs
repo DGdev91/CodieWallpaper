@@ -1,4 +1,4 @@
-// Pont de la fenêtre du storybook (liste des histoires, journal des actions).
+// Bridge of the storybook window (list of stories, action log).
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('sb', {
   stories: () => ipcRenderer.invoke('sb:stories'),

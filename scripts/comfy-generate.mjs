@@ -1,6 +1,6 @@
-// Génère des arrière-plans avec ComfyUI (Qwen-Image) en local.
-//   node scripts/comfy-generate.mjs <dossier de sortie> <nom>="<prompt>" [...]
-// ComfyUI doit tourner sur http://127.0.0.1:8188.
+// Generates backgrounds locally with ComfyUI (Qwen-Image).
+//   node scripts/comfy-generate.mjs <output folder> <name>="<prompt>" [...]
+// ComfyUI must be running on http://127.0.0.1:8188.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -28,7 +28,7 @@ function workflow(prompt, seed, { width = 1664, height = 928, lora = 0.7 } = {})
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 for (const job of jobs) {
-  // nom[@LxH][!] = prompt ; « ! » désactive le style illustration (LoRA).
+  // name[@WxH][!] = prompt; "!" disables the illustration style (LoRA).
   const i = job.indexOf('=');
   const m = /^([\w-]+)(?:@(\d+)x(\d+))?(!)?$/.exec(job.slice(0, i));
   const name = m[1], prompt = job.slice(i + 1);

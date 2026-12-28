@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  /* Mêmes gris que les autres fenêtres en thème sombre (renderer/theme.css). */
+  /* Same greys as the other windows in dark theme (renderer/theme.css). */
   --bg: #1c1c22; --panel: #202027; --panel-2: #2c2c35; --line: #ffffff14; --text: #ececf1; --muted: #9b9daf;
   --accent: #8a7dff; --accent-2: #7466f5; --past: #57c7ff; --future: #ffab4a; --key: #ffd44a; --danger: #ff8a9a;
 }
@@ -22,7 +22,7 @@ input[type=number] { width: 64px; }
 .muted { color: var(--muted); font-weight: normal; }
 .hint { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
 
-/* Barre de titre commune (theme.css) : zone de déplacement, boutons de Windows à droite. */
+/* Common title bar (theme.css): drag area, Windows buttons on the right. */
 .titlebar { height: 40px; width: 100%; padding: 0 calc(100% - env(titlebar-area-width, calc(100% - 140px)) + 8px) 0 14px; display: flex; align-items: center; gap: 10px; background: var(--bg); border-bottom: 1px solid var(--line); -webkit-app-region: drag; }
 .titlebar > *:not(.title, .spacer, .muted, .dirty) { -webkit-app-region: no-drag; }
 .titlebar .title { font: 600 13px "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; white-space: nowrap; }
@@ -41,7 +41,7 @@ body[data-space=anim] .only-alive, body[data-space=alive] .only-anim { display: 
 .stage { grid-column: 3; }
 .side.right { grid-column: 5; }
 body.hide-left .side.left, body.hide-right .side.right, body.hide-graph .graph-wrap { display: none !important; }
-/* Séparateurs (panes.mjs). */
+/* Splitters (panes.mjs). */
 .split { position: relative; background: var(--line); touch-action: none; outline: none; z-index: 5; }
 .split.v { width: 5px; cursor: col-resize; }
 .split.v[data-pane=left] { grid-column: 2; }
@@ -159,13 +159,13 @@ button.on .muted { color: #ffffffc0; }
 .card label { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; }
 .toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); background: #000d; padding: 8px 16px; border-radius: 8px; z-index: 40; max-width: 70vw; }
 
-/* Menu de la barre de titre : s'ouvre vers le bas. */
+/* Title bar menu: opens downwards. */
 .dd.down .dd-panel { bottom: auto; top: calc(100% + 6px); z-index: 35; }
 .dd-panel.menu { width: 240px; padding: 5px; gap: 0; }
 .dd-panel.menu button { text-align: left; background: transparent; border: 0; padding: 6px 10px; }
 .dd-panel.menu button:hover { background: #ffffff14; }
 
-/* Enchaînement (mode Animation). */
+/* Sequencing (Animation mode). */
 .link-row { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 6px; margin-top: 5px; font-size: 12px; }
 .link-row select, .link-row input { min-width: 0; width: 100%; }
 .lead { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; font-size: 12px; line-height: 1.3; }
@@ -173,7 +173,7 @@ button.on .muted { color: #ffffffc0; }
 .lead.free span { color: #7fe0c0; }
 #chainBtn { width: 100%; margin-top: 8px; }
 
-/* Mode Vivant. */
+/* Alive mode. */
 .cards { display: flex; flex-direction: column; gap: 4px; }
 .stance { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); cursor: pointer; }
 .stance:hover { background: #30334a; }

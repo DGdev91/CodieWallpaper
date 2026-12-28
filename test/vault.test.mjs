@@ -6,7 +6,7 @@ import path from 'node:path';
 import * as vault from '../src/main/vault.mjs';
 import { saveDevice, setProtector } from '../src/shared/device.mjs';
 
-// Faux safeStorage : préfixe « v1 » ; locked imite un trousseau verrouillé.
+// Fake safeStorage: "v1" prefix; locked imitates a locked keyring.
 const store = (locked = false) => ({
   isAsyncEncryptionAvailable: async () => true,
   encryptStringAsync: async s => Buffer.from(`v1${s}`),
@@ -23,7 +23,7 @@ test('coffre : aller-retour, anciens secrets, clé jamais écrasée', async () =
   assert.equal(vault.decrypt(Buffer.from('v1[]').toString('base64')), '[]');
   const sealed = vault.encrypt('é secret');
   assert.doesNotMatch(sealed, /secret/);
-  assert.equal(await vault.init(store(), dir), true); // redémarrage
+  assert.equal(await vault.init(store(), dir), true); // restart
   assert.equal(vault.decrypt(sealed), 'é secret');
   const before = fs.readFileSync(path.join(dir, 'vault.key'));
   assert.equal(await vault.init(store(true), dir), false);

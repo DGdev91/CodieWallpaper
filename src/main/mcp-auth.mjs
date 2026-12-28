@@ -1,13 +1,13 @@
-// Connexion par compte (OAuth) aux serveurs MCP en ligne : Atlassian, etc.
-// L'utilisateur se connecte dans son navigateur ; le code revient sur une adresse
-// locale (127.0.0.1, RFC 8252). Jetons et inscription du client sont gardés par
-// l'appelant (chiffrés), jamais envoyés au Pod.
+// Account login (OAuth) to online MCP servers: Atlassian, etc.
+// The user logs in in their browser; the code comes back to a local address
+// (127.0.0.1, RFC 8252). Tokens and client registration are kept by the caller
+// (encrypted), never sent to the Pod.
 import http from 'node:http';
 
 export const CALLBACK_PORTS = [47823, 47824, 47825, 47826];
 const PAGE = ok => `<!doctype html><meta charset="utf-8"><title>Codie Wallpaper</title><body style="font:16px system-ui;background:#16161c;color:#eee;display:grid;place-items:center;height:90vh"><div>${ok ? '✓ Connexion réussie. Tu peux fermer cet onglet et revenir à Codie Wallpaper.' : '✗ La connexion a été refusée ou a échoué. Tu peux fermer cet onglet.'}</div></body>`;
 
-// Fournisseur OAuth du SDK MCP. store : { get() → {client, tokens, verifier, port}, set(patch) }.
+// OAuth provider of the MCP SDK. store: { get() → {client, tokens, verifier, port}, set(patch) }.
 export class OAuthProvider {
   constructor({ store, port, open }) { Object.assign(this, { store, port, open }); this.authUrl = null; }
   get redirectUrl() { return `http://127.0.0.1:${this.port}/callback`; }
@@ -16,7 +16,7 @@ export class OAuthProvider {
   }
   clientInformation() {
     const d = this.store.get();
-    // Inscription faite pour un autre port : on se réinscrit.
+    // Registration made for another port: we register again.
     return d.client && d.port === this.port ? d.client : undefined;
   }
   saveClientInformation(client) { this.store.set({ client, port: this.port }); }
@@ -32,7 +32,7 @@ export class OAuthProvider {
   }
 }
 
-// Ouvre la page de connexion et attend le retour du code sur l'adresse locale.
+// Opens the login page and waits for the code to come back on the local address.
 export function waitForCode(port, { timeoutMs = 5 * 60000 } = {}) {
   let server;
   const done = new Promise((resolve, reject) => {
@@ -53,7 +53,7 @@ export function waitForCode(port, { timeoutMs = 5 * 60000 } = {}) {
   return { listening, done, close: () => server?.close() };
 }
 
-// Premier port local libre parmi CALLBACK_PORTS (sans le garder ouvert).
+// First free local port among CALLBACK_PORTS (without keeping it open).
 export async function freePort(preferred) {
   const list = preferred ? [preferred, ...CALLBACK_PORTS.filter(p => p !== preferred)] : CALLBACK_PORTS;
   for (const p of list) {

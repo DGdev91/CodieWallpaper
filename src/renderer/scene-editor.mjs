@@ -3,18 +3,18 @@ import { t, tn } from './i18n.mjs';
 const $ = id => document.getElementById(id);
 const api = window.codie;
 
-let id = null;          // scène ouverte
-let doc = null;         // scène en cours d'édition
-let base = '';          // URL du dossier de la scène (miniatures des calques)
-let saved = '';         // JSON enregistré, pour savoir s'il y a des changements
-let selLayer = null;    // id du calque choisi
-let spot = 0;           // position choisie
+let id = null;          // open scene
+let doc = null;         // scene being edited
+let base = '';          // URL of the scene folder (layer thumbnails)
+let saved = '';         // saved JSON, to know whether there are changes
+let selLayer = null;    // id of the chosen layer
+let spot = 0;           // chosen position
 let playing = false;
 let aspect = 16 / 9;
-let anims = [];         // animations connues (intégrées + bibliothèque)
+let anims = [];         // known animations (built-in + library)
 const undo = [], redo = [];
 
-// ---- Utilitaires ----------------------------------------------------------------
+// ---- Utilities ----------------------------------------------------------------
 let toastTimer = null;
 function toast(text, err = false) {
   const t = $('toast');
@@ -29,13 +29,13 @@ function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.
 const uid = p => `${p}${Math.random().toString(36).slice(2, 8)}`;
 const clone = o => JSON.parse(JSON.stringify(o));
 
-// ---- Modifications, annulation, aperçu en direct ------------------------------------------
+// ---- Changes, undo, live preview ------------------------------------------
 let draftTimer = null;
 function pushDraft() {
   clearTimeout(draftTimer);
   draftTimer = setTimeout(() => api.editorDraft({ id, scene: doc, spot, play: playing, pick: pickMode }).catch(() => {}), 40);
 }
-// Choix d'un point dans l'aperçu (regard fixe) : le prochain clic gauche dans l'aperçu le définit.
+// Choosing a point in the preview (fixed gaze): the next left click in the preview defines it.
 let pickMode = null;
 function setPick(mode) {
   if (pickMode === mode) return;
@@ -43,7 +43,7 @@ function setPick(mode) {
   pushDraft();
 }
 let lastSnap = null, snapTimer = null;
-// Appelé après chaque modification ; regroupe les retouches rapprochées en une étape d'annulation.
+// Called after each change; groups close edits into one undo step.
 function changed({ rerender = false } = {}) {
   if (!snapTimer) { undo.push(lastSnap); if (undo.length > 100) undo.shift(); redo.length = 0; }
   clearTimeout(snapTimer);
@@ -69,7 +69,7 @@ document.addEventListener('keydown', e => {
   else if (e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
 });
 
-// ---- Champs de propriétés ------------------------------------------------------------------
+// ---- Property fields ------------------------------------------------------------------
 function range(label, get, set, { min, max, step = 0.01, fmt = v => v.toFixed(2), rerender = false } = {}) {
   const lab = el('label', '', label);
   const wrap = el('span', 'rng');
@@ -116,7 +116,7 @@ function text(label, get, set, { rerender = false } = {}) {
 }
 const pct = v => `${Math.round(v * 100)} %`;
 
-// ---- Calques ---------------------------------------------------------------------------------
+// ---- Layers ---------------------------------------------------------------------------------
 const ICON = { image: '🖼', video: '🎞', color: '🎨', gradient: '🌈', character: '🧍' };
 const TYPE = { image: 'Image', video: 'Vidéo', color: 'Couleur', gradient: 'Dégradé', character: 'Personnage' };
 function swatch(l) {
@@ -131,7 +131,7 @@ function renderLayers() {
   const box = $('layerList');
   box.replaceChildren();
   const ci = doc.layers.findIndex(l => l.type === 'character');
-  // Affichage du haut (avant-plan) vers le bas (arrière-plan).
+  // Displayed from the top (foreground) to the bottom (background).
   const order = doc.layers.map((l, i) => [l, i]).reverse();
   let section = null;
   for (const [l, i] of order) {
@@ -175,7 +175,7 @@ async function addLayer(type) {
   if (type === 'gradient') { l.colors = ['#2b2f77', '#0b0b16']; l.angle = 180; l.radial = false; }
   insertLayer(l, false);
 }
-// Les fonds se placent sous le personnage, sauf demande contraire.
+// Backgrounds are placed below the character, unless asked otherwise.
 function insertLayer(l, front) {
   const ci = doc.layers.findIndex(x => x.type === 'character');
   doc.layers.splice(front ? doc.layers.length : ci, 0, l);
@@ -226,7 +226,7 @@ function renderLayerProps() {
     const lab = el('label', '', 'Couleurs');
     const row = el('div', 'colors');
     const draw = () => {
-      // Chaque couleur : teinte + opacité (#rrggbbaa).
+      // Each colour: hue + opacity (#rrggbbaa).
       row.replaceChildren(...l.colors.map((c, k) => {
         const g = el('span', 'stop');
         const hex = () => l.colors[k].slice(0, 7);
@@ -270,7 +270,7 @@ function renderLayerProps() {
   box.append(select('Fusion', [['normal', 'Normale'], ['screen', 'Superposition claire (lumière, brume)'], ['multiply', 'Produit (ombres)'], ['overlay', 'Incrustation'], ['soft-light', 'Lumière douce'], ['lighten', 'Éclaircir'], ['darken', 'Assombrir']], () => l.blend ?? 'normal', v => { l.blend = v; }, { rerender: false }));
 }
 
-// ---- Personnage : positions et poses -------------------------------------------------------------
+// ---- Character: positions and poses -------------------------------------------------------------
 function poseOptions() {
   const opts = [['idle', 'Vivante (diagramme du studio d’animation)'], ['calm', 'Calme (respiration seule)']];
   for (const a of anims.filter(a => !a.external)) opts.push([`builtin:${a.id}`, t('Intégrée : {name}', { name: t(a.label) })]);
@@ -293,7 +293,7 @@ function renderSpots() {
   $('spotDel').disabled = doc.character.spots.length < 2;
 }
 const restPose = p => p.type === 'idle' || p.type === 'calm';
-// Deux positions ou plus : elles s'enchaînent, sauf choix contraire ensuite.
+// Two positions or more: they chain, unless chosen otherwise afterwards.
 function startCycle() {
   if (doc.character.spots.length === 2 && doc.character.cycle === 'fixed') doc.character.cycle = 'sequence';
 }
@@ -303,7 +303,7 @@ function renderSpotProps() {
   box.replaceChildren();
   if (!s) return;
   box.append(text('Nom', () => s.name, v => { s.name = v; renderSpots(); }));
-  // Position, rotation et inclinaison se règlent à la souris dans l'aperçu.
+  // Position, rotation and tilt are adjusted with the mouse in the preview.
   const place = el('div', 'note', 'Dans l’aperçu : clic gauche pour déplacer, clic droit pour tourner (gauche-droite) et incliner la vue (haut-bas), molette pour zoomer.');
   const reset = el('button', 'ghost', 'Redresser la vue');
   reset.title = 'Remet la rotation et l’inclinaison à zéro';
@@ -322,7 +322,7 @@ function renderSpotProps() {
       return;
     }
     const [type, ...rest] = v.split(':');
-    s.react = type === 'idle' || type === 'calm'; // valeur de départ pour cette sorte de pose
+    s.react = type === 'idle' || type === 'calm'; // starting value for this kind of pose
     s.pose = type === 'idle' || type === 'calm' ? { type } : type === 'asset' ? { type, src: rest.join(':'), hold: s.pose.hold ?? null } : { type, id: rest.join(':'), hold: s.pose.hold ?? null };
     changed({ rerender: true });
   };
@@ -383,7 +383,7 @@ $('greet').onchange = e => { doc.character.greet = e.target.checked; changed(); 
 function renderPlay() { $('playBtn').setAttribute('aria-pressed', String(playing)); $('playBtn').textContent = playing ? '⏸ Pause' : '▶ Lecture'; }
 $('playBtn').onclick = () => { playing = !playing; renderPlay(); pushDraft(); };
 
-// L'aperçu renvoie les déplacements faits à la souris.
+// The preview sends back the movements made with the mouse.
 api.on('editor:previewEdit', p => {
   const s = doc?.character.spots[p.spot];
   if (!s) return;
@@ -392,7 +392,7 @@ api.on('editor:previewEdit', p => {
   changed();
 });
 
-// ---- Éclairage ----------------------------------------------------------------------------------------
+// ---- Lighting ----------------------------------------------------------------------------------------
 const PRESETS = {
   'Jour': { bg: 'linear-gradient(#8ec5ff,#fff3c4)', l: { ambient: { color: '#ffffff', intensity: 0.9 }, key: { color: '#ffffff', intensity: 1.6, azimuth: 17, elevation: 35 }, rim: { color: '#ffffff', intensity: 0, azimuth: 180, elevation: 20 } } },
   'Coucher de soleil': { bg: 'linear-gradient(#ff7a59,#5b2a86)', l: { ambient: { color: '#ffb48a', intensity: 0.6 }, key: { color: '#ff9a5c', intensity: 1.8, azimuth: 60, elevation: 12 }, rim: { color: '#ffd27a', intensity: 1.2, azimuth: -150, elevation: 15 } } },
@@ -428,7 +428,7 @@ function renderLights() {
   );
 }
 
-// ---- Infos ---------------------------------------------------------------------------------------------
+// ---- Info ---------------------------------------------------------------------------------------------
 function renderInfo() {
   $('sName').value = doc.name;
   $('sAuthor').value = doc.author ?? '';
@@ -438,7 +438,7 @@ $('sName').oninput = e => { doc.name = e.target.value; changed(); };
 $('sAuthor').oninput = e => { doc.author = e.target.value; changed(); };
 $('sDesc').oninput = e => { doc.description = e.target.value; changed(); };
 
-// ---- Onglets ---------------------------------------------------------------------------------------------
+// ---- Tabs ---------------------------------------------------------------------------------------------
 let tab = 'layers';
 $('tabs').onclick = e => {
   const b = e.target.closest('button[data-tab]');
@@ -460,7 +460,7 @@ function renderAll() {
   $('greet').checked = doc.character.greet !== false;
 }
 
-// ---- Scènes : ouvrir, enregistrer, partager -------------------------------------------------------------------
+// ---- Scenes: open, save, share -------------------------------------------------------------------
 let active = null;
 async function refreshPicker() {
   const { list, active: a } = await api.scenesList();
@@ -496,7 +496,7 @@ async function save() {
   lastSnap = saved;
   markDirty();
   renderAll();
-  // Miniature : capture de l'aperçu, après un court instant pour le rendu.
+  // Thumbnail: capture of the preview, after a short moment for rendering.
   setTimeout(() => api.editorThumbnail(id).catch(() => {}), 400);
   await refreshPicker();
   toast('Scène enregistrée.');
@@ -527,7 +527,7 @@ $('exportBtn').onclick = async () => {
   try {
     if (JSON.stringify(doc) !== saved) await save();
     const r = await api.sceneExport(id);
-    if (r.embedded) await open(id); // la scène contient maintenant ses animations
+    if (r.embedded) await open(id); // the scene now contains its animations
     if (r.missing?.length) toast(t('Animation introuvable, non incluse : {list}', { list: r.missing.join(', ') }), true);
     else if (r.file) toast(`${t('Scène partagée : {name}', { name: r.file.split(/[\\/]/).pop() })}${r.embedded ? ` (${tn(r.embedded, '{n} animation incluse', '{n} animations incluses')})` : ''}`);
   } catch (e) { fail(e); }
@@ -554,7 +554,7 @@ $('delBtn').onclick = menu(async () => {
 });
 api.on('editor:open', sid => { if (sid && sid !== id && confirmDiscard()) open(sid).catch(fail); });
 
-// ---- Glisser-déposer de fichiers ---------------------------------------------------------------------------------
+// ---- Drag and drop of files ---------------------------------------------------------------------------------
 let dragDepth = 0;
 document.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; $('dropHint').hidden = false; });
 document.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('dropHint').hidden = true; } });
@@ -577,7 +577,7 @@ document.addEventListener('drop', async e => {
   }
 });
 
-// ---- Aperçu : taille et position de la vue intégrée ---------------------------------------------------------------
+// ---- Preview: size and position of the embedded view ---------------------------------------------------------------
 function layoutStage() {
   const wrap = $('stageWrap').getBoundingClientRect();
   const maxW = wrap.width - 32, maxH = wrap.height - 32;
@@ -592,7 +592,7 @@ function layoutStage() {
 new ResizeObserver(layoutStage).observe($('stageWrap'));
 window.addEventListener('beforeunload', e => { if (doc && JSON.stringify(doc) !== saved) { e.returnValue = ''; } });
 
-// ---- Démarrage ----------------------------------------------------------------------------------------------------------
+// ---- Startup ----------------------------------------------------------------------------------------------------------
 (async () => {
   const env = await api.windowEnv();
   if (!env.mica) document.body.classList.add('solid');

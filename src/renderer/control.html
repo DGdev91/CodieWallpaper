@@ -137,7 +137,7 @@
     <p class="muted" id="sceneNote" hidden>La scène remplace l’arrière-plan et la position du personnage. Choisis « Aucune » pour revenir aux réglages simples.</p>
     <div id="simpleBg">
     <label><select id="bgType">
-      <option value="wallpaper">Fond d’écran Windows actuel</option>
+      <option value="wallpaper">Fond d’écran actuel</option>
       <option value="color">Couleur unie</option>
       <option value="image">Image…</option>
       <option value="video">Vidéo (en boucle)…</option>
@@ -207,7 +207,7 @@
     <h2>Entrée</h2>
     <div class="opt"><label class="check"><input type="checkbox" id="micOn"> <b>Utiliser le micro du PC</b></label><p class="help">Désactivé, tu peux toujours lui écrire dans la discussion ou parler au micro du Pod.</p></div>
     <label>Micro <select id="micDevice"></select><button class="ghost mini" id="micRefresh" title="Actualiser la liste">⟳</button></label>
-    <p class="help">Le micro choisi dans Windows est utilisé par défaut. Un casque évite qu’elle s’entende parler.</p>
+    <p class="help">Le micro choisi dans le système est utilisé par défaut. Un casque évite qu’elle s’entende parler.</p>
     <div class="meter-row"><span class="muted small">Niveau</span><div class="meter"><div id="micLevel"></div><i id="micGate"></i></div><button class="ghost" id="micTest">Tester (10 s)</button></div>
     <p class="help">Parle normalement : la barre doit dépasser le trait. Le test reste sur ce PC, rien n’est envoyé.</p>
   </section>
@@ -628,7 +628,7 @@
   <p class="lead">Langue de l’application, démarrage et informations.</p>
   <section>
     <label>Langue <select id="language" translate="no"></select><span></span></label>
-    <label class="check"><input type="checkbox" id="startAtLogin"> Lancer au démarrage de Windows</label>
+    <label class="check"><input type="checkbox" id="startAtLogin"> Lancer au démarrage du système</label>
   </section>
   <section>
     <h2>Mises à jour</h2>

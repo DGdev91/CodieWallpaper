@@ -1,8 +1,8 @@
-// Recadrage d'une capture d'écran sur la fenêtre d'un jeu (calcul pur, testé : test/game-capture.test.mjs).
+// Cropping of a screen capture to the window of a game (pure computation, tested: test/game-capture.test.mjs).
 
-// Partie de la fenêtre `rect` (pixels physiques de l'écran virtuel) visible sur un écran
-// d'origine `origin` et de taille `full` (pixels physiques), et taille de capture à demander
-// pour que cette partie fasse au plus `maxSide` pixels de côté. Fonction pure (testée).
+// Part of the window `rect` (physical pixels of the virtual screen) visible on a
+// screen of origin `origin` and size `full` (physical pixels), and capture size to
+// request so that this part is at most `maxSide` pixels on a side. Pure function (tested).
 export function cropPlan(rect, origin, full, maxSide = 1600) {
   const left = Math.max(rect.x - origin.x, 0);
   const top = Math.max(rect.y - origin.y, 0);
@@ -13,7 +13,7 @@ export function cropPlan(rect, origin, full, maxSide = 1600) {
   const k = Math.min(1, maxSide / Math.max(w, h));
   return { left, top, width: w, height: h, request: { width: Math.max(1, Math.round(full.width * k)), height: Math.max(1, Math.round(full.height * k)) } };
 }
-// Rectangle de recadrage dans une capture de l'écran reçue à la taille `got`.
+// Crop rectangle in a screen capture received at size `got`.
 export function scaleCrop(plan, full, got) {
   const k = got.width / full.width;
   const x = Math.min(got.width - 1, Math.floor(plan.left * k)), y = Math.min(got.height - 1, Math.floor(plan.top * k));

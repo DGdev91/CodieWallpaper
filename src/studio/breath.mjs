@@ -1,24 +1,24 @@
-// Respiration automatique : une couche ajoutée par-dessus les clés, au rendu
-// et à l'export (.vrma), jamais enregistrée dans les clés.
+// Automatic breathing: a layer added on top of the keys, at rendering and export
+// (.vrma), never saved in the keys.
 //
-// À chaque inspiration le torse se bombe (dos et poitrine basculent un peu
-// vers l'arrière, la tête est compensée pour garder le regard), les épaules
-// montent légèrement et les bras sont compensés pour ne pas balancer.
+// At each inhale the torso swells (back and chest tip slightly backwards, the head is
+// compensated to keep the gaze), the shoulders rise slightly and the arms are
+// compensated so as not to swing.
 //
-// Réglages (anim.breath) : on, intensity (1 = normal, 0…2), bpm (respirations
-// par minute visées). La durée de l'animation est découpée en cycles égaux :
-// leur nombre est celui qui approche le mieux le rythme demandé. Chaque cycle
-// part du repos et y revient, l'animation finit donc sur sa pose de départ.
+// Settings (anim.breath): on, intensity (1 = normal, 0…2), bpm (targeted breaths per
+// minute). The duration of the animation is split into equal cycles: their number is
+// the one that best approaches the requested rhythm. Each cycle starts from rest and
+// returns to it, so the animation ends on its start pose.
 
 export const BREATH_DEFAULT = { on: false, intensity: 1, bpm: 14 };
 
-// Amplitude à intensité 1, en radians, rotations locales (repère VRM 1 normalisé :
-// x < 0 bascule vers l'arrière ; épaule gauche levée : z > 0).
+// Amplitude at intensity 1, in radians, local rotations (normalized VRM 1 frame:
+// x < 0 tips backwards; left shoulder raised: z > 0).
 const AMP = { spine: -0.02, chest: -0.045, upperChest: -0.03, shoulder: 0.04 };
 
 export const breathSettings = anim => ({ ...BREATH_DEFAULT, ...(anim.breath ?? {}) });
 
-// Cycles sur [0, duration] : { n, period, cycles: [[début, durée], …] }.
+// Cycles over [0, duration]: { n, period, cycles: [[start, duration], …] }.
 export function breathCycles(duration, bpm) {
   if (!(duration > 0)) return { n: 0, period: 0, cycles: [] };
   const n = Math.max(1, Math.round(duration * Math.max(1, bpm) / 60));
@@ -26,8 +26,8 @@ export function breathCycles(duration, bpm) {
   return { n, period, cycles: Array.from({ length: n }, (_, i) => [i * period, period]) };
 }
 
-// Souffle à l'instant t : 0 (repos) … 1 (poumons pleins). Inspiration 40 %,
-// expiration 60 % du cycle, courbe en cosinus : départ et fin à vitesse nulle.
+// Breath at time t: 0 (rest) … 1 (lungs full). Inhale 40 %, exhale 60 % of the
+// cycle, cosine curve: start and end at zero speed.
 export function breathValue(anim, t) {
   const b = breathSettings(anim);
   if (!b.on || !(b.intensity > 0)) return 0;
@@ -51,8 +51,8 @@ const qinv = q => [-q[0], -q[1], -q[2], q[3]];
 const rx = a => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)];
 const rz = a => [0, 0, Math.sin(a / 2), Math.cos(a / 2)];
 
-// Rotations ajoutées à l'instant t, par os : { post } dans le repère de l'os,
-// { pre } dans celui du parent (annule pour les enfants la rotation ajoutée au parent).
+// Rotations added at time t, per bone: { post } in the bone frame, { pre } in the
+// parent frame (cancels for the children the rotation added to the parent).
 export function breathOps(anim, t, bones = null) {
   const v = breathValue(anim, t);
   if (v === 0) return null;
@@ -71,7 +71,7 @@ export function breathOps(anim, t, bones = null) {
   return ops;
 }
 
-// Copie de la pose FK avec la respiration de l'instant t.
+// Copy of the FK pose with the breathing at time t.
 export function withBreath(anim, fk, t, bones = null) {
   const ops = fk && breathOps(anim, t, bones);
   if (!ops) return fk;
@@ -83,8 +83,8 @@ export function withBreath(anim, fk, t, bones = null) {
   return { ...fk, r };
 }
 
-// Inverse pour un os : rotation locale avec respiration -> rotation de la clé.
-// (Sert quand on tourne un os depuis sa poignée, affichée avec la respiration.)
+// Inverse for one bone: local rotation with breathing -> rotation of the key.
+// (Used when a bone is rotated from its handle, displayed with breathing.)
 export function withoutBreath(anim, t, bone, q, bones = null) {
   const op = breathOps(anim, t, bones)?.[bone];
   if (!op) return q;

@@ -42,7 +42,7 @@ h2 { font: 600 15px var(--font-display); margin: 4px 0 6px; }
 button.danger { color: var(--danger); }
 button.full { width: calc(100% - 8px); margin: 8px 4px 0; }
 
-/* Personnalité */
+/* Personality */
 .persona { display: flex; flex-direction: column; height: calc(100vh - var(--titlebar) - 170px); min-height: 300px; padding: 0; overflow: hidden; }
 .persona textarea { flex: 1; border: 0; border-radius: 0; resize: none; background: transparent; padding: 14px 16px; font: 13.5px/1.55 var(--font); }
 .persona-foot { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); }
@@ -51,7 +51,7 @@ button.full { width: calc(100% - 8px); margin: 8px 4px 0; }
 .meter.warn div { background: #f5a524; }
 .meter.over div { background: var(--danger); }
 
-/* Tenues */
+/* Outfits */
 .outfits { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 12px; }
 .ocard { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
 .ocard.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
@@ -85,7 +85,7 @@ button.full { width: calc(100% - 8px); margin: 8px 4px 0; }
 .anim .icon-btn { width: 28px; height: 28px; font-size: 12px; background: var(--surface-2); }
 .anim.playing { border-color: var(--accent); }
 
-/* Voix */
+/* Voice */
 .voices { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
 .voice { display: flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 6px 6px 6px 10px; }
 .voice.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
@@ -97,7 +97,7 @@ button.full { width: calc(100% - 8px); margin: 8px 4px 0; }
 .clone h2 { margin: 0; }
 .clone p { margin: 0; }
 
-/* Listes + détail (historique, journal) */
+/* Lists + detail (history, diary) */
 .tab.split { display: flex; gap: 0; height: calc(100vh - var(--titlebar) - 44px); margin: -4px -10px 0; }
 .list-pane { width: 250px; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--line); padding-right: 8px; }
 .detail-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; padding-left: 16px; }
@@ -122,7 +122,7 @@ button.full { width: calc(100% - 8px); margin: 8px 4px 0; }
 #diaryEditor { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 #diaryEditor[hidden] { display: none !important; }
 
-/* Mémoire */
+/* Memory */
 .memories { display: grid; gap: 8px; }
 .mem { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; gap: 6px; }
 .mem .top { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); }

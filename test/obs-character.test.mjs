@@ -1,4 +1,4 @@
-// La page OBS ne charge que ce que son serveur accepte de servir.
+// The OBS page only loads what its server accepts to serve.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

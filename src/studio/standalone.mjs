@@ -1,9 +1,9 @@
-// Studio d'animation seul, sans le fond d'écran (développement, pilotage MCP).
+// Animation studio alone, without the wallpaper (development, MCP driving).
 //   npm run studio
-// Variables utiles :
-//   CODIE_AE_MODEL   fichier .vrm à ouvrir (sinon le modèle du fond d'écran)
-//   CODIE_AE_HIDDEN  1 = fenêtre cachée, rendu hors écran (tests, pilotage MCP)
-//   CODIE_WALLPAPER_HOME  dossier de l'app (comme le fond d'écran)
+// Useful variables:
+//   CODIE_AE_MODEL   .vrm file to open (otherwise the wallpaper model)
+//   CODIE_AE_HIDDEN  1 = hidden window, off-screen rendering (tests, MCP driving)
+//   CODIE_WALLPAPER_HOME  app folder (like the wallpaper)
 import { app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';

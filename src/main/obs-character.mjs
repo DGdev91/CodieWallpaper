@@ -1,8 +1,8 @@
-// Personnage pour OBS : la page /character du serveur local (127.0.0.1) affiche
-// le personnage seul, sur fond transparent et avec un éclairage neutre, à
-// ajouter comme « Source navigateur ». OBS gère la transparence de ces sources :
-// ni incrustation (chroma key) ni module externe. La page réutilise le rendu du
-// fond d'écran ; elle reçoit l'état, les animations et la voix par SSE.
+// Character for OBS: the /character page of the local server (127.0.0.1) shows the
+// character alone, on a transparent background with neutral lighting, to be added as
+// a "Browser Source". OBS handles the transparency of these sources: neither chroma
+// key nor external module. The page reuses the wallpaper renderer; it receives the
+// state, the animations and the voice over SSE.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -11,13 +11,13 @@ export const OBS_DEFAULTS = {
   x: 0,          // -1..1
   y: 0,          // -1..1
   zoom: 1,       // 0.3..4
-  rotation: 0,   // degrés
-  voice: false,  // jouer aussi la voix dans OBS (sinon : bouche animée, son par le PC)
+  rotation: 0,   // degrees
+  voice: false,  // also play the voice in OBS (otherwise: animated mouth, sound from the PC)
   fps: 60,
 };
 
 const MIME = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.css': 'text/css' };
-// Seuls ces dossiers de l'application sont servis.
+// Only these folders of the application are served.
 const PUBLIC = ['src/renderer/', 'src/vendor/', 'node_modules/three/', 'node_modules/@pixiv/',
   ...['alive', 'emotions', 'gestures'].map(f => `src/shared/${f}.mjs`), ...['rig', 'anim', 'hands', 'breath'].map(f => `src/studio/${f}.mjs`)];
 
@@ -47,7 +47,7 @@ const PAGE = `<!DOCTYPE html>
 <script type="module" src="/app/src/renderer/wallpaper.mjs"></script>
 </body></html>`;
 
-// Remplace le pont IPC de l'application (preload) par HTTP + SSE.
+// Replaces the application's IPC bridge (preload) with HTTP + SSE.
 const SHIM = `(() => {
   const handlers = new Map();
   const es = new EventSource('/codie/events');
@@ -72,9 +72,9 @@ const SHIM = `(() => {
 })();`;
 
 export class ObsCharacter {
-  // root : dossier de l'application ; settings() : réglages ; animations() : bibliothèque ;
-  // alive() : diagramme du mode Vivant ;
-  // i18n() : { lang, dict } ; port() : port du serveur (contrôle de l'en-tête Host).
+  // root: application folder; settings(): settings; animations(): library;
+  // alive(): diagram of the Alive mode;
+  // i18n(): { lang, dict }; port(): server port (checks the Host header).
   constructor({ root, settings, animations, alive, i18n, port }) {
     Object.assign(this, { root, settings, animations, alive, i18n, port });
     this.clients = new Set();
@@ -83,11 +83,11 @@ export class ObsCharacter {
   config() { return { ...OBS_DEFAULTS, ...this.settings().obsCharacter }; }
   get enabled() { return !!this.config().enabled; }
 
-  // État vu par la page : cadrage propre à OBS, pas d'arrière-plan ni de scène.
+  // State seen by the page: framing specific to OBS, no background nor scene.
   state() {
     const s = this.settings(), o = this.config();
     return {
-      // Seulement ce dont le rendu a besoin (rien du Pod, de Twitch ni des consignes).
+      // Only what the renderer needs (nothing from the Pod, Twitch or the instructions).
       settings: {
         model: s.model ? { vrm: s.model.vrm } : null, language: s.language,
         animLiveliness: s.animLiveliness,
@@ -99,7 +99,7 @@ export class ObsCharacter {
     };
   }
 
-  // Fichiers que la page a le droit de lire : le modèle et les animations activées.
+  // Files the page is allowed to read: the model and the enabled animations.
   allowed(file) {
     const norm = f => path.resolve(String(f)).toLowerCase();
     const want = norm(file);
@@ -119,11 +119,11 @@ export class ObsCharacter {
 
   close() { for (const c of this.clients) c.end(); this.clients.clear(); }
 
-  // Renvoie true si la requête a été traitée.
+  // Returns true if the request was handled.
   handle(req, res, url) {
     const p = url.pathname;
     if (p !== '/character' && !p.startsWith('/codie/') && !p.startsWith('/app/')) return false;
-    // Contre le « DNS rebinding » : seule une adresse locale est acceptée.
+    // Against "DNS rebinding": only a local address is accepted.
     const host = String(req.headers.host ?? '').toLowerCase();
     if (host !== `127.0.0.1:${this.port()}` && host !== `localhost:${this.port()}`) { res.writeHead(403).end(); return true; }
     if (!this.enabled) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Personnage pour OBS désactivé dans Codie Wallpaper.'); return true; }

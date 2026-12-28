@@ -1,4 +1,4 @@
-// Jeu du Fou : combinaisons, déroulement d'une manche, facultés, adversaire.
+// Fool's game: combinations, course of a match, abilities, opponent.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RULES, createMatch, evaluate, score, standing, compare, draw, place, takeBack, validate, next, sabotage, choosePerk, viewFor, settle, placeMax, fullDeck, makeRng, offer, PERKS, PERK_IDS, cardEffect, useAid } from '../src/shared/fool-game.mjs';
@@ -7,7 +7,7 @@ import { chooseCards, chooseSabotage, chooseFaculty, LEVELS } from '../src/share
 
 const cards = s => s.split(' ').filter(Boolean).map(x => ({ id: x, s: x[0], v: Number(x.slice(1)) }));
 const rank = s => evaluate(cards(s));
-// Fait jouer un tour à l'IA pour le joueur p.
+// Makes the AI play a turn for player p.
 function aiTurn(s, p, opt) {
   if (s.phase === 'sabotage') { if (s.players[p].sabotage) sabotage(s, p, chooseSabotage(viewFor(s, p))); return; }
   while (s.players[p].drawsLeft && s.players[p].deck.length) draw(s, p);
@@ -25,7 +25,7 @@ test('combinaisons de poker, mains incomplètes comprises', () => {
   assert.equal(rank('S14 H2 D3 C4 S5'), 4);
   assert.equal(rank('S12 H13 D14 C2 S3'), 0);
   assert.equal(rank('S2 S5 S9 S11 S13'), 5);
-  assert.equal(rank('S2 S5 S9 S11'), 0); // couleur et suite demandent 5 cartes
+  assert.equal(rank('S2 S5 S9 S11'), 0); // flush and straight require 5 cards
   assert.equal(rank('S9 H9 D9 C4 S4'), 6);
   assert.equal(rank('S9 H9 D9 C9 S4'), 7);
   assert.equal(rank('H5 H6 H7 H8 H9'), 8);
@@ -35,7 +35,7 @@ test('six cartes : la meilleure main de cinq, cartes identiques des deux decks c
   assert.equal(rank('S2 H9 S5 S9 S11 S13'), 5);
   assert.equal(rank('H2 S5 H6 D7 C8 S9'), 4);
   assert.equal(rank('H5 H6 H7 H8 H9 S9'), 8);
-  assert.equal(rank('H5 H6 H7 H8 S9 H14'), 5);     // suite et couleur, mais pas avec les mêmes cartes
+  assert.equal(rank('H5 H6 H7 H8 S9 H14'), 5);     // straight and flush, but not with the same cards
   assert.equal(rank('S9 H9 D9 C4 S4 H4'), 6);
   assert.equal(rank('S9 H9 D4 C4 S2 H2'), 2);
   assert.equal(rank('S9 S9'), 1);
@@ -46,13 +46,13 @@ test('les cartes du centre servent aux deux joueurs ; le plus de points l’empo
   const center = cards('H9 C9');
   assert.deepEqual(score(center, cards('D9')), { rank: 3, total: 27 + 30 });
   assert.deepEqual(score(center, cards('S2 D3')), { rank: 1, total: 23 + 15 });
-  assert.equal(score(cards('S14 S13'), cards('S12 S11 S10')).total, 51 + RULES.points[8]); // as 11, figures 10
-  // De grosses cartes peuvent battre une combinaison plus haute.
+  assert.equal(score(cards('S14 S13'), cards('S12 S11 S10')).total, 51 + RULES.points[8]); // ace 11, face cards 10
+  // High cards can beat a higher combination.
   assert.equal(compare(score(cards('H2 C3'), cards('S14 D13 H12')), score(cards('H2 C3'), cards('S2'))), 1);
   assert.equal(compare(score(center, cards('S2 D3')), score(center, cards('S14'))), -1);
   assert.equal(compare(score(center, cards('S4 H4')), score(center, cards('S14 D13'))), 1);
   assert.equal(compare(score(center, []), score(center, [])), 0);
-  // La carte de l'adversaire complète bien ta combinaison dans une vraie partie.
+  // The opponent's card does complete your combination in a real game.
   const s = createMatch({ seed: 5 });
   s.groups.forEach(g => { g.sides = [{ base: cards('H2')[0], cards: cards('D9') }, { base: cards('C9')[0], cards: cards('S4') }]; });
   assert.deepEqual(settle(s).groups[0].scores.map(x => x.rank), [1, 0]);
@@ -70,15 +70,15 @@ test('round : limites de pose, reprise d’une carte, pioches reportées', () =>
   const s = createMatch({ seed: 2 });
   draw(s, 0); draw(s, 0);
   const [a, b, c] = s.players[0].hand;
-  place(s, 0, a.id, 2); // un groupe encore masqué est permis
+  place(s, 0, a.id, 2); // a still masked group is allowed
   place(s, 0, b.id, 0);
   assert.throws(() => place(s, 0, c.id, 0));
   takeBack(s, 0, b.id);
   place(s, 0, c.id, 0);
   validate(s, 0);
-  assert.throws(() => draw(s, 0)); // main validée
-  assert.equal(s.phase, 'play');   // on attend l'autre
-  assert.equal(s.groups[2].sides[0].cards.length, 0); // toujours de dos
+  assert.throws(() => draw(s, 0)); // hand confirmed
+  assert.equal(s.phase, 'play');   // waiting for the other
+  assert.equal(s.groups[2].sides[0].cards.length, 0); // still face down
   validate(s, 1);
   assert.equal(s.phase, 'reveal');
   assert.equal(s.groups[2].sides[0].cards[0].id, a.id);
@@ -124,7 +124,7 @@ test('un groupe chacun et une égalité : le total des points décide', () => {
   set(0, 'H9 D9', 'C2'); set(1, 'H2', 'C14 S14'); set(2, 'H7', 'C7');
   const r = settle(s);
   assert.deepEqual(r.won, [1, 1]);
-  assert.equal(r.total[1] - r.total[0], 2); // les cartes du centre comptent pour les deux
+  assert.equal(r.total[1] - r.total[0], 2); // centre cards count for both
   assert.equal(r.winner, 1);
 });
 
@@ -135,8 +135,8 @@ test('facultés : pique maudit, sangsue, dés pipés, vent mauvais, main leste',
   place(s, 1, 'S3', 0); place(s, 1, 'S4', 0);
   s.players[0].perks.mill = 1;
   validate(s, 0); validate(s, 1);
-  assert.equal(s.players[1].hp, 80);      // 2 piques × 10
-  assert.equal(s.players[0].hp, 50 + 20 * 2 * RULES.drain); // Sangsue ×2
+  assert.equal(s.players[1].hp, 80);      // 2 spades × 10
+  assert.equal(s.players[0].hp, 50 + 20 * 2 * RULES.drain); // Leech ×2
   const before = s.players[1].deck.length;
   next(s);
   assert.equal(s.players[1].deck.length, before - 5);
@@ -165,7 +165,7 @@ test('la vue d’un joueur ne contient aucune carte cachée', () => {
   place(s, 0, s.players[0].hand[0].id, 0);
   const v = JSON.stringify(viewFor(s, 1));
   const allowed = new Set([...s.players[1].hand.map(c => c.id), ...s.groups[0].sides.map(x => x.base.id)]);
-  // Les deux decks ont les mêmes cartes : on compare donc le nombre de cartes décrites.
+  // Both decks have the same cards: so the number of described cards is compared.
   const described = [...v.matchAll(/"id":"(\w+)"/g)].map(m => m[1]);
   assert.equal(described.length, s.players[1].hand.length + 2);
   assert.ok(described.every(id => allowed.has(id)));
@@ -201,7 +201,7 @@ test('réaction du personnage : aucun texte de la fenêtre n’entre dans la con
   assert.ok(foolPrompt({ event: 'aid', aid: 'constructor' }));
 });
 
-// Une manche prête à être décidée : le joueur 0 gagne deux groupes avec une paire.
+// A match ready to be decided: player 0 wins two groups with a pair.
 function ready(seed = 9) {
   const s = createMatch({ seed });
   s.groups.forEach((g, i) => { g.sides = i < 2 ? [{ base: cards('H9')[0], cards: cards('D9') }, { base: cards('C2')[0], cards: [] }] : [{ base: cards('H2')[0], cards: [] }, { base: cards('C9')[0], cards: [] }]; });
@@ -224,13 +224,13 @@ test('malédictions par type, couleur et numéro ; soins et 7 par carte posée',
   assert.deepEqual(lost('club', 'C3 S4'), [0, -RULES.spade]);
   assert.deepEqual(lost('red', 'H3 D4'), [0, -2 * RULES.color]);
   assert.deepEqual(lost('black', 'S3 D4'), [0, -RULES.color]);
-  assert.deepEqual(lost('faces', 'S13 S14'), [0, -RULES.faces]); // l'as n'est pas une figure
+  assert.deepEqual(lost('faces', 'S13 S14'), [0, -RULES.faces]); // the ace is not a face card
   assert.deepEqual(lost('sevens', 'S7 S4', 0), [0, -RULES.sevens]);
   assert.deepEqual(lost('spadeHit', 'S7 S4', 0), [0, -2 * RULES.strike]);
   assert.deepEqual(lost('heartHit', 'H7 S4', 0), [0, -RULES.strike]);
   assert.deepEqual(lost('diamondHit', 'D7 S4', 0), [0, -RULES.strike]);
   assert.deepEqual(lost('clubHit', 'C7 S4', 0), [0, -RULES.strike]);
-  assert.deepEqual(lost('clubHit', 'C7 S4'), [0, 0]); // seulement tes propres cartes
+  assert.deepEqual(lost('clubHit', 'C7 S4'), [0, 0]); // only your own cards
   assert.deepEqual(lost('balm', 'H7 S4', 0), [RULES.balm, 0]);
   assert.deepEqual(lost('aces', 'H14 S4', 0), [RULES.aces, 0]);
 });
@@ -241,7 +241,7 @@ test('Quitte ou double : dégâts doublés en cas de victoire, puis détruit', (
   assert.equal(s.players[1].hp, 100 - 2 * 2 * RULES.damage[1]);
   next(s);
   assert.equal(s.players[0].perks.double, 0);
-  // Perdu : aucun effet, et détruit quand même.
+  // Lost: no effect, and destroyed anyway.
   const l = ready(); l.players[1].perks.double = 1;
   finishManche(l);
   assert.equal(l.players[1].hp, 100 - 2 * RULES.damage[1]);
@@ -286,13 +286,13 @@ test('avantage en cours : cartes en attente comprises, cartes de dos seulement c
   s.groups[0].sides = [{ base: cards('H2')[0], cards: [] }, { base: cards('C9')[0], cards: cards('S4') }];
   let n = standing(viewFor(s, 0));
   assert.deepEqual(n.groups[0], { open: true, hidden: 0, more: 3, lead: 1, margin: 4, safe: false });
-  assert.equal(n.groups[1].lead, null); // centre caché : pas jugé
+  assert.equal(n.groups[1].lead, null); // hidden centre: not judged
   assert.equal(n.winner, 1);
   s.players[0].hand = cards('D9'); place(s, 0, 'D9', 0);
   n = standing(viewFor(s, 0));
   assert.equal(n.groups[0].lead, 0); assert.equal(n.groups[0].margin, 9 + RULES.points[1] - 4);
   assert.equal(n.damage, RULES.damage[1]);
-  // L'adversaire pose de dos de quoi repasser devant : on voit une carte, pas l'avantage.
+  // The opponent places face down enough to get back ahead: we see one card, not the advantage.
   s.players[1].hand = cards('S9 H9'); place(s, 1, 'S9', 0); place(s, 1, 'H9', 0); validate(s, 1);
   n = standing(viewFor(s, 0));
   assert.equal(n.groups[0].lead, 0); assert.equal(n.groups[0].hidden, 2);
@@ -321,12 +321,12 @@ test('joker : la meilleure combinaison possible', () => {
   assert.equal(r('S2 S5 S9 S11', 1), 5);
   assert.equal(r('S9 H9 D9 C4', 1), 7);
   assert.equal(r('S5 S6 S7 S9', 1), 8);
-  assert.equal(r('S5 S9 S12', 1), 1);   // quatre cartes : pas de couleur
+  assert.equal(r('S5 S9 S12', 1), 1);   // four cards: no flush
   assert.equal(r('S9 H9 D4', 2), 7);
   assert.equal(r('S5 S6 S9', 2), 8);
 });
 
-// Vérification par essai de toutes les cartes possibles à la place du joker.
+// Check by trying every possible card in place of the joker.
 test('joker : même résultat qu’en essayant les 52 cartes', () => {
   const rng = makeRng(21), deck = fullDeck();
   for (let i = 0; i < 400; i++) {
@@ -361,13 +361,13 @@ test('aides : copie, carte universelle, valeurs voisines, limitées par manche',
   assert.throws(() => useAid(s, 0, 'copy', 'S14'), /épuisée/);
   assert.deepEqual(useAid(s, 0, 'step', 'S14').map(c => c.v), [2, 13]);
   useAid(s, 0, 'suit', 'H9');
-  assert.throws(() => useAid(s, 0, 'suit', 'H9'), /ne sert à rien/); // déjà universelle : rien n'est dépensé
+  assert.throws(() => useAid(s, 0, 'suit', 'H9'), /ne sert à rien/); // already universal: nothing is spent
   assert.throws(() => useAid(s, 0, 'suit', 'J1'));
   assert.throws(() => useAid(s, 0, 'constructor', 'C2'));
   useAid(s, 0, 'suit', 'C2');
   assert.throws(() => useAid(s, 0, 'suit', 'S14'), /épuisée/);
   assert.equal(new Set(ids()).size, s.players[0].hand.length);
-  // Une carte créée se pose et compte comme une autre, et disparaît à la manche suivante.
+  // A created card is placed and counts like any other, and disappears at the next match.
   place(s, 0, 'H9x', 0); validate(s, 0);
   assert.throws(() => useAid(s, 0, 'step', 'S14'));
   validate(s, 1);
@@ -385,7 +385,7 @@ test('carte universelle : complète un flush de n’importe quel type, échappe 
   assert.equal(evaluate([2, 5, 9, 11, 13].map(w)), 5);
   const all = Object.fromEntries(PERK_IDS.map(k => [k, 1]));
   assert.equal(cardEffect(all, 'curse', w(9)), 0);
-  assert.equal(cardEffect(all, 'curse', w(12)), RULES.faces); // sa valeur compte toujours
+  assert.equal(cardEffect(all, 'curse', w(12)), RULES.faces); // its value still counts
 });
 
 test('Carte du Fou : faculté rare, un joker de plus par exemplaire', () => {

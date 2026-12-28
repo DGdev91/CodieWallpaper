@@ -1,5 +1,5 @@
-// Discussion › micro (aperçu, ?preview dans le storybook). Simule l'écoute :
-// rien n'est enregistré ni envoyé. États d'histoire : ?mic=listening|menu|handsfree|wake|sent.
+// Chat › microphone (preview, ?preview in the storybook). Simulates listening:
+// nothing is recorded nor sent. Story states: ?mic=listening|menu|handsfree|wake|sent.
 import { t, keyLabel } from './i18n.mjs';
 
 const q = new URLSearchParams(location.search);
@@ -53,7 +53,7 @@ function renderMode() {
   $('mmNoInterrupt').checked = v.interrupt === 'cancel';
 }
 
-// ---- Écoute simulée ----------------------------------------------------------------
+// ---- Simulated listening ----------------------------------------------------------------
 function startListening({ auto = false } = {}) {
   if (live) return;
   $('box').hidden = true;
@@ -85,7 +85,7 @@ function stopListening(send) {
   $('micBtn').classList.remove('on');
   if (send) voiceBubble(secs);
 }
-// Message vocal : la transcription vient du Pod, puis sa réponse.
+// Voice message: the transcription comes from the Pod, then its answer.
 function voiceBubble(secs, transcript = t('Lilya, tu vois la porte cachée derrière la cascade ?')) {
   const row = document.createElement('div');
   row.className = 'msg user';
@@ -111,7 +111,7 @@ function voiceBubble(secs, transcript = t('Lilya, tu vois la porte cachée derri
   setTimeout(() => { text.className = ''; text.textContent = transcript; row.scrollIntoView({ block: 'end' }); }, 900);
 }
 
-// ---- Version réelle : le service du micro (main/mic.mjs) ---------------------------------
+// ---- Real version: the microphone service (main/mic.mjs) ---------------------------------
 const baseHint = $('hint')?.textContent ?? '';
 async function realMic() {
   const st0 = await api.state().catch(() => null);
@@ -196,9 +196,9 @@ if (PREVIEW) {
   $('mmNoInterrupt').onchange = e => save({ interrupt: e.target.checked ? 'cancel' : 'wait' });
   $('mmSettings').onclick = () => api.openSettings('micro');
 
-  // États figés pour les captures.
+  // Frozen states for captures.
   const want = q.get('mic');
-  // Attendre que l'historique de la discussion soit affiché (il remplace la liste).
+  // Wait until the chat history is displayed (it replaces the list).
   for (let i = 0; i < 80 && !$('messages').children.length; i++) await new Promise(r => setTimeout(r, 50));
   setTimeout(() => {
     if (want === 'menu') menu.hidden = false;

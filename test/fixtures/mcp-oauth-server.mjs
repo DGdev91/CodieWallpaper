@@ -1,4 +1,4 @@
-// Serveur MCP de test protégé par OAuth (composants du SDK), pour tester la connexion par compte.
+// Test MCP server protected by OAuth (SDK components), to test account login.
 import express from 'express';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';

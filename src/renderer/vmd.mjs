@@ -1,36 +1,34 @@
-// Import des mouvements MikuMikuDance (.vmd) : conversion en animation VRM.
+// Import of MikuMikuDance movements (.vmd): conversion into VRM animation.
 //
-// Adapté de vrm-viewer-app/scripts/pmx2vrm/vmd2vrma.mjs, mais sans modèle PMX
-// de référence : le squelette MMD « standard » est décrit ici, et les
-// positions (hanches, jambes pour l'IK) sont prises sur le VRM cible.
+// Adapted from vrm-viewer-app/scripts/pmx2vrm/vmd2vrma.mjs, but without a reference
+// PMX model: the "standard" MMD skeleton is described here, and the positions (hips,
+// legs for the IK) are taken from the target VRM.
 //
-//  1. Chaque os clé reçoit sa valeur VMD, interpolée par courbe de Bézier
-//     canal par canal (X, Y, Z, rotation), à 30 images/s.
-//  2. Cinématique directe MMD : un os MMD n'a pas d'orientation propre, sa
-//     rotation monde est le produit des rotations locales de ses parents.
-//     Héritages courants : 肩C annule 肩P, 腰キャンセル annule 腰 pour les jambes.
-//     Les os de torsion (腕捩, 手捩) sont ainsi repliés dans l'avant-bras et la main.
-//  3. Chaque os humanoïde VRM prend la rotation monde de son os MMD, passée
-//     dans le repère VRM (miroir en z) et corrigée de la pose de repos :
-//     les bras MMD sont en pose A (≈ 40° vers le bas), ceux du VRM en pose T.
-//     R = W_mmd · A, puis local = R_parent⁻¹ · R.
-//  4. Jambes : IK MMD (足ＩＫ, つま先ＩＫ) résolue analytiquement sur les
-//     longueurs du VRM ; translation des hanches (センター, グルーブ…) mise à
-//     l'échelle par la longueur de jambe.
-//  5. Expressions : あいうえお, clignements et quelques émotions vers les
-//     préréglages VRM.
+//  1. Each keyed bone receives its VMD value, interpolated by Bézier curve channel by
+//     channel (X, Y, Z, rotation), at 30 frames/s.
+//  2. MMD forward kinematics: an MMD bone has no orientation of its own, its world
+//     rotation is the product of the local rotations of its parents.
+//     Common inheritances: 肩C cancels 肩P, 腰キャンセル cancels 腰 for the legs.
+//     The twist bones (腕捩, 手捩) are thus folded into the forearm and the hand.
+//  3. Each VRM humanoid bone takes the world rotation of its MMD bone, moved into the
+//     VRM frame (z mirror) and corrected for the rest pose: MMD arms are in A pose
+//     (≈ 40° downwards), VRM ones in T pose.
+//     R = W_mmd · A, then local = R_parent⁻¹ · R.
+//  4. Legs: MMD IK (足ＩＫ, つま先ＩＫ) solved analytically on the VRM lengths; hips
+//     translation (センター, グルーブ…) scaled by the leg length.
+//  5. Expressions: あいうえお, blinks and a few emotions towards the VRM presets.
 //
-// Repère VRMA (VRM 1) : droitier, Y vers le haut, personnage tourné vers +Z,
-// sa gauche en +X. MMD : gaucher, personnage tourné vers -Z.
+// VRMA frame (VRM 1): right-handed, Y up, character facing +Z, its left at +X.
+// MMD: left-handed, character facing -Z.
 
 import * as THREE from 'three';
 import { VRMAnimation, createVRMAnimationClip } from '@pixiv/three-vrm-animation';
 
 export const VMD_FPS = 30;
-const MMD_LEG = 10.4;   // longueur de jambe d'un modèle MMD type (足 → 足首), en unités MMD
+const MMD_LEG = 10.4;   // leg length of a typical MMD model (足 → 足首), in MMD units
 const nf = s => s.normalize('NFKC');
 
-// ---- Lecture ---------------------------------------------------------------
+// ---- Reading ---------------------------------------------------------------
 export function parseVmd(input) {
   const u8 = input instanceof Uint8Array ? input : new Uint8Array(input);
   const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
@@ -57,14 +55,14 @@ export function parseVmd(input) {
   }
   const morphs = [];
   if (!end()) { const n = u32(); for (let i = 0; i < n; i++) { const m = name(o, 15); o += 15; morphs.push({ name: m, frame: u32(), weight: f32() }); } }
-  if (!end()) { const n = u32(); o += n * 61; }   // caméra
-  if (!end()) { const n = u32(); o += n * 28; }   // lumière
-  if (!end()) { const n = u32(); o += n * 9; }    // ombre
+  if (!end()) { const n = u32(); o += n * 61; }   // camera
+  if (!end()) { const n = u32(); o += n * 28; }   // light
+  if (!end()) { const n = u32(); o += n * 9; }    // shadow
   const ik = [];
   if (!end()) {
     const n = u32();
     for (let i = 0; i < n && o + 9 <= u8.length; i++) {
-      const frame = u32(); o += 1;                // affichage
+      const frame = u32(); o += 1;                // display
       const c = u32(); const states = {};
       for (let k = 0; k < c; k++) { const m = name(o, 20); o += 20; states[m] = u8[o++] !== 0; }
       ik.push({ frame, states });
@@ -98,13 +96,13 @@ const qpow = (q, w) => {
   if (s < 1e-9) return I;
   return axisAngle([qq[0] / s, qq[1] / s, qq[2] / s], 2 * Math.acos(Math.min(1, qq[3])) * w);
 };
-const qFromTo = (a, b) => {   // rotation minimale de la direction a vers b
+const qFromTo = (a, b) => {   // minimal rotation from direction a to b
   const d = dot(a, b);
   if (d < -0.999999) { let ax = cross([1, 0, 0], a); if (len(ax) < 1e-6) ax = cross([0, 1, 0], a); return axisAngle(norm(ax), Math.PI); }
   const c = cross(a, b);
   return qnorm([c[0], c[1], c[2], 1 + d]);
 };
-// Quaternion depuis une base orthonormée (colonnes x, y, z).
+// Quaternion from an orthonormal basis (columns x, y, z).
 function qFromBasis(x, y, z) {
   const [m00, m10, m20] = x, [m01, m11, m21] = y, [m02, m12, m22] = z;
   const tr = m00 + m11 + m22;
@@ -133,12 +131,12 @@ function bezierY([x1, y1, x2, y2], x) {
   }
   return 3 * (1 - t) * (1 - t) * t * y1 + 3 * (1 - t) * t * t * y2 + t * t * t;
 }
-// MMD → VRMA : miroir en z.
+// MMD → VRMA: z mirror.
 const toVrmQ = q => [-q[0], -q[1], q[2], q[3]];
 const toVrmP = p => [p[0], p[1], -p[2]];
 
-// ---- Squelettes --------------------------------------------------------------
-// Os MMD utiles et leur parent (noms normalisés NFKC : ＩＫ → IK, ０ → 0).
+// ---- Skeletons --------------------------------------------------------------
+// Useful MMD bones and their parent (names NFKC-normalized: ＩＫ → IK, ０ → 0).
 const MMD_PARENT = { 全ての親: null, センター: '全ての親', グルーブ: 'センター', 腰: 'グルーブ', 上半身: '腰', 上半身2: '上半身', 上半身3: '上半身2', 首: '上半身3', 頭: '首', 下半身: '腰' };
 const FINGER_MMD = { 親指: 'Thumb', 人指: 'Index', 中指: 'Middle', 薬指: 'Ring', 小指: 'Little' };
 const FINGER_SEG = { Thumb: ['Metacarpal', 'Proximal', 'Distal'], Index: ['Proximal', 'Intermediate', 'Distal'] };
@@ -163,10 +161,10 @@ for (const [lr, side] of [['左', 'left'], ['右', 'right']]) {
     });
   }
 }
-// Héritage de rotation (付与) : os → [source, poids].
+// Rotation inheritance (付与): bone → [source, weight].
 const GRANT = { 左肩C: ['左肩P', -1], 右肩C: ['右肩P', -1], 腰キャンセル左: ['腰', -1], 腰キャンセル右: ['腰', -1] };
 
-// Hiérarchie humanoïde VRM (le parent présent le plus proche est utilisé).
+// VRM humanoid hierarchy (the nearest present parent is used).
 const HUMAN_PARENT = { hips: null, spine: 'hips', chest: 'spine', upperChest: 'chest', neck: 'upperChest', head: 'neck' };
 for (const side of ['left', 'right']) {
   Object.assign(HUMAN_PARENT, {
@@ -180,7 +178,7 @@ for (const side of ['left', 'right']) {
 }
 export const HUMAN_BONES = Object.keys(HUMAN_PARENT);
 
-// Morphes MMD → préréglages VRM : [préréglage, poids].
+// MMD morphs → VRM presets: [preset, weight].
 const MORPHS = {
   あ: [['aa', 1]], い: [['ih', 1]], う: [['ou', 1]], え: [['ee', 1]], お: [['oh', 1]],
   ワ: [['aa', 0.8], ['ih', 0.3]], '∧': [['ou', 0.4]],
@@ -190,14 +188,14 @@ const MORPHS = {
 };
 
 // ---- Conversion --------------------------------------------------------------
-// rest : { os humanoïde VRM: [x, y, z] } positions monde de repos, repère VRMA, en mètres.
-// Renvoie les pistes VRMA échantillonnées à 30 images/s.
+// rest: { VRM humanoid bone: [x, y, z] } world rest positions, VRMA frame, in metres.
+// Returns the VRMA tracks sampled at 30 frames/s.
 export function convertVmd(vmd, rest, { armAngle = 40, foreAngle = 38, legIK = true, mmdLeg = MMD_LEG } = {}) {
   const has = b => !!rest[b];
   const hparent = b => { let p = HUMAN_PARENT[b]; while (p && !has(p)) p = HUMAN_PARENT[p]; return p ?? null; };
   const bones = HUMAN_BONES.filter(has);
 
-  // Clés par os.
+  // Keys per bone.
   const keys = new Map(); const unknown = new Set();
   for (const k of vmd.bones) {
     if (!(k.name in MMD_PARENT) && !/^[左右](足IK|つま先IK|足IK親)$/.test(k.name)) { unknown.add(k.name); continue; }
@@ -224,7 +222,7 @@ export function convertVmd(vmd, rest, { armAngle = 40, foreAngle = 38, legIK = t
     return st;
   };
 
-  // Pose de repos : correction pose A → pose T des bras.
+  // Rest pose: A pose → T pose correction of the arms.
   const deg = Math.PI / 180;
   const restA = {};
   for (const [side, sg] of [['left', -1], ['right', 1]]) {
@@ -233,19 +231,19 @@ export function convertVmd(vmd, rest, { armAngle = 40, foreAngle = 38, legIK = t
     for (const b of HUMAN_BONES) if (b.startsWith(side) && (b.endsWith('LowerArm') || b.endsWith('Hand') || /(Thumb|Index|Middle|Ring|Little)/.test(b))) restA[b] = fore;
   }
 
-  // Échelle : longueur de jambe du VRM / longueur MMD type.
+  // Scale: leg length of the VRM / typical MMD length.
   const legL = rest.leftUpperLeg && rest.leftFoot ? len(sub(rest.leftUpperLeg, rest.leftFoot)) : 0.8;
   const s = legL / mmdLeg;
   const hipsRest = rest.hips;
-  // Pivots MMD (unités MMD) déduits du VRM.
+  // MMD pivots (MMD units) deduced from the VRM.
   const hipsM = mulS(toVrmP(hipsRest), 1 / s);
   const PIV = { 全ての親: [0, 0, 0], センター: [0, hipsM[1] * 0.75, hipsM[2]], グルーブ: [0, hipsM[1] * 0.75, hipsM[2]], 腰: hipsM };
 
   const frames = lastBone + 1;
   const tracks = Object.fromEntries(bones.map(b => [b, new Float32Array(frames * 4)]));
   const hipsT = new Float32Array(frames * 3);
-  const W = {};      // rotations monde MMD
-  const L = {};      // rotations locales MMD
+  const W = {};      // MMD world rotations
+  const L = {};      // MMD local rotations
 
   for (let f = 0; f < frames; f++) {
     const T = {};
@@ -253,7 +251,7 @@ export function convertVmd(vmd, rest, { armAngle = 40, foreAngle = 38, legIK = t
     for (const [n, [src, w]] of Object.entries(GRANT)) L[n] = qmul(qpow(L[src], w), L[n]);
     for (const n of Object.keys(MMD_PARENT)) { const p = MMD_PARENT[n]; W[n] = p ? qmul(W[p], L[n]) : L[n]; }
 
-    // Position des hanches : chaîne 全ての親 → センター → グルーブ → 腰 (unités MMD).
+    // Hips position: chain 全ての親 → センター → グルーブ → 腰 (MMD units).
     let P = [0, 0, 0], Q = I, prev = [0, 0, 0];
     for (const n of ['全ての親', 'センター', 'グルーブ', '腰']) {
       P = add(P, qrot(Q, add(sub(PIV[n], prev), T[n])));
@@ -263,7 +261,7 @@ export function convertVmd(vmd, rest, { armAngle = 40, foreAngle = 38, legIK = t
     const hipsW = add(P, qrot(Q, sub(hipsM, prev)));
     const hipsPos = mulS(toVrmP(hipsW), s);
 
-    // Rotations monde VRMA.
+    // VRMA world rotations.
     const R = {};
     for (const b of bones) {
       const drv = HUMAN_DRIVER[b];
@@ -272,11 +270,11 @@ export function convertVmd(vmd, rest, { armAngle = 40, foreAngle = 38, legIK = t
       R[b] = restA[b] ? qmul(toVrmQ(w), restA[b]) : toVrmQ(w);
     }
 
-    // IK des jambes.
+    // Leg IK.
     for (const [lr, side] of [['左', 'left'], ['右', 'right']]) {
       const ul = `${side}UpperLeg`, ll = `${side}LowerLeg`, ft = `${side}Foot`, to = `${side}Toes`;
       if (!has(ul) || !has(ll) || !has(ft) || !ikOn(lr, f)) continue;
-      // Cible : 全ての親 → 足IK親 → 足IK, pivots sur la cheville du VRM.
+      // Target: 全ての親 → 足IK親 → 足IK, pivots on the VRM ankle.
       const ankleM = mulS(toVrmP(rest[ft]), 1 / s);
       const parentIK = sample(`${lr}足IK親`, f) ?? { t: [0, 0, 0], q: I };
       const ik = sample(`${lr}足IK`, f) ?? { t: [0, 0, 0], q: I };
@@ -293,8 +291,8 @@ export function convertVmd(vmd, rest, { armAngle = 40, foreAngle = 38, legIK = t
       let dv = sub(target, hipJoint); let d = len(dv);
       const dir = d > 1e-6 ? mulS(dv, 1 / d) : [0, -1, 0];
       d = Math.min(Math.max(d, Math.abs(a - bl) + 1e-6), a + bl - 1e-6);
-      // Comme le CCD de MMD part de la rotation clé de 足, l'avant de la cuisse
-      // en FK (bassin, 腰キャンセル, 足) donne la direction du genou.
+      // Since MMD's CCD starts from the keyed rotation of 足, the front of the thigh in FK
+      // (pelvis, 腰キャンセル, 足) gives the direction of the knee.
       let pole = qrot(R[ul], [0, 0, 1]);
       pole = sub(pole, mulS(dir, dot(pole, dir)));
       if (len(pole) < 1e-6) pole = sub([0, 0, 1], mulS(dir, dir[2]));
@@ -303,19 +301,19 @@ export function convertVmd(vmd, rest, { armAngle = 40, foreAngle = 38, legIK = t
       const sinA = Math.sqrt(1 - cosA * cosA);
       const knee = add(hipJoint, mulS(add(mulS(dir, cosA), mulS(pole, sinA)), a));
       const foot = add(hipJoint, mulS(dir, d));
-      // Cuisse : -Y vers le genou, +Z vers l'avant.
+      // Thigh: -Y towards the knee, +Z forward.
       const y1 = norm(sub(hipJoint, knee));
       let z1 = sub(pole, mulS(y1, dot(pole, y1))); z1 = len(z1) > 1e-6 ? norm(z1) : [0, 0, 1];
       const x1 = cross(y1, z1);
-      // Compense la direction de repos de la cuisse (pas tout à fait verticale).
+      // Compensates the rest direction of the thigh (not quite vertical).
       const restThigh = norm(sub(rest[ul], rest[ll]));
       R[ul] = qmul(qFromBasis(x1, y1, z1), qconj(qFromTo([0, 1, 0], restThigh)));
-      // Tibia : charnière autour du même axe X.
+      // Shin: hinge around the same X axis.
       const y2 = norm(sub(knee, foot));
       const z2 = cross(x1, y2);
       const restShin = norm(sub(rest[ll], rest[ft]));
       R[ll] = qmul(qFromBasis(x1, y2, z2), qconj(qFromTo([0, 1, 0], restShin)));
-      // Pied : orientation de 足IK, réorientée vers つま先IK si elle est déplacée.
+      // Foot: orientation of 足IK, reoriented towards つま先IK if it is moved.
       let fq = footQ;
       const toe = sample(`${lr}つま先IK`, f);
       if (toe && len(toe.t) > 1e-4) {
@@ -327,7 +325,7 @@ export function convertVmd(vmd, rest, { armAngle = 40, foreAngle = 38, legIK = t
       if (has(to)) R[to] = qmul(fq, toVrmQ(L[`${lr}足先EX`]));
     }
 
-    // Locales, sans saut de signe entre deux images.
+    // Locals, without sign flips between two frames.
     for (const b of bones) {
       const p = hparent(b);
       let lq = qnorm(p ? qmul(qconj(R[p]), R[b]) : R[b]);
@@ -362,8 +360,8 @@ export function convertVmd(vmd, rest, { armAngle = 40, foreAngle = 38, legIK = t
   return { fps: VMD_FPS, frames, duration: Math.max(1, frames - 1) / VMD_FPS, rotations: tracks, hips: hipsT, hipsRest, expressions, unknownBones: [...unknown], droppedMorphs: [...dropped] };
 }
 
-// ---- Liaison three-vrm -------------------------------------------------------
-// Positions monde de repos du VRM (pose T normalisée), repère VRMA.
+// ---- three-vrm binding -------------------------------------------------------
+// World rest positions of the VRM (normalized T pose), VRMA frame.
 export function restFromVrm(vrm) {
   const h = vrm.humanoid;
   const saved = h.getNormalizedPose();

@@ -1,6 +1,6 @@
-// Règle de sécurité : le chat d'une plateforme de stream, une capture d'écran
-// (jeu, stream) ou une image ne doivent jamais pouvoir déclencher un outil
-// du Pod ou une intégration externe (MCP, agents de code).
+// Security rule: the chat of a stream platform, a screenshot (game, stream) or an
+// image must never be able to trigger a Pod tool or an external integration (MCP,
+// coding agents).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ChatService, toolsFor } from '../src/main/chat.mjs';
@@ -8,7 +8,7 @@ import { ChatService, toolsFor } from '../src/main/chat.mjs';
 test('outils : seulement pour un message écrit par l’utilisateur, sans image', () => {
   assert.equal(toolsFor({ source: 'chat', image: null }), 'all');
   assert.equal(toolsFor({ source: 'chat', image: { data: Buffer.alloc(1) } }), 'none');
-  assert.equal(toolsFor({ source: 'mic', image: null }), 'all'); // la voix de l'utilisateur au micro du PC
+  assert.equal(toolsFor({ source: 'mic', image: null }), 'all'); // the user's voice through the PC microphone
   for (const source of ['twitch', 'kick', 'youtube', 'tiktok', 'streamerbot', 'screen', 'game', 'event', 'fool', undefined, '']) {
     assert.equal(toolsFor({ source, image: null }), 'none', `source ${source}`);
   }
@@ -28,5 +28,5 @@ test('les tours du chat Twitch et des captures partent avec tools: none', async 
   await chat.send({ slot: 1, text: 'Regarde ça', image: img, speech: 'none', source: 'chat' });
   await chat.send({ slot: 1, text: 'Quelle heure est-il ?', speech: 'none', source: 'chat' });
   assert.deepEqual(sent.map(r => r.tools), ['none', 'none', 'none', 'all']);
-  await new Promise(r => setTimeout(r, 450)); // laisse finir le suivi des tours
+  await new Promise(r => setTimeout(r, 450)); // lets the turn tracking finish
 });

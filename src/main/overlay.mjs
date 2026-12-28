@@ -1,5 +1,5 @@
-// Sous-titres pour OBS : petite page servie sur 127.0.0.1 seulement, à ajouter
-// comme « Source navigateur ». Elle affiche ce que dit le personnage en direct.
+// Subtitles for OBS: small page served on 127.0.0.1 only, to be added as a
+// "Browser Source". It shows what the character says, live.
 import http from 'node:http';
 
 const PAGE = `<!DOCTYPE html>
@@ -49,7 +49,7 @@ export class Overlay {
     await this.stop();
     const server = http.createServer((req, res) => {
       const url = new URL(req.url, 'http://x');
-      // Autres pages servies par le même serveur (personnage pour OBS).
+      // Other pages served by the same server (character for OBS).
       if (this.route?.(req, res, url)) return;
       const p = url.pathname;
       if (p === '/events') {

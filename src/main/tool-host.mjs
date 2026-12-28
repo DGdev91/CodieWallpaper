@@ -1,22 +1,22 @@
-// Hôte d'outils du Pod (API « tool-integrations », protocole v1) : Codie
-// Wallpaper déclare un catalogue d'outils (16 au plus), puis reçoit les appels
-// du modèle du Pod sur la WebSocket exécutrice et y répond.
+// Tool host of the Pod ("tool-integrations" API, protocol v1): Codie Wallpaper
+// declares a catalogue of tools (16 at most), then receives the calls of the Pod
+// model on the executor WebSocket and answers them.
 //
-// SÉCURITÉ (voir CLAUDE.md) : une conversation (session_id) qui a reçu un
-// contenu extérieur (chat d'une plateforme, capture d'écran, image, résultat
-// d'un outil de lecture) est « contaminée » : tout outil qui n'est pas
-// explicitement sûr y est refusé jusqu'à la conversation suivante.
+// SECURITY (see CLAUDE.md): a conversation (session_id) that received external
+// content (chat of a platform, screenshot, image, result of a read tool) is
+// "tainted": any tool that is not explicitly safe is refused in it until the next
+// conversation.
 import WebSocket from 'ws';
 import { createHash } from 'node:crypto';
 
-// Limites constatées sur le Pod (absentes de l'OpenAPI) : description d'un outil de
-// 512 caractères au plus (sinon 400 INVALID_ARGUMENT), et une définition modifiée
-// sous la même version est refusée (409 TOOL_VERSION_CONFLICT).
+// Limits observed on the Pod (absent from the OpenAPI): tool description of 512
+// characters at most (otherwise 400 INVALID_ARGUMENT), and a definition changed
+// under the same version is refused (409 TOOL_VERSION_CONFLICT).
 export const POD_DESCRIPTION_MAX = 512;
-// Résultat d'un appel : 16 384 octets au plus (limits.result_data_bytes de l'OpenAPI), JSON compris.
+// Result of a call: 16,384 bytes at most (limits.result_data_bytes of the OpenAPI), JSON included.
 export const POD_RESULT_MAX = 16384;
 const NOTE = '\n… (résultat tronqué)';
-// Ramène les données d'un résultat sous la limite en coupant les plus longs textes.
+// Brings the data of a result under the limit by cutting the longest texts.
 export function fitData(data, max = POD_RESULT_MAX - 1024) {
   const size = d => Buffer.byteLength(JSON.stringify(d));
   if (!data || typeof data !== 'object' || size(data) <= max) return data;
@@ -29,7 +29,7 @@ export function fitData(data, max = POD_RESULT_MAX - 1024) {
   }
   return out;
 }
-// Définition prête pour le Pod : description bornée, version liée au contenu.
+// Definition ready for the Pod: bounded description, version tied to the content.
 export function podReady(spec) {
   const { version = '1', ...rest } = spec;
   const description = [...String(rest.description ?? '')].slice(0, POD_DESCRIPTION_MAX).join('');
@@ -37,24 +37,24 @@ export function podReady(spec) {
   return { ...rest, description, version: `${String(version).slice(0, 20)}.${hash}` };
 }
 
-// L'identifiant d'intégration doit être un UUID (le Pod refuse les autres, 400 INVALID_ARGUMENT).
+// The integration identifier must be a UUID (the Pod refuses others, 400 INVALID_ARGUMENT).
 
 export class ToolHost {
-  // dev() : Device ; tools() : [{ spec, handler(args, ctx), safeWhenTainted? }] ; log
-  // id() : UUID de l'intégration (un par installation, gardé dans les réglages).
+  // dev(): Device; tools(): [{ spec, handler(args, ctx), safeWhenTainted? }]; log
+  // id(): UUID of the integration (one per installation, kept in the settings).
   constructor({ dev, tools, id, log = () => {} }) {
     Object.assign(this, { dev, tools, id, log });
     this.ws = null;
     this.wanted = false;
     this.retry = 1000;
     this.timer = null;
-    this.tainted = new Map(); // session_id -> raison
+    this.tainted = new Map(); // session_id -> reason
     this.status = { state: 'off', error: null, tools: [] };
     this.lastKey = null;
   }
 
-  // level 'external' : contenu extérieur (tout outil non sûr refusé) ;
-  // 'toolresult' : résultat d'un outil de lecture (outils non « lecture » confirmés sur le PC).
+  // level 'external': external content (any unsafe tool refused);
+  // 'toolresult': result of a read tool (non-"read" tools confirmed on the PC).
   taint(sessionId, why, level = 'external') {
     if (!sessionId) return;
     if (this.tainted.get(sessionId)?.level === 'external') return;
@@ -64,10 +64,10 @@ export class ToolHost {
   levelOf(sessionId) { return this.tainted.get(sessionId)?.level ?? null; }
   isTainted(sessionId) { return this.levelOf(sessionId) === 'external'; }
 
-  // (Re)déclare le catalogue si la liste a changé, et connecte l'exécutrice.
+  // (Re)declares the catalogue if the list changed, and connects the executor.
   async sync() {
     const list = this.tools();
-    // Une seule déclaration à la fois : les appels rapprochés attendent la précédente.
+    // Only one declaration at a time: close calls wait for the previous one.
     const run = (this.syncing ?? Promise.resolve()).catch(() => {}).then(() => this.#sync());
     this.syncing = run;
     return run;
@@ -81,8 +81,8 @@ export class ToolHost {
       try { await this.register(specs); }
       catch (e) { this.status = { ...this.status, state: 'error', error: `${e.code ?? e.status ?? ''} ${e.message}`.trim() }; throw e; }
       this.lastKey = key;
-      // Le catalogue est lu à la connexion : on remplace la liaison tout de suite.
-      if (this.ws) { const old = this.ws; this.ws = null; try { old.close(); } catch { /* fermé */ } }
+      // The catalogue is read at connection: the link is replaced right away.
+      if (this.ws) { const old = this.ws; this.ws = null; try { old.close(); } catch { /* closed */ } }
     }
     this.wanted = true;
     if (!this.ws) this.connect();
@@ -107,10 +107,10 @@ export class ToolHost {
   async disable() {
     this.wanted = false;
     clearTimeout(this.timer);
-    try { this.ws?.close(); } catch { /* fermé */ }
+    try { this.ws?.close(); } catch { /* closed */ }
     this.ws = null;
     if (this.lastKey !== null) {
-      try { await this.dev().request('DELETE', `/v1/api/data/user/tool-integrations/${this.id()}`); } catch { /* déjà retirée */ }
+      try { await this.dev().request('DELETE', `/v1/api/data/user/tool-integrations/${this.id()}`); } catch { /* already removed */ }
       this.lastKey = null;
     }
     this.status = { state: 'off', error: null, tools: [] };
@@ -125,13 +125,13 @@ export class ToolHost {
     ws.on('message', data => {
       let m; try { m = JSON.parse(data.toString()); } catch { return; }
       if (m.type === 'ready') { this.retry = 1000; this.status = { ...this.status, state: 'online', error: null }; this.log('outils : exécutrice en ligne'); }
-      // Enveloppe du Pod : { type, data } ; l'appel et l'erreur sont dans data.
+      // Pod envelope: { type, data }; the call and the error are in data.
       else if (m.type === 'invoke') this.#invoke(ws, m.data ?? {});
       else if (m.type === 'error') { this.status = { ...this.status, error: m.message ?? m.code ?? 'erreur' }; this.log(`outils : erreur du Pod ${JSON.stringify(m).slice(0, 400)}`); }
     });
     ws.on('close', () => {
-      // Une liaison remplacée (redéclaration, ou nouvelle connexion qui prend la place) ne
-      // relance rien : sinon deux liaisons se chassent l'une l'autre chaque seconde.
+      // A replaced link (redeclaration, or a new connection taking its place) does not
+      // restart anything: otherwise two links would evict each other every second.
       if (this.ws !== ws) return;
       this.ws = null;
       this.status = { ...this.status, state: this.wanted ? 'reconnecting' : 'off' };
@@ -142,7 +142,7 @@ export class ToolHost {
 
   async #invoke(ws, m) {
     const t0 = Date.now();
-    // Journal : outil, statut, taille et durée seulement (jamais le contenu).
+    // Log: tool, status, size and duration only (never the content).
     const reply = (status, data, code) => {
       const fit = fitData(data);
       const bytes = Buffer.byteLength(JSON.stringify(fit));
@@ -151,7 +151,7 @@ export class ToolHost {
     };
     const tool = this.tools().find(x => x.spec.name === m.name);
     if (!tool) return reply('failed', { message: 'unknown tool' }, 'UNKNOWN_TOOL');
-    // Règle de sécurité : pas d'outil dans une conversation contaminée (sauf outil déclaré sûr).
+    // Security rule: no tool in a tainted conversation (except a tool declared safe).
     if (this.isTainted(m.session_id) && !tool.safeWhenTainted) {
       this.log(`outils : ${m.name} refusé (conversation contaminée : ${this.tainted.get(m.session_id)?.why})`);
       return reply('failed', { message: 'Blocked: this conversation contains outside content (stream chat or screenshot). Tools are disabled until a new conversation.' }, 'BLOCKED_UNTRUSTED_CONTEXT');

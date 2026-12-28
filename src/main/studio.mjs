@@ -1,10 +1,10 @@
-// Studio d'animation du personnage : fenêtre d'édition de poses et d'animations
-// (.codieanim), export .vrma vers la bibliothèque du fond d'écran.
-// Utilisé par l'app (menu, réglages) et par src/studio/standalone.mjs.
+// Character animation studio: editing window for poses and animations (.codieanim),
+// .vrma export to the wallpaper library.
+// Used by the app (menu, settings) and by src/studio/standalone.mjs.
 //
-// Pont MCP : tant que le studio est ouvert, un petit serveur HTTP sur 127.0.0.1
-// (port libre, jeton aléatoire) est décrit dans <appHome>/anim-editor/bridge.json ;
-// src/studio/mcp-server.mjs s'y connecte.
+// MCP bridge: while the studio is open, a small HTTP server on 127.0.0.1 (free port,
+// random token) is described in <appHome>/anim-editor/bridge.json;
+// src/studio/mcp-server.mjs connects to it.
 import { BrowserWindow, ipcMain, dialog, protocol, net, session, app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,26 +16,27 @@ import { appHome } from '../shared/device.mjs';
 import { AnimationLibrary } from './animations.mjs';
 import { AliveFile } from './alive-file.mjs';
 import { INCLUDED_LABELS, VARIANT_LABELS } from '../shared/gestures.mjs';
+import { t } from '../shared/i18n.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(HERE, '..', '..'); // racine de l'app (app.asar une fois installée)
+const ROOT = path.resolve(HERE, '..', '..'); // app root (app.asar once installed)
 const STUDIO = path.join(ROOT, 'src', 'studio');
 const HOME = () => path.join(appHome(), 'anim-editor');
 const BRIDGE = () => path.join(HOME(), 'bridge.json');
 const PARTITION = 'persist:studio';
 
-// À appeler avant app.whenReady() : fetch() et WebAssembly (MediaPipe) marchent
-// avec ce protocole privé, pas avec file://.
+// To be called before app.whenReady(): fetch() and WebAssembly (MediaPipe) work
+// with this private protocol, not with file://.
 export function registerStudioScheme() {
   protocol.registerSchemesAsPrivileged([{ scheme: 'cae', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true } }]);
 }
 
 const MIME = { '.mjs': 'text/javascript', '.js': 'text/javascript', '.wasm': 'application/wasm', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.task': 'application/octet-stream', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const MEDIA_MIME = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
-// Seules ces parties de l'app sont servies au studio.
+// Only these parts of the app are served to the studio.
 const SERVED = ['src', 'node_modules'];
 
-// Fichier servi par plages d'octets : sans cela, une vidéo n'est pas navigable.
+// File served by byte ranges: without it, a video cannot be seeked.
 function serveRange(file, range) {
   const size = fs.statSync(file).size;
   const type = MEDIA_MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
@@ -69,15 +70,15 @@ const FILTERS = () => ({
   media: [{ name: opts.t('Vidéo ou image'), extensions: ['mp4', 'webm', 'mov', 'm4v', 'png', 'jpg', 'jpeg', 'webp'] }],
 });
 
-// Les appels ne sont acceptés que de la fenêtre du studio.
+// Calls are only accepted from the studio window.
 const ok = fn => async (e, ...a) => {
   if (!win || e.sender !== win.webContents) return { ok: false, error: 'refusé' };
   try { return { ok: true, value: await fn(...a) }; } catch (err) { return { ok: false, error: err.message }; }
 };
 
 let ready = false;
-// t(texte), i18n() → { lang, dict }, onLibraryChanged(), onAliveChanged(), model() → .vrm
-// à ouvrir, settings() → réglages de l'app, hidden.
+// t(text), i18n() → { lang, dict }, onLibraryChanged(), onAliveChanged(), model() → .vrm
+// to open, settings() → app settings, hidden.
 export function setupStudio(options = {}) {
   opts = { ...opts, ...options };
   if (ready) return;
@@ -98,7 +99,7 @@ export function setupStudio(options = {}) {
       return type ? new Response(r.body, { status: r.status, headers: { 'content-type': type } }) : r;
     });
   });
-  // Webcam pour la capture de pose (session propre au studio).
+  // Webcam for pose capture (session specific to the studio).
   ses.setPermissionRequestHandler((_wc, perm, cb) => cb(perm === 'media'));
   ses.setPermissionCheckHandler((_wc, perm) => perm === 'media');
 
@@ -115,7 +116,7 @@ export function setupStudio(options = {}) {
     const r = await dialog.showSaveDialog(win, { filters: FILTERS()[kind], defaultPath: path.join(dir, name) });
     return r.canceled ? null : r.filePath;
   }));
-  // Vidéos / images choisies pour la capture : servies par cae://media/ (liste blanche).
+  // Videos / images chosen for capture: served by cae://media/ (allow list).
   ipcMain.handle('ae:mediaUrl', ok(file => { media.add(path.resolve(file)); return `cae://media/${encodeURIComponent(path.resolve(file))}`; }));
   ipcMain.handle('ae:dirty', ok((d, title) => { dirty = !!d; if (title) win.setTitle(title); }));
   ipcMain.handle('ae:info', ok(() => {
@@ -124,9 +125,9 @@ export function setupStudio(options = {}) {
   }));
   ipcMain.handle('ae:poseModel', ok(() => { const b = fs.readFileSync(path.join(STUDIO, 'models', 'pose_landmarker_full.task')); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }));
   ipcMain.handle('ae:i18n', ok(() => opts.i18n()));
-  // Envoi dans la bibliothèque du fond d'écran.
-  // id : animation déjà envoyée, à remplacer ; sinon un nouveau fichier est créé
-  // sans jamais en écraser un autre qui porterait le même nom.
+  // Sending to the wallpaper library.
+  // id: animation already sent, to be replaced; otherwise a new file is created without
+  // ever overwriting another one that would have the same name.
   ipcMain.handle('ae:toLibrary', ok((name, bytes, { category, label, id: known, project } = {}) => {
     const lib = library(), dir = lib.dir;
     const old = known ? lib.list().find(a => a.id === known && /\.vrma$/i.test(a.id)) : null;
@@ -136,7 +137,7 @@ export function setupStudio(options = {}) {
     const file = old?.file ?? path.join(dir, id);
     fs.writeFileSync(file, Buffer.from(bytes));
     lib.list();
-    // Ajout automatique : « geste », donc jamais jouée au hasard avant d'être placée.
+    // Automatic addition: "gesture", so never played at random before being placed.
     lib.update(id, { category: category ?? old?.category ?? 'gesture', label: label || safe, project });
     opts.onLibraryChanged();
     return { file, id };
@@ -152,7 +153,7 @@ export function setupStudio(options = {}) {
     opts.onLibraryChanged();
     return added;
   }));
-  // Mode vivant : poses, passages, repos et gestes (alive.json).
+  // Alive mode: poses, transitions, rests and gestures (alive.json).
   ipcMain.handle('ae:alive', ok(() => aliveFile().load()));
   ipcMain.handle('ae:defaultAlive', ok(() => aliveFile().defaults()));
   ipcMain.handle('ae:saveAlive', ok(data => { const a = aliveFile().save(data); opts.onAliveChanged(); return a; }));
@@ -165,8 +166,8 @@ export function openStudio() {
   win = new BrowserWindow({
     width: 1600, height: 960, minWidth: 1100, minHeight: 700,
     show: false, backgroundColor: '#1c1c22', title: opts.t('Studio d’animation'),
-    // Même barre que les autres fenêtres (main.mjs, modernWindow). Le studio reste
-    // sombre quel que soit le thème de Windows : les boutons sont donc clairs.
+    // Same bar as the other windows (main.mjs, modernWindow). The studio stays dark
+    // whatever the Windows theme: the buttons are therefore light.
     titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#ececf1', height: 40 },
     autoHideMenuBar: true, icon: opts.icon,
     webPreferences: {
@@ -209,7 +210,7 @@ function startBridge() {
         const w = Math.min(args?.width ?? 1280, img.getSize().width);
         return send(200, { result: { image: img.resize({ width: w, quality: 'good' }).toPNG().toString('base64') } });
       }
-      const result = await win.webContents.executeJavaScript(`window.__editor ? window.__editor.call(${JSON.stringify(String(tool))}, ${JSON.stringify(args ?? {})}) : Promise.reject(new Error('éditeur pas encore prêt'))`, true);
+      const result = await win.webContents.executeJavaScript(`window.__editor ? window.__editor.call(${JSON.stringify(String(tool))}, ${JSON.stringify(args ?? {})}) : Promise.reject(new Error(${JSON.stringify(t('éditeur pas encore prêt'))}))`, true);
       send(200, { result });
     } catch (e) {
       send(200, { error: String(e?.message ?? e) });
@@ -226,7 +227,7 @@ function startBridge() {
 
 export function stopBridge() {
   if (!bridge) return;
-  try { bridge.server.close(); } catch { /* déjà fermé */ }
-  try { if (JSON.parse(fs.readFileSync(BRIDGE(), 'utf8')).token === bridge.info?.token) fs.rmSync(BRIDGE()); } catch { /* déjà parti */ }
+  try { bridge.server.close(); } catch { /* already closed */ }
+  try { if (JSON.parse(fs.readFileSync(BRIDGE(), 'utf8')).token === bridge.info?.token) fs.rmSync(BRIDGE()); } catch { /* already gone */ }
   bridge = null;
 }

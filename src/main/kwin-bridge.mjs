@@ -1,6 +1,6 @@
-// KDE Plasma sous Wayland : une application ne peut ni placer sa fenêtre ni
-// choisir son niveau. Un petit script KWin le fait à sa place et renvoie (par
-// HTTP sur 127.0.0.1) sa position, la souris et les fenêtres ouvertes.
+// KDE Plasma on Wayland: an application can neither place its window nor choose
+// its stacking level. A small KWin script does it instead and sends back (over HTTP
+// on 127.0.0.1) its position, the mouse and the open windows.
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -53,7 +53,7 @@ Item {
         onTriggered: {
             const found = Workspace.stackingOrder.find(w => w.pid === ${pid} && String(w.caption) === ${JSON.stringify(title)}) || null;
             if (found !== me) { me = found; rev = -1; }
-            // Pendant un déplacement à la souris, positions plus rapprochées (physique fluide).
+            // While dragging with the mouse, positions are sent more often (smooth physics).
             interval = me && me.move ? 30 : 100;
             const g = me && rev >= 0 ? me.frameGeometry : null;
             const data = {
@@ -72,7 +72,7 @@ Item {
 `;
 
 export class KwinBridge {
-  // want() : { x, y, width, height, above, rev } ; onReport({ cursor, me, rev }).
+  // want(): { x, y, width, height, above, rev }; onReport({ cursor, me, rev }).
   constructor({ title, want, onReport }) {
     Object.assign(this, { title, want, onReport });
     this.server = null;
@@ -95,8 +95,7 @@ export class KwinBridge {
       });
     });
     await new Promise((resolve, reject) => { this.server.once('error', reject); this.server.listen(0, '127.0.0.1', resolve); });
-    // Dossier neuf à chaque lancement : KWin garde en cache les fichiers QML et
-    // le contenu de leur dossier.
+    // New folder at each launch: KWin caches QML files and the content of their folder.
     this.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'codie-kwin-'));
     const file = path.join(this.dir, 'character.qml');
     fs.writeFileSync(file, script(`http://127.0.0.1:${this.server.address().port}${token}`, process.pid, this.title), { mode: 0o600 });
@@ -105,10 +104,10 @@ export class KwinBridge {
     await kwin('start');
   }
 
-  // Synchrone : appelé à la fermeture de l'application.
+  // Synchronous: called when the application closes.
   stop() {
     if (!this.server) return;
-    try { execFileSync('dbus-send', args('unloadScript', NAME), { timeout: 5000, stdio: 'ignore' }); } catch { /* KWin fermé */ }
+    try { execFileSync('dbus-send', args('unloadScript', NAME), { timeout: 5000, stdio: 'ignore' }); } catch { /* KWin closed */ }
     if (this.dir) fs.rmSync(this.dir, { recursive: true, force: true });
   }
 }

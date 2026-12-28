@@ -1,5 +1,5 @@
-// Client signé de l'API locale CODE27 (codie-openapi-en.json).
-// Signature : HMAC-SHA256(local_secret, METHOD|PATH|TIMESTAMP|NONCE|PAYLOAD_MODE|BODY_HASH|USER_ID).
+// Signed client of the CODE27 local API (codie-openapi-en.json).
+// Signature: HMAC-SHA256(local_secret, METHOD|PATH|TIMESTAMP|NONCE|PAYLOAD_MODE|BODY_HASH|USER_ID).
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -17,9 +17,9 @@ export class DeviceError extends Error {
   constructor(status, code, message) { super(message || code || `HTTP ${status}`); this.status = status; this.code = code; }
 }
 
-// Le secret est chiffré avec une clé protégée par le système quand on tourne
-// sous Electron (vault.mjs) ; en ligne de commande il est stocké en clair
-// dans le profil de l'utilisateur.
+// The secret is encrypted with a key protected by the system when running under
+// Electron (vault.mjs); on the command line it is stored in plain text in the user
+// profile.
 let protector = null;
 export function setProtector(p) { protector = p; }
 
@@ -37,12 +37,12 @@ function sealed(d) {
   return out;
 }
 
-// Pod actif : device.json. Tous les Pods appairés : pods.json (identifiants
-// chiffrés de la même façon), pour passer de l'un à l'autre sans réappairer.
+// Active Pod: device.json. All paired Pods: pods.json (credentials encrypted the
+// same way), to switch from one to another without pairing again.
 export function saveDevice(d) {
   fs.mkdirSync(appHome(), { recursive: true });
-  // Lire la liste avant d'écrire device.json : sinon l'ancien Pod (versions
-  // d'avant pods.json) serait remplacé au lieu d'être gardé.
+  // Read the list before writing device.json: otherwise the old Pod (versions from
+  // before pods.json) would be replaced instead of kept.
   const others = readPods().filter(p => p.deviceId !== d.deviceId);
   const out = sealed(d);
   fs.writeFileSync(CRED_FILE(), JSON.stringify(out, null, 2));
@@ -52,11 +52,11 @@ export function saveDevice(d) {
 const PODS_FILE = () => path.join(appHome(), 'pods.json');
 function readPods() {
   let list = [];
-  try { list = JSON.parse(fs.readFileSync(PODS_FILE(), 'utf8')); } catch { /* premier Pod */ }
+  try { list = JSON.parse(fs.readFileSync(PODS_FILE(), 'utf8')); } catch { /* first Pod */ }
   if (!Array.isArray(list)) list = [];
-  // Versions d'avant : seul device.json existe.
+  // Previous versions: only device.json exists.
   if (!list.length) {
-    try { const raw = JSON.parse(fs.readFileSync(CRED_FILE(), 'utf8')); if (raw.secret || raw.secretEnc) list = [raw]; } catch { /* aucun */ }
+    try { const raw = JSON.parse(fs.readFileSync(CRED_FILE(), 'utf8')); if (raw.secret || raw.secretEnc) list = [raw]; } catch { /* none */ }
   }
   return list;
 }
@@ -65,7 +65,7 @@ function writePods(list) {
   fs.writeFileSync(PODS_FILE(), JSON.stringify(list, null, 2));
 }
 
-// Pods appairés, sans leurs secrets ; active = celui qu'utilise l'application.
+// Paired Pods, without their secrets; active = the one the application uses.
 export function listDevices() {
   const active = loadDevice()?.deviceId ?? null;
   return readPods().map(p => ({ deviceId: p.deviceId, host: p.host, port: p.port, name: p.name ?? null, label: p.label ?? null, active: p.deviceId === active }));
@@ -75,7 +75,7 @@ export function activateDevice(deviceId) {
   if (!p) throw new Error('Pod inconnu');
   fs.writeFileSync(CRED_FILE(), JSON.stringify(p, null, 2));
 }
-// Oublie un Pod ; si c'était le Pod actif, un autre Pod appairé prend sa place (ou aucun).
+// Forgets a Pod; if it was the active one, another paired Pod takes its place (or none).
 export function forgetDevice(deviceId) {
   const rest = readPods().filter(x => x.deviceId !== deviceId);
   writePods(rest);
@@ -121,12 +121,12 @@ export class Device {
       return Buffer.from(await res.arrayBuffer());
     }
     const text = await res.text();
-    let parsed = null; try { parsed = text ? JSON.parse(text) : null; } catch { /* texte brut */ }
+    let parsed = null; try { parsed = text ? JSON.parse(text) : null; } catch { /* raw text */ }
     if (!res.ok || parsed?.success === false) throw new DeviceError(res.status, parsed?.code, parsed?.message || parsed?.error || text.slice(0, 200));
     return parsed?.data ?? parsed;
   }
 
-  // Requête JSON signée. path inclut /v1/api ; la requête (query) n'est pas signée.
+  // Signed JSON request. path includes /v1/api; the query is not signed.
   request(method, p, body, opts = {}) {
     method = method.toUpperCase();
     const text = body === undefined ? '' : JSON.stringify(body);
@@ -136,7 +136,7 @@ export class Device {
   }
 
   get(p, opts) { return this.request('GET', p, undefined, opts); }
-  // Binaire (ZIP, images) : renvoie un Buffer.
+  // Binary (ZIP, images): returns a Buffer.
   getBinary(p) { return this.request('GET', p, undefined, { raw: true, timeout: 120000 }); }
 
   postForm(p, form, timeout = 60000) {
@@ -144,8 +144,8 @@ export class Device {
     return this.#fetch('POST', p, { body: form, headers, timeout });
   }
 
-  // Paramètres de signature d'une connexion WebSocket : GET sur le vrai
-  // chemin, corps vide, transmis dans la requête plutôt qu'en en-têtes.
+  // Signature parameters of a WebSocket connection: GET on the real path, empty body,
+  // passed in the query rather than in headers.
   signedWsQuery(p) {
     const h = headersFor('GET', p, 'empty', EMPTY_HASH, this.cred);
     const q = new URLSearchParams({
@@ -156,7 +156,7 @@ export class Device {
     return q.toString();
   }
 
-  // --- Appairage --------------------------------------------------------
+  // --- Pairing --------------------------------------------------------
   ping() { return this.#fetch('GET', '/v1/api/auth/ping', { timeout: 4000 }); }
   bootstrap() { return this.#fetch('GET', '/v1/api/auth/bootstrap', { timeout: 4000 }); }
   pairRequest() {

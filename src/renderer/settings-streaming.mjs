@@ -1,5 +1,5 @@
-// Réglages › Streaming : écran commenté, chat Twitch, sous-titres et personnage
-// pour OBS. (Auparavant dans le panneau de la discussion.)
+// Settings › Streaming: screen commented, Twitch chat, subtitles and character for
+// OBS. (Previously in the chat panel.)
 import { t } from './i18n.mjs';
 
 const $ = id => document.getElementById(id);
@@ -46,7 +46,7 @@ async function refreshOverlay() {
   $('obsUrl').textContent = r.characterUrl ?? (r.error ? t('Indisponible : {error}', { error: r.error }) : '…');
 }
 
-// Personnage pour OBS : réglages hors du mode streaming (settings.obsCharacter).
+// Character for OBS: settings outside streaming mode (settings.obsCharacter).
 const OBS_SLIDERS = { obsX: 'x', obsY: 'y', obsZoom: 'zoom', obsRot: 'rotation' };
 const obsCfg = () => ({ enabled: false, x: 0, y: 0, zoom: 1, rotation: 0, voice: false, ...obsSettings });
 const saveObs = patch => api.setSettings({ obsCharacter: { ...obsCfg(), ...patch } });
@@ -105,8 +105,8 @@ function fill() {
   sections();
 }
 
-// Appelé par control.mjs quand la page Streaming s'affiche (les vignettes des
-// fenêtres ne sont calculées qu'à ce moment-là).
+// Called by control.mjs when the Streaming page is shown (the window thumbnails
+// are only computed at that moment).
 export function showStreaming() {
   if (shareCfg.watchScreen !== false && !sourcesLoaded) loadSources();
   if (shareCfg.overlay?.enabled || obsCfg().enabled) refreshOverlay();
@@ -171,7 +171,7 @@ $('shareStartBtn').onclick = async () => {
 $('shareTestBtn').onclick = () => api.screenNow().catch(e => { shareStatus = { ...shareStatus, error: e.message }; renderShare(); });
 api.on('screen:status', s => { shareStatus = s; renderShare(); });
 
-// Aperçu du chat en direct (grisé : filtré).
+// Live chat preview (greyed out: filtered).
 api.on('twitch:message', m => {
   const feed = $('twFeed');
   feed.hidden = false;

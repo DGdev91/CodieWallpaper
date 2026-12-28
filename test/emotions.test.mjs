@@ -21,7 +21,7 @@ test('émotions courantes, plusieurs langues', () => {
 
 test('neutre et pièges', () => {
   assert.equal(e('Il est dix heures quatorze.'), null);
-  assert.equal(e('Les calques superposés'), null); // « super » dans un autre mot
+  assert.equal(e('Les calques superposés'), null); // "super" inside another word
   assert.equal(e('Je ne suis pas contente du tout.'), 'upset');
   assert.equal(e(''), null);
 });
@@ -30,4 +30,17 @@ test('réponse d’un modèle local et visages', () => {
   assert.equal(parseModelEmotion('Emotion: Surprised.'), 'surprised');
   assert.equal(parseModelEmotion('je ne sais pas'), null);
   for (const k of EMOTIONS) assert.ok(FACE[k]);
+});
+
+test('italien, allemand, portugais, coréen', () => {
+  assert.equal(e('Grazie, è fantastico!'), 'joy');
+  assert.equal(e('Uffa, lasciami finire!'), 'upset');
+  assert.equal(e('Ich bin so müde… gähn'), 'tired');
+  assert.equal(e('Ich weiß, tut mir leid.'), 'sad');
+  assert.equal(e('Ich bin nicht glücklich.'), 'upset');
+  assert.equal(e('Nossa, sério? Não acredito.'), 'surprised');
+  assert.equal(e('Cuidado, estou com medo!'), 'nervous');
+  assert.equal(e('ㅋㅋ 너무 웃겨'), 'laugh');
+  assert.equal(e('걱정돼, 조심해'), 'nervous');
+  assert.equal(e('Sono le dieci e un quarto.'), null);
 });
