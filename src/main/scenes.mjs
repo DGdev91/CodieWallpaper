@@ -93,6 +93,10 @@ function cleanSpot(s, i) {
     // Speech and greeting gestures; by default, a chosen animation is not interrupted.
     react: typeof s?.react === 'boolean' ? s.react : pose.type === 'idle' || pose.type === 'calm',
     pose, lookAtCursor: s?.lookAtCursor !== false,
+    // The head turns a little towards the point looked at (mouse or fixed point).
+    turnHead: s?.turnHead !== false,
+    // Distance of that point, as a share of the distance between the character and the camera.
+    gazeDistance: num(s?.gazeDistance, 0.1, 0.9, 0.5),
     // Gaze when it does not follow the mouse: towards the screen, straight ahead, or a fixed point (screen fractions).
     gaze: oneOf(s?.gaze, ['screen', 'neutral', 'point'], 'screen'),
     gazePoint: { x: num(s?.gazePoint?.x, 0, 1, 0.5), y: num(s?.gazePoint?.y, 0, 1, 0.4) },

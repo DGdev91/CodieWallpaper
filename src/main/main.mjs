@@ -90,6 +90,8 @@ const DEFAULTS = {
   zoom: 1,                // 0.3..4
   rotationY: 0,           // degrees
   lookAtCursor: true,
+  turnHead: true,         // the head turns a little towards the cursor, on top of the pose
+  gazeDistance: 0.5,      // 0.1..0.9, share of the character-camera distance; smaller = reacts more
   background: { type: 'wallpaper', value: null }, // wallpaper | color | image
   fps: 30,
   animLiveliness: 1,      // 0.5 calm … 2 lively
@@ -288,6 +290,8 @@ function rememberCharacter(rect) {
 }
 // Framing specific to the window: character centred, no scenery nor background.
 const overlayState = s => (floating() ? { ...s, settings: { ...s.settings, offsetX: 0, offsetY: 0, scene: null }, background: { type: 'transparent' }, scene: null } : s);
+// A scene has its own gaze setting for each position (and its layers follow the mouse).
+const wantsCursor = () => settings.lookAtCursor || (!!settings.scene && !floating());
 function sendCursor(p, b) {
   wallpaperWin?.webContents.send('cursor', { x: (p.x - b.x) / b.width, y: (p.y - b.y) / b.height });
 }
@@ -320,7 +324,7 @@ function createCharacterOverlay() {
         want: () => ({ ...characterGeometry(), above: !!settings.characterAbove, rev: characterRev }),
         onReport: ({ cursor, me, rev }) => {
           if (me && rev === characterRev) rememberCharacter(me);
-          if (settings.lookAtCursor && !perfPause.paused && characterRect) sendCursor(cursor, characterRect);
+          if (wantsCursor() && !perfPause.paused && characterRect) sendCursor(cursor, characterRect);
         },
       });
       kwinBridge.start().catch(e => { desktopMode = `erreur: ${e.message}`; fs.appendFileSync(path.join(appHome(), 'wallpaper.log'), `kwin : ${e.message}\n`); });
@@ -446,7 +450,7 @@ function placeWallpaper() {
 // Cursor position relative to the window (0..1), for the gaze.
 setInterval(() => {
   // KWin: the mouse position arrives through the script (Wayland does not give it).
-  if (KWIN || !wallpaperWin || wallpaperWin.isDestroyed() || !settings.lookAtCursor || perfPause.paused) return;
+  if (KWIN || !wallpaperWin || wallpaperWin.isDestroyed() || !wantsCursor() || perfPause.paused) return;
   sendCursor(screen.getCursorScreenPoint(), floating() ? wallpaperWin.getBounds() : targetDisplay().bounds);
 }, 50);
 

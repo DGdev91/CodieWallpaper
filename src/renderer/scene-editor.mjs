@@ -345,12 +345,17 @@ function renderSpotProps() {
     if (s.gaze === 'point') {
       s.gazePoint ??= { x: 0.5, y: 0.4 };
       const pick = el('button', pickMode === 'gaze' ? 'primary' : 'ghost', pickMode === 'gaze' ? 'Cliquez dans l’aperçu…' : 'Choisir le point dans l’aperçu');
-      pick.title = 'Cliquez ensuite à l’endroit de l’écran que le personnage doit regarder. Le point est marqué d’une croix rose dans l’aperçu.';
+      pick.title = 'Survolez l’aperçu : le personnage suit la souris. Cliquez pour fixer le point. Il est marqué d’une croix rose dans l’aperçu.';
       pick.onclick = () => setPick(pickMode === 'gaze' ? null : 'gaze');
       box.append(pick);
       box.append(range('Point : horizontal', () => s.gazePoint.x, v => { s.gazePoint.x = v; }, { min: 0, max: 1, step: 0.005, fmt: v => `${Math.round(v * 100)} %` }));
       box.append(range('Point : vertical', () => s.gazePoint.y, v => { s.gazePoint.y = v; }, { min: 0, max: 1, step: 0.005, fmt: v => `${Math.round(v * 100)} %` }));
     }
+  }
+  if (s.lookAtCursor || s.gaze === 'point') {
+    box.append(check('Tourner aussi un peu la tête (30° au plus)', () => s.turnHead !== false, v => { s.turnHead = v; }));
+    box.append(range('Distance du regard', () => s.gazeDistance ?? 0.5, v => { s.gazeDistance = v; }, { min: 0.1, max: 0.9, step: 0.05, fmt: v => `${Math.round(v * 100)} %` }));
+    box.append(el('p', 'note', 'Part de la distance entre le personnage et la caméra. Plus elle est petite, plus les yeux et la tête réagissent à la souris.'));
   }
   box.append(check('Rester en permanence sur cette position', () => s.stay, v => { s.stay = v; }, { rerender: true }));
   if (!s.stay) box.append(range('Durée sur cette position', () => s.duration, v => { s.duration = v; }, { min: 5, max: 600, step: 5, fmt: v => (v >= 60 ? `${Math.floor(v / 60)} min ${v % 60 ? `${v % 60} s` : ''}` : `${v} s`) }));

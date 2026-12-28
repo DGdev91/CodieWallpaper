@@ -131,6 +131,11 @@
     <label>Zoom <input type="range" id="zoom" min="0.3" max="4" step="0.01"><output></output></label>
     <label>Rotation <input type="range" id="rotationY" min="-180" max="180" step="1"><output></output></label>
     <label class="check"><input type="checkbox" id="lookAtCursor"> Suivre le curseur du regard</label>
+    <label class="check" id="turnHeadRow"><input type="checkbox" id="turnHead"> Tourner aussi un peu la tête (30° au plus)</label>
+    <div id="gazeDistanceRow">
+      <label>Distance du regard <input type="range" id="gazeDistance" min="0.1" max="0.9" step="0.05"><output></output></label>
+      <p class="help">Part de la distance entre le personnage et la caméra. Plus elle est petite, plus les yeux et la tête réagissent à la souris.</p>
+    </div>
     <label>Images/s <input type="range" id="fps" min="10" max="60" step="5"><output></output></label>
     <button id="reset" class="ghost">Recentrer</button>
   </section>
