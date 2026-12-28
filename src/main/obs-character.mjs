@@ -66,7 +66,7 @@ const SHIM = `(() => {
     readModel: f => get('/codie/file?path=' + encodeURIComponent(f)).then(r => r.arrayBuffer()),
     listAnimations: () => get('/codie/animations').then(r => r.json()),
     alive: () => get('/codie/alive').then(r => r.json()),
-    animationStatus: none, reportAnimations: none, previewEdit: none,
+    animationStatus: none, reportAnimations: none, previewEdit: none, screenDone: none,
     on: (ch, fn) => { if (!handlers.has(ch)) handlers.set(ch, new Set()); handlers.get(ch).add(fn); return () => handlers.get(ch).delete(fn); },
   };
 })();`;

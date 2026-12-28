@@ -122,6 +122,28 @@
   <section>
     <h2>Position</h2>
     <label>Écran <select id="displayId"></select></label>
+    <div id="screensRow" hidden>
+      <label>Plusieurs écrans
+        <select id="screensMode">
+          <option value="single">Un seul écran</option>
+          <option value="same">La même scène sur tous les écrans</option>
+          <option value="different">Une scène différente par écran</option>
+        </select>
+      </label>
+      <div id="screensMore" hidden>
+        <label>Personnage
+          <select id="screensCharacter">
+            <option value="alternate">Passe d’un écran à l’autre</option>
+            <option value="both">Présent sur chaque écran</option>
+          </select>
+        </label>
+        <div id="screensEveryRow">
+          <p class="help">Le personnage joue toutes les positions d’un écran, puis passe au suivant. Il change aussi d’écran quand un jeu ou une fenêtre agrandie cache le sien. Une position où il reste en permanence le garde sur son écran.</p>
+          <label>Temps par écran sans mise en scène <input type="range" id="screensEvery" min="10" max="600" step="10"><output></output></label>
+        </div>
+        <p class="help">La voix sort une seule fois, et chaque écran a sa propre pause automatique.</p>
+      </div>
+    </div>
     <div id="floatingRow" hidden>
       <label class="check"><input type="checkbox" id="floating"> Personnage dans une fenêtre flottante, au lieu du fond d’écran</label>
       <p class="help">La fenêtre se déplace à la souris ; taille et premier plan se règlent par clic droit sur l’icône de la barre des tâches. Arrière-plan, scènes et position horizontale / verticale ne s’appliquent pas.</p>
@@ -141,9 +163,10 @@
   </section>
   <section>
     <h2>Arrière-plan</h2>
-    <label>Mise en scène
+    <label><span id="sceneLabel">Mise en scène</span>
       <select id="scenePick"><option value="">Aucune : arrière-plan simple</option></select>
     </label>
+    <div id="otherScenes"></div>
     <div class="row"><button id="sceneEdit">🎬 Éditeur de scène…</button><button id="sceneImport" class="ghost">Importer une scène…</button></div>
     <p class="muted" id="sceneNote" hidden>La scène remplace l’arrière-plan et la position du personnage. Choisis « Aucune » pour revenir aux réglages simples.</p>
     <div id="simpleBg">
@@ -520,7 +543,7 @@
       <option value="pause">Arrêter l’animation (dernière image figée)</option>
       <option value="slow">Ralentir à 5 images/s</option>
     </select><span></span></label>
-    <p class="muted small">Le fond d’écran ne compte pas dans la charge GPU. La connexion au Pod reste active : si elle parle pendant une pause, elle s’anime le temps de répondre.</p>
+    <p class="muted small">Le fond d’écran ne compte pas dans la charge GPU. La connexion au Pod reste active : pendant une pause, on l’entend toujours parler. Derrière un jeu ou une fenêtre, l’écran reste en pause et ne consomme rien de plus.</p>
   </div>
 </section>
 </div>

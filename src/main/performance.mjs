@@ -9,9 +9,12 @@ const TICK_MS = 1000;
 
 export class PerformanceMonitor {
   // config(): raw settings; target(): { monitor, work } in physical pixels, or null;
+  // others(): the other wallpaper screens [{ id, monitor, work }], decided separately
+  // and reported by onScreen(id, { paused, action, reason, detail });
   // ownPids(): Set of the application PIDs; onChange({ paused, action, reason, detail }).
-  constructor({ config, target, ownPids, onChange, log = () => {} }) {
-    Object.assign(this, { config, target, ownPids, onChange, log });
+  constructor({ config, target, others = () => [], ownPids, onChange, onScreen = () => {}, log = () => {} }) {
+    Object.assign(this, { config, target, others, ownPids, onChange, onScreen, log });
+    this.screens = new Map(); // id of another screen -> last decision
     this.state = newPerfState();
     this.gpu = new GpuCounters();
     this.power = { locked: false, suspended: false };
@@ -54,11 +57,13 @@ export class PerformanceMonitor {
     const need = needs(cfg);
     const sample = { now: Date.now(), ...this.power, onBattery: false, coverage: null, foreground: '', processes: null, gpu: null };
     let own = null;
+    const others = this.others().map(o => ({ ...o, coverage: null }));
     try {
       if (need.power) sample.onBattery = powerMonitor.isOnBatteryPower?.() ?? powerMonitor.onBatteryPower ?? false;
       if (need.windows || need.gpu) own = this.ownPids();
       const tgt = need.windows ? this.target() : null;
       if (tgt) sample.coverage = coverage(tgt.monitor, tgt.work, own);
+      if (need.windows) for (const o of others) o.coverage = coverage(o.monitor, o.work, own);
       if (need.foreground) sample.foreground = foregroundExe();
       if (need.processes || need.gpu) sample.processes = runningProcesses();
       if (need.gpu) sample.gpu = this.gpu.sample(own);
@@ -68,6 +73,14 @@ export class PerformanceMonitor {
     const changed = d.paused !== this.decision.paused || d.reason !== this.decision.reason || d.detail !== this.decision.detail;
     this.decision = d;
     if (changed) this.onChange({ ...d, action: cfg.action });
+    // Same load rules, but its own covering window: a game on one screen leaves the other alive.
+    for (const id of this.screens.keys()) if (!others.some(o => o.id === id)) this.screens.delete(id);
+    for (const o of others) {
+      const x = evaluate(cfg, { ...sample, coverage: o.coverage }, this.state), key = JSON.stringify([x, cfg.action]);
+      if (this.screens.get(o.id) === key) continue;
+      this.screens.set(o.id, key);
+      this.onScreen(o.id, { ...x, action: cfg.action });
+    }
   }
 
   // For the settings window.

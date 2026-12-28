@@ -13,6 +13,7 @@ import { registerStudioScheme, setupStudio, openStudio } from './studio.mjs';
 import { foolPrompt } from '../shared/fool-react.mjs';
 import { attachToDesktop, currentWallpaperPath, desktopStatus, moveInDesktop, squareCorners } from './desktop.mjs';
 import { DesktopWatch } from './desktop-watch.mjs';
+import { SCREENS_DEFAULTS, ScreenRelay, sceneOf, screensConfig, withScene, withoutScene } from './screens.mjs';
 import { AnimationLibrary } from './animations.mjs';
 import { AliveFile } from './alive-file.mjs';
 import { ChatService } from './chat.mjs';
@@ -82,6 +83,7 @@ const DEFAULTS = {
   podCharacter: null,     // last state followed: { device, slot, cloth }
   displayId: null,        // wallpaper screen (null = primary)
   displayLabel: null,     // name of the chosen monitor, in case its id changes (driver, cable)
+  screens: { ...SCREENS_DEFAULTS }, // several screens (Windows): see screens.mjs
   updates: 'auto',        // updates: auto | notify (only warn) | off
   startAtLogin: false,    // launch at system startup (reflects the system setting)
   floating: false,        // Windows: character in a floating window instead of the wallpaper (Linux: always)
@@ -124,7 +126,7 @@ let library = null;
 let animationList = [];
 let animWatchTimer = null;
 function animationsChanged() {
-  wallpaperWin?.webContents.send('animations:changed');
+  toWalls('animations:changed');
   obsChar?.emit('animations:changed');
   controlWin?.webContents.send('animations:library', library.list());
 }
@@ -291,9 +293,9 @@ function rememberCharacter(rect) {
 // Framing specific to the window: character centred, no scenery nor background.
 const overlayState = s => (floating() ? { ...s, settings: { ...s.settings, offsetX: 0, offsetY: 0, scene: null }, background: { type: 'transparent' }, scene: null } : s);
 // A scene has its own gaze setting for each position (and its layers follow the mouse).
-const wantsCursor = () => settings.lookAtCursor || (!!settings.scene && !floating());
-function sendCursor(p, b) {
-  wallpaperWin?.webContents.send('cursor', { x: (p.x - b.x) / b.width, y: (p.y - b.y) / b.height });
+const wantsCursor = () => settings.lookAtCursor || ((!!settings.scene || extraWalls.size > 0) && !floating());
+function sendCursor(p, b, win = wallpaperWin) {
+  win?.webContents.send('cursor', { x: (p.x - b.x) / b.width, y: (p.y - b.y) / b.height });
 }
 
 function createCharacterOverlay() {
@@ -350,32 +352,37 @@ function placeCharacter() {
   if (!KWIN) placeWindow(wallpaperWin);
 }
 
-function createWallpaper() {
-  placedAt = null;
-  wallpaperReady = false;
-  if (floating()) return createCharacterOverlay();
-  const d = targetDisplay();
-  wallpaperWin = new BrowserWindow({
+// Window of a wallpaper, on a whole screen.
+function wallWindow(d) {
+  const win = new BrowserWindow({
     x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height,
     frame: false, show: false, skipTaskbar: true, focusable: false, resizable: false,
     // Without this, Electron 46 keeps an invisible 8 px border: the background no longer fills the screen.
     thickFrame: false,
     backgroundColor: '#000000', hasShadow: false, roundedCorners: false,
-    webPreferences: { preload: PRELOAD, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' },
+    webPreferences: { preload: PRELOAD, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required', offscreen: !!process.env.CODIE_WP_HIDDEN },
   });
-  wallpaperWin.setMenu(null);
-  // A destroyed window (closing, reload) must no longer be used.
-  const win = wallpaperWin;
-  win.on('closed', () => { if (wallpaperWin === win) wallpaperWin = null; });
-  wallpaperWin.loadFile(R('wallpaper.html'), process.env.CODIE_WP_POSE ? { query: { pose: process.env.CODIE_WP_POSE } } : undefined);
+  win.setMenu(null);
   // Messages and errors of the page go to the log (appHome/wallpaper.log).
   const logFile = path.join(appHome(), 'wallpaper.log');
-  wallpaperWin.webContents.on('render-process-gone', (_e, d) => {
+  win.webContents.on('render-process-gone', (_e, d) => {
     fs.appendFileSync(logFile, `${new Date().toISOString()} rendu du fond arrêté : ${d.reason} (code ${d.exitCode})\n`);
   });
-  wallpaperWin.webContents.on('console-message', (_e, level, message, line, source) => {
+  win.webContents.on('console-message', (_e, level, message, line, source) => {
     fs.appendFileSync(logFile, `${new Date().toISOString()} [${level}] ${message} (${path.basename(source || '')}:${line})\n`);
   });
+  return win;
+}
+function createWallpaper() {
+  placedAt = null;
+  wallpaperReady = false;
+  if (floating()) { syncWalls(); return createCharacterOverlay(); }
+  const win = wallpaperWin = wallWindow(targetDisplay());
+  const logFile = path.join(appHome(), 'wallpaper.log');
+  // A destroyed window (closing, reload) must no longer be used.
+  win.on('closed', () => { if (wallpaperWin === win) wallpaperWin = null; });
+  wallpaperWin.loadFile(R('wallpaper.html'), process.env.CODIE_WP_POSE ? { query: { pose: process.env.CODIE_WP_POSE } } : undefined);
+  syncWalls();
   wallpaperWin.once('ready-to-show', () => {
     if (wallpaperWin !== win) return; // reloaded or destroyed during loading
     wallpaperReady = true; // from here on, desktopWatch repairs
@@ -411,8 +418,106 @@ function createWallpaper() {
   });
 }
 
+// ---- Several screens (Windows) --------------------------------------------------------------
+// The main screen keeps `wallpaperWin`; the others have their own window, scene, pause and
+// repair. The sound always comes out of the main one.
+const extraWalls = new Map(); // displayId -> { id, win, ready, placedAt, watch, pause }
+const screensCfg = () => screensConfig(settings.screens);
+const multiScreen = () => WIN && !floating() && screensCfg().mode !== 'single';
+const extraDisplays = () => { const main = targetDisplay(); return multiScreen() ? screen.getAllDisplays().filter(d => d.id !== main.id) : []; };
+const relay = new ScreenRelay({ onMove: () => sendRoles() });
+const wallWins = () => [wallpaperWin, ...[...extraWalls.values()].map(w => w.win)].filter(w => w && !w.isDestroyed());
+const wallOf = sender => [...extraWalls.values()].find(w => !w.win.isDestroyed() && w.win.webContents === sender);
+function toWalls(channel, data) { for (const w of wallWins()) w.webContents.send(channel, data); }
+// What the page of a screen must know: is the character there, does she go elsewhere
+// afterwards, does the voice come out of it.
+function roleOf(displayId, main) {
+  return { here: relay.here(displayId), relay: relay.on, every: screensCfg().every, voice: main };
+}
+function sendRoles() {
+  wallpaperWin?.webContents.send('screen:role', roleOf(targetDisplay().id, true));
+  for (const w of extraWalls.values()) if (!w.win.isDestroyed()) w.win.webContents.send('screen:role', roleOf(w.id, false));
+}
+const sceneOn = d => resolveScene(sceneOf(screensCfg(), d, targetDisplay(), settings.scene));
+const sceneShown = id => !!id && [targetDisplay(), ...extraDisplays()].some(d => sceneOf(screensCfg(), d, targetDisplay(), settings.scene) === id);
+// State of the page of one screen.
+function wallState(s, displayId, main) {
+  if (main && !multiScreen()) return s;
+  const d = screen.getAllDisplays().find(x => x.id === displayId);
+  return { ...s, scene: main || !d ? s.scene : sceneOn(d), screen: roleOf(displayId, main) };
+}
+// Opens and closes the windows of the other screens, according to the settings and to
+// what is plugged in.
+function syncWalls() {
+  const want = extraDisplays();
+  for (const [id, w] of extraWalls) if (!want.some(d => d.id === id)) closeWall(w);
+  for (const d of want) if (!extraWalls.has(d.id)) openWall(d); else placeWall(extraWalls.get(d.id), d);
+  syncRelay();
+}
+function syncRelay() {
+  const all = [targetDisplay(), ...extraDisplays()];
+  // A scene may hide the character: she does not go there.
+  const withHer = all.filter(d => !sceneOn(d)?.layers.some(l => l.type === 'character' && l.hidden));
+  relay.paused = new Set([...extraWalls.values()].filter(w => w.pause.paused).map(w => w.id));
+  if (perfPause.paused) relay.paused.add(targetDisplay().id);
+  relay.sync((withHer.length ? withHer : all).map(d => d.id), multiScreen() && screensCfg().character === 'alternate');
+  sendRoles();
+}
+function closeWall(w) {
+  extraWalls.delete(w.id);
+  w.watch.stop();
+  try { w.win.destroy(); } catch { /* already destroyed */ }
+}
+const wallLog = line => fs.appendFile(path.join(appHome(), 'wallpaper.log'), `${new Date().toISOString()} ${line}\n`, () => {});
+function openWall(d) {
+  const w = { id: d.id, win: null, ready: false, placedAt: null, pause: { paused: false, action: 'pause', reason: null, detail: null } };
+  extraWalls.set(d.id, w);
+  perf.screens.delete(d.id); // its pause is sent again
+  const load = () => {
+    const at = screen.getAllDisplays().find(x => x.id === w.id);
+    if (!at) return;
+    w.ready = false; w.placedAt = null;
+    const win = w.win = wallWindow(at);
+    win.loadFile(R('wallpaper.html'));
+    win.once('ready-to-show', () => {
+      if (w.win !== win || !extraWalls.has(w.id)) return;
+      w.ready = true;
+      try { attachWall(w); } catch (e) { wallLog(`bureau (autre écran) : ${e.message}`); }
+      pushState();
+      win.webContents.send('perf:pause', w.pause);
+    });
+  };
+  w.watch = new DesktopWatch({
+    probe: () => (w.ready ? desktopStatus(w.win) : null),
+    repair: () => {
+      if (!desktopStatus(w.win).alive) { try { w.win.destroy(); } catch { /* already destroyed */ } load(); }
+      else { attachWall(w); pushState(); }
+    },
+    log: line => wallLog(`${line} (autre écran)`),
+  });
+  load();
+  if (!process.env.CODIE_WP_HIDDEN) w.watch.start();
+}
+function attachWall(w) {
+  const d = screen.getAllDisplays().find(x => x.id === w.id);
+  if (!d || process.env.CODIE_WP_HIDDEN) return; // hidden tests: never on the real desktop
+  const bounds = physicalBounds(d), mode = attachToDesktop(w.win, bounds);
+  w.placedAt = JSON.stringify(bounds);
+  wallLog(`bureau (autre écran) : ${mode} ${w.placedAt}`);
+  w.win.showInactive();
+  squareCorners(w.win);
+  setTimeout(() => { if (!w.win.isDestroyed()) squareCorners(w.win); }, 1000);
+}
+function placeWall(w, d) {
+  if (!w.placedAt || w.win.isDestroyed()) return;
+  const bounds = physicalBounds(d), key = JSON.stringify(bounds);
+  moveInDesktop(w.win, bounds);
+  if (key !== w.placedAt) { w.placedAt = key; wallLog(`bureau déplacé (autre écran) : ${key}`); }
+}
+
 let placedAt = null;
 function attachWallpaper() {
+  if (process.env.CODIE_WP_HIDDEN) return; // hidden tests: never on the real desktop
   // The screen may have arrived during loading: recomputed here.
   const bounds = physicalBounds(targetDisplay());
   desktopMode = attachToDesktop(wallpaperWin, bounds);
@@ -435,6 +540,7 @@ const desktopWatch = new DesktopWatch({
 });
 function placeWallpaper() {
   if (floating()) { placeCharacter(); if (!chosenDisplay()) waitForChosenDisplay(); return; }
+  syncWalls();
   // Not attached to the desktop yet: ready-to-show will place the window.
   if (!wallpaperWin || wallpaperWin.isDestroyed() || !placedAt) return;
   const bounds = physicalBounds(targetDisplay());
@@ -450,8 +556,14 @@ function placeWallpaper() {
 // Cursor position relative to the window (0..1), for the gaze.
 setInterval(() => {
   // KWin: the mouse position arrives through the script (Wayland does not give it).
-  if (KWIN || !wallpaperWin || wallpaperWin.isDestroyed() || !wantsCursor() || perfPause.paused) return;
-  sendCursor(screen.getCursorScreenPoint(), floating() ? wallpaperWin.getBounds() : targetDisplay().bounds);
+  if (KWIN || !wantsCursor()) return;
+  const p = screen.getCursorScreenPoint();
+  if (wallpaperWin && !wallpaperWin.isDestroyed() && !perfPause.paused) sendCursor(p, floating() ? wallpaperWin.getBounds() : targetDisplay().bounds);
+  if (!extraWalls.size) return;
+  for (const d of screen.getAllDisplays()) {
+    const w = extraWalls.get(d.id);
+    if (w && !w.win.isDestroyed() && !w.pause.paused) sendCursor(p, d.bounds, w.win);
+  }
 }, 50);
 
 // Settings: central point, one page per topic (page = connection, streaming…).
@@ -635,7 +747,7 @@ const chat = new ChatService({
   emit: (ch, data) => {
     if (ch === 'character:state') characterState = data;
     chatWin?.webContents.send(ch, data);
-    if (ch === 'character:state') { wallpaperWin?.webContents.send(ch, data); obsChar.emit(ch, data); mic?.onSpeaking(data?.state === 'Talking'); }
+    if (ch === 'character:state') { toWalls(ch, data); obsChar.emit(ch, data); mic?.onSpeaking(data?.state === 'Talking'); }
     if (ch === 'chat:turn') {
       if (['twitch', 'screen', 'game', 'event'].includes(data.source)) lastExternalAt = Date.now();
       // Diagnostics: a failed turn is logged with its code (never its content).
@@ -647,13 +759,13 @@ const chat = new ChatService({
       postReply(data);
       if (data.source === 'fool' && data.text) foolWin?.webContents.send('fool:say', { text: data.text });
       game.onTurn(data);
-      wallpaperWin?.webContents.send('chat:turn', { state: data.state });
+      toWalls('chat:turn', { state: data.state });
       obsChar.emit('chat:turn', { state: data.state });
       if (['completed', 'failed', 'cancelled'].includes(data.state)) share?.onTurnDone(data);
       if (data.state === 'completed' && data.text) logActivity({ chat: 'Discussion', screen: 'Écran', twitch: 'Stream' }[data.source] ?? 'Discussion', data.text);
       overlayTurn(data);
     }
-    if (ch === 'voice:segment' || ch === 'voice:end') { wallpaperWin?.webContents.send(ch, data); obsChar.emit(ch, data); }
+    if (ch === 'voice:segment' || ch === 'voice:end') { toWalls(ch, data); obsChar.emit(ch, data); }
     if (ch === 'screen:status') { updateTrayTip(); }
   },
 });
@@ -742,7 +854,7 @@ const share = new ScreenShare({
   emit: (ch, data) => { chatWin?.webContents.send(ch, data); controlWin?.webContents.send(ch, data); if (ch === 'screen:status') { updateTrayTip(); syncSystemPrompt(); pushState(); } },
   hooks: {
     speaking: () => characterState?.state === 'Talking',
-    stopVoice: () => { wallpaperWin?.webContents.send('chat:turn', { state: 'cancelled' }); obsChar.emit('chat:turn', { state: 'cancelled' }); },
+    stopVoice: () => { toWalls('chat:turn', { state: 'cancelled' }); obsChar.emit('chat:turn', { state: 'cancelled' }); },
     externalConnected: () => externalConnected(),
     onStop: () => { try { stopPlatforms(); } catch { /* not initialised yet */ } },
     externalEnabled: () => externalEnabled(),
@@ -771,7 +883,7 @@ function onCommentsPaused(on) {
   if (on) {
     // The current comment is cut right away (not an answer to your question).
     for (const [id, a] of chat.active) if (['game', 'screen'].includes(a.source)) chat.cancel(id).catch(() => {});
-    wallpaperWin?.webContents.send('chat:turn', { state: 'cancelled' }); obsChar.emit('chat:turn', { state: 'cancelled' });
+    toWalls('chat:turn', { state: 'cancelled' }); obsChar.emit('chat:turn', { state: 'cancelled' });
   }
   logActivity('Jeu', on ? t('Commentaires en pause') : t('Commentaires repris'));
   createTray();
@@ -914,10 +1026,11 @@ function deviceState() {
 // ---- Stagings ---------------------------------------------------------------
 const scenes = new SceneStore(path.join(appHome(), 'scenes'));
 let editorDraft = null; // { id, scene, spot, play }: scene being edited
-function activeScene() {
-  if (!settings.scene) return null;
-  try { return scenes.resolve(settings.scene); } catch { return null; }
+function resolveScene(id) {
+  if (!id) return null;
+  try { return scenes.resolve(id); } catch { return null; }
 }
+const activeScene = () => resolveScene(settings.scene);
 function previewState() {
   let scene = null;
   try { scene = editorDraft ? scenes.resolve(editorDraft.id, editorDraft.scene) : activeScene(); } catch { /* scene deleted */ }
@@ -993,11 +1106,19 @@ function createEditor(id = null) {
 function pushState() {
   const s = { settings, background: wallpaperBackground(), desktopMode, device: deviceState(), scene: activeScene(), memory: memoryState() };
   pushPreview();
-  wallpaperWin?.webContents.send('state', overlayState(s));
+  if (extraWalls.size) syncRelay(); // a scene may have hidden or shown the character
+  wallpaperWin?.webContents.send('state', wallState(overlayState(s), targetDisplay().id, true));
+  for (const w of extraWalls.values()) if (!w.win.isDestroyed()) w.win.webContents.send('state', wallState(s, w.id, false));
   obsChar.pushState();
   controlWin?.webContents.send('state', s);
   chatWin?.webContents.send('state', s);
   foolWin?.webContents.send('state', s);
+}
+
+function reloadWallpaper() {
+  for (const w of [...extraWalls.values()]) closeWall(w);
+  wallpaperWin?.destroy();
+  createWallpaper();
 }
 
 function createTray() {
@@ -1019,7 +1140,7 @@ function createTray() {
       { label: t('Toujours au premier plan'), type: 'checkbox', checked: !!settings.characterAbove, click: item => { settings.characterAbove = item.checked; saveSettings(); placeCharacter(); perf.reconfigure(); } },
       { label: t('Taille du personnage'), submenu: [['s', t('Petit')], ['m', t('Moyen')], ['l', t('Grand')]].map(([id, label]) => ({ label, type: 'radio', checked: (settings.characterSize ?? 'm') === id, click: () => { settings.characterSize = id; saveSettings(); placeCharacter(); } })) },
     ] : []),
-    { label: t('Recharger le fond d’écran'), click: () => { wallpaperWin?.destroy(); createWallpaper(); } },
+    { label: t('Recharger le fond d’écran'), click: reloadWallpaper },
     { type: 'separator' },
     ...updateMenu(),
     { label: t('Quitter'), click: () => app.quit() },
@@ -1033,7 +1154,7 @@ const updates = new UpdateService({
   supported: app.isPackaged && !process.env.CODIE_WP_DEMO && !process.env.CODIE_WP_HIDDEN && (WIN || (LINUX && !!process.env.APPIMAGE)),
   mode: () => settings.updates,
   // Game, stream, conversation or open window (unsaved work): do not restart.
-  busy: () => !!game.active || !!share.status.enabled || chat.active.size > 0 || BrowserWindow.getAllWindows().some(w => w !== wallpaperWin && w.isVisible()),
+  busy: () => !!game.active || !!share.status.enabled || chat.active.size > 0 || BrowserWindow.getAllWindows().some(w => !wallWins().includes(w) && w.isVisible()),
   load: async () => (await import('electron-updater')).default.autoUpdater,
   onChange: s => { if (tray) createTray(); controlWin?.webContents.send('updates', s); },
   onAvailable: s => {
@@ -1073,7 +1194,7 @@ const mic = new MicService({
   turnSource: id => chat.active.get(id)?.source ?? null,
   onInterrupt: () => noteInterruption(),
   // Interruption: her voice stops right away on the PC (wallpaper and OBS).
-  stopVoice: () => { wallpaperWin?.webContents.send('chat:turn', { state: 'cancelled' }); obsChar.emit('chat:turn', { state: 'cancelled' }); },
+  stopVoice: () => { toWalls('chat:turn', { state: 'cancelled' }); obsChar.emit('chat:turn', { state: 'cancelled' }); },
   emit: (ch, data) => { chatWin?.webContents.send(ch, data); controlWin?.webContents.send(ch, data); },
   preload: PRELOAD, page: R('mic.html'),
   log: line => fs.appendFile(path.join(appHome(), 'wallpaper.log'), `${new Date().toISOString()} ${line}\n`, () => {}),
@@ -1093,7 +1214,7 @@ function showEmotion(emotion, { scale = 1, holdMs = 3500, gesture = true } = {})
   if (!face && !gesture) return;
   // The gesture is chosen by the renderer, in the Alive mode diagram.
   const e = { emotion, face, gesture, intensity: (EMO_INTENSITY[c.intensity] ?? 0.8) * scale, holdMs };
-  wallpaperWin?.webContents.send('emotion', e);
+  toWalls('emotion', e);
   obsChar.emit('emotion', e);
 }
 // Ollama (optional): one word among the known emotions; otherwise keywords.
@@ -1516,7 +1637,7 @@ ipcMain.handle('activity:list', (_e) => ({ ok: true, data: activity }));
 
 // ---- Automatic pause ---------------------------------------------------------
 let perfPause = { paused: false, action: 'pause', reason: null, detail: null };
-function sendPerfPause() { wallpaperWin?.webContents.send('perf:pause', perfPause); }
+function sendPerfPause() { wallpaperWin?.webContents.send('perf:pause', perfPause); relay.setPaused(targetDisplay().id, perfPause.paused); }
 const perf = new PerformanceMonitor({
   // Windows, floating and always on top: a maximized window does not hide the character.
   config: () => ({ ...DEFAULTS.performance, ...settings.performance, ...(WIN && settings.floating && settings.characterAbove ? { covered: false } : {}) }),
@@ -1526,6 +1647,16 @@ const perf = new PerformanceMonitor({
     const d = floating() && characterRect ? screen.getDisplayMatching(characterRect) : targetDisplay();
     if (!WIN) return { monitor: d.bounds, work: d.workArea };
     return { monitor: screen.dipToScreenRect(null, d.bounds), work: screen.dipToScreenRect(null, d.workArea) };
+  },
+  // Several screens: each one has its own pause.
+  others: () => extraDisplays().map(d => ({ id: d.id, monitor: screen.dipToScreenRect(null, d.bounds), work: screen.dipToScreenRect(null, d.workArea) })),
+  onScreen: (id, d) => {
+    const w = extraWalls.get(id);
+    if (!w) return;
+    if (d.paused !== w.pause.paused) wallLog(`performances (autre écran) : ${d.paused ? `pause (${d.reason})` : 'reprise'}`);
+    w.pause = d;
+    if (!w.win.isDestroyed()) w.win.webContents.send('perf:pause', d);
+    relay.setPaused(id, d.paused);
   },
   ownPids: () => new Set([process.pid, ...app.getAppMetrics().map(m => m.pid)]),
   onChange: d => {
@@ -1554,7 +1685,9 @@ ipcMain.handle('state', async e => {
   try {
     if (previewView && e.sender === previewView.webContents) return { ok: true, data: previewState() };
     const data = { settings, background: wallpaperBackground(), desktopMode, device: deviceState(), scene: activeScene(), memory: memoryState() };
-    return { ok: true, data: e.sender === wallpaperWin?.webContents ? overlayState(data) : data };
+    const extra = wallOf(e.sender);
+    if (extra) return { ok: true, data: wallState(data, extra.id, false) };
+    return { ok: true, data: e.sender === wallpaperWin?.webContents ? wallState(overlayState(data), targetDisplay().id, true) : data };
   } catch (err) { return { ok: false, error: err.message }; }
 });
 
@@ -1562,25 +1695,42 @@ ipcMain.handle('state', async e => {
 const sceneFilters = { image: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif', 'bmp'], video: ['mp4', 'webm', 'm4v', 'mov'], animation: ['vrma', 'fbx', 'vmd'] };
 const SCENE_KIND_LABEL = { image: 'Images', video: 'Vidéos', animation: 'Animations VRM / Mixamo' };
 const kindLabel = k => t(SCENE_KIND_LABEL[k] ?? 'Fichiers');
-ipcMain.handle('scenes:list', ok(() => ({ list: scenes.list(), active: settings.scene ?? null })));
+// Screens with a wallpaper, main one first; empty with a single screen.
+function wallScreens() {
+  const cfg = screensCfg(), main = targetDisplay(), all = screen.getAllDisplays();
+  if (!multiScreen()) return [];
+  return [main, ...extraDisplays()].map(d => ({ id: d.id, main: d.id === main.id, label: t('Écran {n}', { n: all.findIndex(x => x.id === d.id) + 1 }), scene: sceneOf(cfg, d, main, settings.scene) }));
+}
+ipcMain.handle('scenes:list', ok(() => ({ list: scenes.list(), active: settings.scene ?? null, mode: multiScreen() ? screensCfg().mode : 'single', screens: wallScreens() })));
+// End of the positions of a screen: true if the character goes to another one.
+ipcMain.handle('screens:done', e => {
+  const extra = wallOf(e.sender);
+  const id = extra ? extra.id : e.sender === wallpaperWin?.webContents ? targetDisplay().id : null;
+  return { ok: true, data: id !== null && relay.done(id) };
+});
 ipcMain.handle('scenes:get', ok(id => ({ scene: scenes.get(id), base: `${pathToFileURL(scenes.dir(id)).href}/` })));
 ipcMain.handle('scenes:create', ok(scene => scenes.create(scene ?? {})));
 ipcMain.handle('scenes:save', ok((id, scene) => {
   const clean = scenes.save(id, scene);
-  if (settings.scene === id) pushState();
+  if (sceneShown(id)) pushState();
   return clean;
 }));
 ipcMain.handle('scenes:duplicate', ok(id => scenes.duplicate(id)));
 ipcMain.handle('scenes:remove', ok(id => {
   scenes.remove(id);
-  if (settings.scene === id) { settings = { ...settings, scene: null }; saveSettings(); pushState(); }
+  const shown = sceneShown(id);
+  settings = { ...settings, screens: withoutScene(screensCfg(), id), scene: settings.scene === id ? null : settings.scene };
+  saveSettings();
+  if (shown) pushState();
 }));
-ipcMain.handle('scenes:apply', ok(id => {
+// displayId: screen that receives the scene (one scene per screen); main one by default.
+ipcMain.handle('scenes:apply', ok((id, displayId = null) => {
   if (id) scenes.get(id); // the scene must exist
-  settings = { ...settings, scene: id || null };
+  const d = screensCfg().mode === 'different' ? extraDisplays().find(x => x.id === displayId) : null;
+  settings = d ? { ...settings, screens: withScene(screensCfg(), d, id) } : { ...settings, scene: id || null };
   saveSettings();
   pushState();
-  return settings.scene;
+  return id || null;
 }));
 ipcMain.handle('scenes:addAsset', ok(async (id, kind) => {
   const r = await dialog.showOpenDialog(editorWin, { properties: ['openFile', 'multiSelections'], filters: [{ name: kindLabel(kind), extensions: sceneFilters[kind] ?? Object.values(sceneFilters).flat() }] });
@@ -1601,7 +1751,7 @@ function embedLibraryAnimations(id) {
     sp.pose = { type: 'asset', src: scenes.addAsset(id, a.file), hold: sp.pose.hold ?? null };
     n++;
   }
-  if (n) { scenes.save(id, s); if (settings.scene === id) pushState(); }
+  if (n) { scenes.save(id, s); if (sceneShown(id)) pushState(); }
   return { embedded: n, missing };
 }
 ipcMain.handle('scenes:export', ok(async id => {
@@ -1624,7 +1774,7 @@ ipcMain.handle('scenes:import', ok(async file => {
 }));
 ipcMain.handle('scenes:reveal', ok(id => shell.openPath(scenes.dir(id))));
 ipcMain.handle('editor:open', ok(id => createEditor(id ?? null)));
-ipcMain.handle('editor:env', ok(() => { const d = targetDisplay(); return { aspect: d.size.width / d.size.height, width: d.size.width, height: d.size.height }; }));
+ipcMain.handle('editor:env', ok((displayId = null) => { const d = extraDisplays().find(x => x.id === displayId) ?? targetDisplay(); return { aspect: d.size.width / d.size.height, width: d.size.width, height: d.size.height }; }));
 ipcMain.handle('editor:bounds', ok(r => {
   if (!previewView) return;
   previewView.setBounds({ x: Math.round(r.x), y: Math.round(r.y), width: Math.max(0, Math.round(r.width)), height: Math.max(0, Math.round(r.height)) });
@@ -1650,6 +1800,7 @@ ipcMain.handle('settings:set', ok(patch => {
   settings = { ...settings, ...patch };
   saveSettings();
   if (modeChanged && WIN && !process.env.CODIE_WP_HIDDEN) { wallpaperWin?.destroy(); createWallpaper(); createTray(); perf.reconfigure(); }
+  if (patch.screens && wallpaperWin) { syncWalls(); perf.reconfigure(); }
   // Following turned back on: catch up with the Pod's character right away.
   if (patch.followPod === true) { settings.podCharacter = { device: null }; followPodNow(); }
   if (displayChanged) { delete settings.characterPos; placeWallpaper(); }
@@ -1705,7 +1856,7 @@ ipcMain.handle('animations:status', ok((id, st) => {
 }));
 ipcMain.handle('animations:report', ok(list => { animationList = list; controlWin?.webContents.send('animations', list); }));
 ipcMain.handle('animations:get', ok(() => animationList));
-ipcMain.handle('animations:play', ok(id => { wallpaperWin?.webContents.send('animations:play', id); obsChar.emit('animations:play', id); }));
+ipcMain.handle('animations:play', ok(id => { toWalls('animations:play', id); obsChar.emit('animations:play', id); }));
 ipcMain.handle('alive:get', ok(() => aliveFile.load()));
 ipcMain.handle('animations:openFolder', ok(() => shell.openPath(ANIM_DIR())));
 
@@ -2010,9 +2161,10 @@ app.whenReady().then(async () => {
   watchAnimations();
   ensureReachable().catch(() => {}).finally(() => { if (DEMO || loadDevice()) { chat.startStatePolling(); syncSystemPrompt(); currentSlot().then(s => { shareSlot = s; }).catch(() => {}); syncTools(); followPodNow(); } });
   powerMonitor.on('resume', onWake);
-  for (const ev of ['resume', 'unlock-screen']) powerMonitor.on(ev, () => desktopWatch.checkSoon());
-  for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, () => desktopWatch.checkSoon());
-  app.on('before-quit', () => desktopWatch.stop());
+  const checkDesktop = () => { desktopWatch.checkSoon(); for (const w of extraWalls.values()) w.watch.checkSoon(); };
+  for (const ev of ['resume', 'unlock-screen']) powerMonitor.on(ev, checkDesktop);
+  for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, checkDesktop);
+  app.on('before-quit', () => { desktopWatch.stop(); for (const w of extraWalls.values()) w.watch.stop(); });
   // Global shortcut to open the chat.
   try { globalShortcut.register('Ctrl+Alt+C', createChat); } catch { /* already taken */ }
   try { globalShortcut.register('Ctrl+Alt+P', () => setCommentsPaused(!(settings.companion?.paused === true))); } catch { /* already taken */ }
@@ -2099,7 +2251,7 @@ async function runScreenshots(dir) {
   // CODIE_WP_SHOTS_SCRIPT=file.mjs: custom captures (presentation video), same hidden windows.
   if (process.env.CODIE_WP_SHOTS_SCRIPT) {
     const mod = await import(pathToFileURL(process.env.CODIE_WP_SHOTS_SCRIPT).href);
-    return mod.default({ dir, t, createControl, createChat, createEditor, scenes, appHome, R, PRELOAD, BrowserWindow, wins: () => ({ controlWin, chatWin, editorWin, previewView }), sendState: w => w.webContents.send('state', { settings, background: wallpaperBackground(), desktopMode, device: deviceState(), scene: activeScene() }), setSettings: p => { settings = { ...settings, ...p }; } });
+    return mod.default({ dir, t, createControl, createChat, createEditor, createWallpaper, walls: () => ({ main: wallpaperWin, extra: [...extraWalls.values()], relay, sync: syncWalls, push: pushState }), scenes, appHome, R, PRELOAD, BrowserWindow, wins: () => ({ controlWin, chatWin, editorWin, previewView }), sendState: w => w.webContents.send('state', { settings, background: wallpaperBackground(), desktopMode, device: deviceState(), scene: activeScene() }), setSettings: p => { settings = { ...settings, ...p }; } });
   }
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const js = (w, code) => w.webContents.executeJavaScript(code);
