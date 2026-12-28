@@ -2640,5 +2640,7 @@
   "calque {id} introuvable": "Ebene {id} nicht gefunden",
   "commande inconnue : {name}": "unbekannter Befehl: {name}",
   "Personnage dans une fenêtre flottante, au lieu du fond d’écran": "Figur in einem schwebenden Fenster statt als Hintergrundbild",
-  "La fenêtre se déplace à la souris ; taille et premier plan se règlent par clic droit sur l’icône de la barre des tâches. Arrière-plan, scènes et position horizontale / verticale ne s’appliquent pas.": "Das Fenster lässt sich mit der Maus verschieben; Größe und Vordergrund stellst du per Rechtsklick auf das Symbol in der Taskleiste ein. Hintergrund, Szenen und horizontale / vertikale Position gelten hier nicht."
+  "La fenêtre se déplace à la souris ; taille et premier plan se règlent par clic droit sur l’icône de la barre des tâches. Arrière-plan, scènes et position horizontale / verticale ne s’appliquent pas.": "Das Fenster lässt sich mit der Maus verschieben; Größe und Vordergrund stellst du per Rechtsklick auf das Symbol in der Taskleiste ein. Hintergrund, Szenen und horizontale / vertikale Position gelten hier nicht.",
+  "Suivre le personnage et la tenue choisis sur le Pod": "Der auf dem Pod gewählten Figur und dem Outfit folgen",
+  "Quand tu en changes sur l’écran du Pod ou dans l’app mobile, le fond d’écran change aussi. Un fichier VRM local reste en place. La discussion suit toujours le personnage du Pod.": "Wenn du sie auf dem Bildschirm des Pods oder in der mobilen App wechselst, ändert sich auch das Hintergrundbild. Eine lokale VRM-Datei bleibt bestehen. Der Chat folgt immer der Figur des Pods."
 }

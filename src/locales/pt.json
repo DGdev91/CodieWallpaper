@@ -2640,5 +2640,7 @@
   "calque {id} introuvable": "camada {id} não encontrada",
   "commande inconnue : {name}": "comando desconhecido: {name}",
   "Personnage dans une fenêtre flottante, au lieu du fond d’écran": "Personagem em uma janela flutuante, em vez do papel de parede",
-  "La fenêtre se déplace à la souris ; taille et premier plan se règlent par clic droit sur l’icône de la barre des tâches. Arrière-plan, scènes et position horizontale / verticale ne s’appliquent pas.": "A janela pode ser movida com o mouse; o tamanho e o primeiro plano são ajustados com o botão direito no ícone da barra de tarefas. Plano de fundo, cenas e posição horizontal / vertical não se aplicam."
+  "La fenêtre se déplace à la souris ; taille et premier plan se règlent par clic droit sur l’icône de la barre des tâches. Arrière-plan, scènes et position horizontale / verticale ne s’appliquent pas.": "A janela pode ser movida com o mouse; o tamanho e o primeiro plano são ajustados com o botão direito no ícone da barra de tarefas. Plano de fundo, cenas e posição horizontal / vertical não se aplicam.",
+  "Suivre le personnage et la tenue choisis sur le Pod": "Seguir o personagem e o traje escolhidos no Pod",
+  "Quand tu en changes sur l’écran du Pod ou dans l’app mobile, le fond d’écran change aussi. Un fichier VRM local reste en place. La discussion suit toujours le personnage du Pod.": "Quando você os troca na tela do Pod ou no app do celular, o papel de parede também muda. Um arquivo VRM local permanece no lugar. O chat sempre segue o personagem do Pod."
 }

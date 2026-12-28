@@ -40,7 +40,7 @@ for (const f of [...files('src/renderer'), ...files('src/studio')].filter(f => f
 }
 
 // Scripts: arguments of t()/tn() and single-quoted strings that look like text.
-const scripts = [...files('src/renderer'), ...files('src/main'), ...files('src/shared'), ...files('src/studio'), path.join(root, 'scripts', 'make-example-scene.mjs')].filter(f => /\.m?js$/.test(f) && !/(i18n|desktop|mcp-server|standalone)\.mjs$/.test(f));
+const scripts = [...files('src/renderer'), ...files('src/main'), ...files('src/shared'), ...files('src/studio'), path.join(root, 'scripts', 'make-example-scene.mjs')].filter(f => /\.m?js$/.test(f) && !/(i18n|desktop|mcp-server|standalone|emotions|desktop-watch)\.mjs$/.test(f)); // emotions: keywords in every language; desktop-watch: log only
 for (const f of scripts) {
   const code = fs.readFileSync(f, 'utf8').split('\n').filter(l => !/^\s*\/\//.test(l) && !/console\.(log|error|warn)|this\.log\(|log\(`/.test(l)).join('\n');
   for (const m of code.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) {
@@ -56,6 +56,13 @@ for (const f of scripts) {
     add(m[1].split(/'\s*\+\s*'/).map(x => x.replace(/^'|'$/g, '')).join(''));
   }
 }
+
+// Displayed texts that the rules above miss (lowercase words, skipped files, errors shown as is).
+[
+  'erreur', 'aucun', 'ce fichier ne contient pas de scene.json',
+  'partage refusé : choisis de nouveau la fenêtre dans les réglages',
+  'Progman introuvable : Explorer ne tourne pas ?', 'SetParent a échoué',
+].forEach(add);
 
 const out = [...keys].sort((a, b) => a.localeCompare(b, 'fr'));
 fs.mkdirSync(path.join(root, 'src/locales'), { recursive: true });

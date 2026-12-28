@@ -2640,5 +2640,7 @@
   "calque {id} introuvable": "livello {id} non trovato",
   "commande inconnue : {name}": "comando sconosciuto: {name}",
   "Personnage dans une fenêtre flottante, au lieu du fond d’écran": "Personaggio in una finestra mobile, al posto dello sfondo",
-  "La fenêtre se déplace à la souris ; taille et premier plan se règlent par clic droit sur l’icône de la barre des tâches. Arrière-plan, scènes et position horizontale / verticale ne s’appliquent pas.": "La finestra si sposta con il mouse; dimensione e primo piano si regolano con un clic destro sull’icona nella barra delle applicazioni. Sfondo, scene e posizione orizzontale / verticale non si applicano."
+  "La fenêtre se déplace à la souris ; taille et premier plan se règlent par clic droit sur l’icône de la barre des tâches. Arrière-plan, scènes et position horizontale / verticale ne s’appliquent pas.": "La finestra si sposta con il mouse; dimensione e primo piano si regolano con un clic destro sull’icona nella barra delle applicazioni. Sfondo, scene e posizione orizzontale / verticale non si applicano.",
+  "Suivre le personnage et la tenue choisis sur le Pod": "Segui il personaggio e l’outfit scelti sul Pod",
+  "Quand tu en changes sur l’écran du Pod ou dans l’app mobile, le fond d’écran change aussi. Un fichier VRM local reste en place. La discussion suit toujours le personnage du Pod.": "Quando li cambi sullo schermo del Pod o nell’app mobile, cambia anche lo sfondo. Un file VRM locale resta al suo posto. La chat segue sempre il personaggio del Pod."
 }

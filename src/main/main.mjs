@@ -11,7 +11,8 @@ import { discoverPods } from '../shared/discovery.mjs';
 import { exportModel, importLocalVrm, listCustomModels, listLocalVrms } from '../shared/models.mjs';
 import { registerStudioScheme, setupStudio, openStudio } from './studio.mjs';
 import { foolPrompt } from '../shared/fool-react.mjs';
-import { attachToDesktop, currentWallpaperPath, moveInDesktop, squareCorners } from './desktop.mjs';
+import { attachToDesktop, currentWallpaperPath, desktopStatus, moveInDesktop, squareCorners } from './desktop.mjs';
+import { DesktopWatch } from './desktop-watch.mjs';
 import { AnimationLibrary } from './animations.mjs';
 import { AliveFile } from './alive-file.mjs';
 import { ChatService } from './chat.mjs';
@@ -26,6 +27,8 @@ import { startLightsBridge } from './lights-bridge.mjs';
 import { MicService, MIC_DEFAULTS } from './mic.mjs';
 import { GameCompanion } from './game-companion.mjs';
 import { ToolHost } from './tool-host.mjs';
+import { PodEvents } from './pod-events.mjs';
+import { PodFollow } from './pod-follow.mjs';
 import { decideMemory } from '../shared/memory-mode.mjs';
 import { recap } from '../shared/offline-context.mjs';
 import { McpManager, riskOf, defaultPerm, normSecret, coerceArgs } from './mcp-host.mjs';
@@ -75,6 +78,8 @@ registerStudioScheme();
 
 const DEFAULTS = {
   model: null,            // { vrm, character, outfit, slot, cloth }
+  followPod: true,        // the wallpaper follows the character and outfit chosen on the Pod
+  podCharacter: null,     // last state followed: { device, slot, cloth }
   displayId: null,        // wallpaper screen (null = primary)
   displayLabel: null,     // name of the chosen monitor, in case its id changes (driver, cable)
   updates: 'auto',        // updates: auto | notify (only warn) | off
@@ -343,6 +348,7 @@ function placeCharacter() {
 
 function createWallpaper() {
   placedAt = null;
+  wallpaperReady = false;
   if (floating()) return createCharacterOverlay();
   const d = targetDisplay();
   wallpaperWin = new BrowserWindow({
@@ -367,16 +373,9 @@ function createWallpaper() {
     fs.appendFileSync(logFile, `${new Date().toISOString()} [${level}] ${message} (${path.basename(source || '')}:${line})\n`);
   });
   wallpaperWin.once('ready-to-show', () => {
-    try {
-      // The screen may have arrived during loading: recomputed here.
-      const bounds = physicalBounds(targetDisplay());
-      desktopMode = attachToDesktop(wallpaperWin, bounds);
-      placedAt = JSON.stringify(bounds);
-      fs.appendFileSync(logFile, `${new Date().toISOString()} bureau : ${desktopMode} ${placedAt} (Windows ${os.release()})\n`);
-      wallpaperWin.showInactive();
-      squareCorners(wallpaperWin);
-      setTimeout(() => { if (wallpaperWin && !wallpaperWin.isDestroyed()) squareCorners(wallpaperWin); }, 1000);
-    } catch (e) {
+    if (wallpaperWin !== win) return; // reloaded or destroyed during loading
+    wallpaperReady = true; // from here on, desktopWatch repairs
+    try { attachWallpaper(); } catch (e) {
       // Without a desktop, the window would stay on top of the others: it is hidden.
       desktopMode = `erreur: ${e.message}`;
       fs.appendFileSync(logFile, `${new Date().toISOString()} attach: ${e.stack}\n`);
@@ -409,6 +408,27 @@ function createWallpaper() {
 }
 
 let placedAt = null;
+function attachWallpaper() {
+  // The screen may have arrived during loading: recomputed here.
+  const bounds = physicalBounds(targetDisplay());
+  desktopMode = attachToDesktop(wallpaperWin, bounds);
+  placedAt = JSON.stringify(bounds);
+  fs.appendFileSync(path.join(appHome(), 'wallpaper.log'), `${new Date().toISOString()} bureau : ${desktopMode} ${placedAt} (Windows ${os.release()})\n`);
+  wallpaperWin.showInactive();
+  squareCorners(wallpaperWin);
+  setTimeout(() => { if (wallpaperWin && !wallpaperWin.isDestroyed()) squareCorners(wallpaperWin); }, 1000);
+}
+// The wallpaper disappears if Windows recreates its desktop (wake-up, screens, Explorer restarted).
+let wallpaperReady = false;
+const desktopWatch = new DesktopWatch({
+  // Nothing to watch in floating mode: the window must not be attached to the desktop.
+  probe: () => (floating() ? null : wallpaperReady || !wallpaperWin ? desktopStatus(wallpaperWin) : null), // null: page still loading
+  repair: () => {
+    if (!wallpaperWin || !desktopStatus(wallpaperWin).alive) { try { wallpaperWin?.destroy(); } catch { /* already destroyed */ } createWallpaper(); }
+    else { attachWallpaper(); pushState(); }
+  },
+  log: line => fs.appendFile(path.join(appHome(), 'wallpaper.log'), `${new Date().toISOString()} ${line}\n`, () => {}),
+});
 function placeWallpaper() {
   if (floating()) { placeCharacter(); if (!chosenDisplay()) waitForChosenDisplay(); return; }
   // Not attached to the desktop yet: ready-to-show will place the window.
@@ -638,6 +658,7 @@ const chat = new ChatService({
 const characters = new CharacterService({
   dev: () => dev(),
   onModel: meta => { settings = { ...settings, model: meta }; saveSettings(); pushState(); },
+  onActive: s => { const device = loadDevice()?.deviceId; if (device) podFollow.note({ device, ...s }); },
   emit: (ch, data) => {
     for (const w of [chatWin, charWin, controlWin, welcomeWin]) w?.webContents.send(ch, data);
     if (ch === 'character:changed') {
@@ -658,6 +679,58 @@ async function currentSlot() {
 }
 
 let shareSlot = null;
+
+// Character changed on the Pod itself (screen, mobile app): chat and wallpaper follow.
+const podFollow = new PodFollow({
+  read: async () => {
+    const device = loadDevice()?.deviceId;
+    if (!device) return null;
+    const s = await dev().get('/v1/api/data/user/slot');
+    return { device, slot: s.slot_number, cloth: s.selected_cloth };
+  },
+  saved: () => settings.podCharacter,
+  save: s => { settings = { ...settings, podCharacter: s }; saveSettings(); },
+  idle: () => characters.idle(),
+  onChange: s => {
+    slotCache = { at: 0, slot: null };
+    shareSlot = s.slot;
+    characters.thumbs.delete(`${s.slot}:${s.cloth}`);
+    // The character sheet is not reloaded: it may contain unsaved input.
+    if (chatWin) chatWin.webContents.send('chat:reload', { soft: true });
+    else chat.info().then(i => { characterName = i.name; }).catch(() => {});
+  },
+  // A local VRM file chosen by hand stays in place.
+  wantsModel: () => settings.followPod !== false && !(settings.model && !settings.model.slot),
+  displayed: () => settings.model,
+  showModel: s => characters.follow(s.slot, s.cloth),
+  log: line => fs.appendFile(path.join(appHome(), 'wallpaper.log'), `${new Date().toISOString()} ${line}\n`, () => {}),
+});
+const podEvents = new PodEvents({
+  dev: () => dev(),
+  topics: ['character_model', 'chat_history'],
+  onEvent: (type, d) => { if (type === 'character_model') podFollow.onEvent(d); else historyChanged(); },
+  onReady: () => podFollow.schedule(),
+  log: line => fs.appendFile(path.join(appHome(), 'wallpaper.log'), `${new Date().toISOString()} ${line}\n`, () => {}),
+});
+// Messages from elsewhere: a mere signal, the open chat reads the history again.
+let historyTimer = null;
+function historyChanged() {
+  clearTimeout(historyTimer);
+  historyTimer = setTimeout(() => chatWin?.webContents.send('chat:history-changed'), 500);
+}
+// Startup, pairing, Pod change, wake-up: new connection and catch-up.
+function followPodNow() {
+  if (DEMO || SHOTS || process.env.CODIE_WP_RENDER) return;
+  if (!loadDevice()) { podEvents.stop(); podFollow.stop(); return; }
+  podEvents.restart();
+  historyChanged();
+  podFollow.schedule(); // even if the Pod does not support events
+}
+let wakeTimer = null;
+function onWake() {
+  clearTimeout(wakeTimer);
+  wakeTimer = setTimeout(() => ensureReachable().catch(() => {}).finally(() => { followPodNow(); toolHost.reconnect(); }), 3000); // time for the network to come back
+}
 const share = new ScreenShare({
   chat,
   config: shareConfig,
@@ -1572,7 +1645,9 @@ ipcMain.handle('settings:set', ok(patch => {
   const modeChanged = patch.floating !== undefined && !!patch.floating !== !!settings.floating;
   settings = { ...settings, ...patch };
   saveSettings();
-  if (modeChanged && WIN) { wallpaperWin?.destroy(); createWallpaper(); createTray(); perf.reconfigure(); }
+  if (modeChanged && WIN && !process.env.CODIE_WP_HIDDEN) { wallpaperWin?.destroy(); createWallpaper(); createTray(); perf.reconfigure(); }
+  // Following turned back on: catch up with the Pod's character right away.
+  if (patch.followPod === true) { settings.podCharacter = { device: null }; followPodNow(); }
   if (displayChanged) { delete settings.characterPos; placeWallpaper(); }
   if (patch.screenShare) { share.reconfigure(); syncOverlay(); }
   if (patch.performance) perf.reconfigure();
@@ -1640,6 +1715,7 @@ ipcMain.handle('device:pairConfirm', ok(async (challengeId, code) => {
   const saved = await device.pairConfirm(challengeId, code);
   pushState();
   chat.startStatePolling();
+  followPodNow();
   chatWin?.webContents.send('chat:reload');
   if (needsWelcome()) createWelcome();
   return { name: saved.name, host: saved.host };
@@ -1659,8 +1735,10 @@ function deviceSwitched() {
   lastPrompt = null;
   slotCache = { at: 0, slot: null };
   shareSlot = null;
+  characters.thumbs.clear(); // same slots, other characters
   pushState();
   chat.startStatePolling();
+  followPodNow();
   chatWin?.webContents.send('chat:reload');
   setTimeout(syncTools, 1500);
 }
@@ -1926,7 +2004,11 @@ app.whenReady().then(async () => {
     if (d?.label) { settings.displayLabel = d.label; saveSettings(); }
   }
   watchAnimations();
-  ensureReachable().catch(() => {}).finally(() => { if (DEMO || loadDevice()) { chat.startStatePolling(); syncSystemPrompt(); currentSlot().then(s => { shareSlot = s; }).catch(() => {}); syncTools(); } });
+  ensureReachable().catch(() => {}).finally(() => { if (DEMO || loadDevice()) { chat.startStatePolling(); syncSystemPrompt(); currentSlot().then(s => { shareSlot = s; }).catch(() => {}); syncTools(); followPodNow(); } });
+  powerMonitor.on('resume', onWake);
+  for (const ev of ['resume', 'unlock-screen']) powerMonitor.on(ev, () => desktopWatch.checkSoon());
+  for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, () => desktopWatch.checkSoon());
+  app.on('before-quit', () => desktopWatch.stop());
   // Global shortcut to open the chat.
   try { globalShortcut.register('Ctrl+Alt+C', createChat); } catch { /* already taken */ }
   try { globalShortcut.register('Ctrl+Alt+P', () => setCommentsPaused(!(settings.companion?.paused === true))); } catch { /* already taken */ }
@@ -1943,7 +2025,7 @@ app.whenReady().then(async () => {
   // Hidden tests: never a wallpaper on the real desktop.
   if (process.env.CODIE_WP_RENDER) { renderCharacter(process.env.CODIE_WP_RENDER).catch(e => fs.appendFileSync(path.join(appHome(), 'wallpaper.log'), `rendu : ${e.stack}\n`)).finally(() => app.exit(0)); return; }
   if (SHOTS) { runScreenshots(SHOTS).catch(e => fs.appendFileSync(path.join(appHome(), 'wallpaper.log'), `captures : ${e.stack}\n`)).finally(() => app.exit(0)); return; }
-  if (!process.env.CODIE_WP_HIDDEN) { createWallpaper(); waitForChosenDisplay(); perf.start(); }
+  if (!process.env.CODIE_WP_HIDDEN) { createWallpaper(); waitForChosenDisplay(); perf.start(); if (WIN) desktopWatch.start(); }
   startUpdates();
   if (!SHOTS) { mic.apply(); game.start(); if (!DEMO) mcp.refresh().catch(() => {}); }
   // Hidden diagnostics: CODIE_WP_MICTEST=1 logs the microphones and the level for 4 s (nothing is sent).
@@ -2126,5 +2208,5 @@ app.on('second-instance', (_e, argv) => {
   else if (argv.includes('--quit')) app.quit();
   else createControl();
 });
-app.on('will-quit', () => { kwinBridge?.stop(); globalShortcut.unregisterAll(); lightsBridge?.stop(); game.stop(); mcp.closeAll(); });
+app.on('will-quit', () => { podEvents.stop(); podFollow.stop(); kwinBridge?.stop(); globalShortcut.unregisterAll(); lightsBridge?.stop(); game.stop(); mcp.closeAll(); });
 app.on('window-all-closed', e => e.preventDefault?.());

@@ -50,9 +50,10 @@ function view(c, all, current) {
 }
 
 export class CharacterService {
-  // dev(): Device; onModel(meta): new model to display; emit(channel, data)
-  constructor({ dev, onModel, emit, log = () => {} }) {
-    Object.assign(this, { dev, onModel, emit, log });
+  // dev(): Device; onModel(meta): new model to display; emit(channel, data);
+  // onActive({ slot, cloth }): active character of the Pod changed from the app.
+  constructor({ dev, onModel, emit, onActive = () => {}, log = () => {} }) {
+    Object.assign(this, { dev, onModel, emit, onActive, log });
     this.thumbs = new Map();
     this.busy = null;
   }
@@ -106,6 +107,17 @@ export class CharacterService {
     try { return await this.busy; } finally { this.busy = null; }
   }
 
+  // Waits for the end of a change started from the app.
+  async idle() { while (this.busy) await Promise.resolve(this.busy).catch(() => {}); }
+
+  // The Pod changed character or outfit on its side: the wallpaper follows.
+  follow(slot, cloth) {
+    return this.#exclusive(async () => {
+      try { return await this.ensureModel(slot, cloth); }
+      finally { this.#progress('done', { slot }); }
+    });
+  }
+
   // Wallpaper model: downloaded once, then reused.
   async ensureModel(slot, cloth, { force = false } = {}) {
     const c = await this.get(slot);
@@ -136,6 +148,7 @@ export class CharacterService {
         await this.#waitLoaded();
       }
       const c = await this.get(slot);
+      this.onActive({ slot, cloth: c.selectedCloth });
       const r = await this.ensureModel(slot, c.selectedCloth);
       this.#progress('done', { slot });
       this.emit('character:changed', { slot });
@@ -162,6 +175,7 @@ export class CharacterService {
       this.#progress('outfit', { slot, cloth });
       const c = await this.get(slot);
       if (c.selectedCloth !== cloth) await this.#apply(c, { selected: cloth });
+      if (c.current) this.onActive({ slot, cloth });
       const r = c.current ? await this.ensureModel(slot, cloth) : { meta: null };
       this.#progress('done', { slot });
       this.emit('character:changed', { slot });

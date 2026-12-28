@@ -7,6 +7,7 @@
 // "tainted": any tool that is not explicitly safe is refused in it until the next
 // conversation.
 import WebSocket from 'ws';
+import { keepAlive } from './ws-alive.mjs';
 import { createHash } from 'node:crypto';
 
 // Limits observed on the Pod (absent from the OpenAPI): tool description of 512
@@ -116,12 +117,23 @@ export class ToolHost {
     this.status = { state: 'off', error: null, tools: [] };
   }
 
+  // Wake-up: the connection may look open although the Pod has closed it.
+  reconnect() {
+    if (!this.wanted) return;
+    const old = this.ws;
+    this.ws = null;
+    try { old?.terminate(); } catch { /* closed */ }
+    this.retry = 1000;
+    this.connect();
+  }
+
   connect() {
     clearTimeout(this.timer);
     const dev = this.dev();
     const path = `/v1/ws/tool-integrations/${this.id()}/executor`;
     const ws = new WebSocket(`ws://${dev.host}:${dev.port}${path}?${dev.signedWsQuery(path)}`, { handshakeTimeout: 10000 });
     this.ws = ws;
+    keepAlive(ws);
     ws.on('message', data => {
       let m; try { m = JSON.parse(data.toString()); } catch { return; }
       if (m.type === 'ready') { this.retry = 1000; this.status = { ...this.status, state: 'online', error: null }; this.log('outils : exécutrice en ligne'); }

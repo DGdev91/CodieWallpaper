@@ -1,4 +1,5 @@
 import { t, tn, lang } from './i18n.mjs';
+import { mergeHistory } from './chat-merge.mjs';
 
 const LOCALE = lang === 'fr' ? 'fr-CA' : lang;
 const $ = id => document.getElementById(id);
@@ -9,6 +10,8 @@ let cursor = null;          // next page of history
 let pending = null;         // turn started from this window: { turnId, el }
 let attachment = null;      // JPEG/PNG data URL ready to send
 let speech = 'client';
+let reloadWanted = false;   // character changed on the Pod during a reply
+let initRun = 0;            // only the last loading is displayed
 const screenTurns = new Map(); // turnId -> bubble of a screen comment
 
 const STATUS = {
@@ -55,10 +58,12 @@ function dayLabel(key) {
   return d.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
-function bubble({ role, text = '', at, typing = false, image = null, imageId = null, tag = null }) {
+function bubble({ id = null, role, text = '', at, typing = false, image = null, imageId = null, tag = null }) {
   const row = document.createElement('div');
   row.className = `msg ${role}`;
   row.dataset.day = dayKey(at);
+  row.dataset.at = String((at && Date.parse(at)) || Date.now());
+  if (id) row.dataset.id = id;
   if (role === 'bot') {
     const av = document.createElement('div');
     av.className = 'avatar';
@@ -191,6 +196,42 @@ async function loadHistory(older = false) {
   }
 }
 
+// New messages on the Pod (phone, voice): added in their place. Display only:
+// they trigger neither voice, nor reaction, nor tool.
+const liveTurns = new Set(); // turns already displayed live here
+let mergeWanted = false, merging = false;
+async function mergeNew() {
+  if (!mergeWanted || merging || !info || memory.mode === 'off' || pending || micTurns.size || screenTurns.size) return;
+  mergeWanted = false;
+  merging = true;
+  const run = initRun, slot = info.slot;
+  try {
+    const page = await api.chatHistory(slot, null);
+    if (run !== initRun || slot !== info.slot || memory.mode === 'off') return;
+    // A turn started in the meantime: this resumes when it is over.
+    if (pending || micTurns.size || screenTurns.size) { mergeWanted = true; return; }
+    const box = $('messages'), sc = $('scroller');
+    const shown = [...box.querySelectorAll('[data-id]')].map(n => ({ id: n.dataset.id, at: Number(n.dataset.at) }));
+    const r = mergeHistory({ shown, items: page.items, live: liveTurns });
+    if (r.reload) { await loadHistory(); return; }
+    if (!r.add.length && !r.remove.length) return;
+    const atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
+    const gone = new Set(r.remove);
+    const nodes = [...box.children].filter(n => !n.classList.contains('day') && !gone.has(n.dataset.id));
+    for (const m of r.add) {
+      const node = bubble(m);
+      const i = nodes.findIndex(n => n.dataset.at && Number(n.dataset.at) > Number(node.dataset.at));
+      nodes.splice(i < 0 ? nodes.length : i, 0, node);
+    }
+    const top = sc.scrollTop;
+    box.replaceChildren(...withDays(nodes));
+    updateEmpty();
+    if (atEnd) requestAnimationFrame(scrollToEnd); else sc.scrollTop = top;
+  } catch { /* Pod unreachable: the reconnection will ask again */ }
+  finally { merging = false; if (mergeWanted) setTimeout(mergeNew, 0); }
+}
+api.on('chat:history-changed', () => { mergeWanted = true; mergeNew(); });
+
 function append(node) {
   const box = $('messages');
   const last = [...box.querySelectorAll('[data-day]')].pop();
@@ -243,6 +284,7 @@ function finish(el, turn) {
   else if (turn.state === 'cancelled') { el.classList.add('cancelled'); el.querySelector('.body').dataset.note = t('interrompu'); if (!turn.text) c.textContent = '…'; }
   else if (!turn.text) c.innerHTML = `<span class="muted">${t('(pas de réponse)')}</span>`;
   if (pending?.el === el) { pending = null; setBusy(false); $('input').focus(); }
+  setTimeout(softReload, 0);
 }
 
 const TERMINAL = ['completed', 'failed', 'cancelled'];
@@ -373,6 +415,8 @@ api.on('chat:turn', t => {
   scrollToEnd();
 });
 
+// Turn over, even without a final bubble: a pending character change can be displayed.
+api.on('chat:turn', tu => { liveTurns.add(tu.turnId); if (TERMINAL.includes(tu.state)) setTimeout(() => { softReload(); mergeNew(); }, 0); });
 api.on('character:state', s => setStatus(s.state));
 
 // ---- Attachments -----------------------------------------------------------
@@ -608,13 +652,14 @@ document.addEventListener('mousedown', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('charMenu').hidden) closeCharMenu(); });
 api.on('character:progress', p => {
-  if (p.step === 'done') return;
+  if (p.step === 'done') { api.characterState().then(s => s && setStatus(s.state)).catch(() => {}); return; }
   setStatus('Working');
   $('statusText').textContent = `${t(PROGRESS[p.step] ?? 'Un instant…')}${p.status && p.status !== 'SUCCESS' ? ` (${String(p.status).toLowerCase()})` : ''}`;
 });
 
 // ---- Startup ----------------------------------------------------------------
 async function init() {
+  const run = ++initRun;
   const env = await api.windowEnv();
   if (!env.mica) document.body.classList.add('solid');
   const st = await api.state();
@@ -623,20 +668,22 @@ async function init() {
   renderVoice();
   shareStatus = await api.screenStatus();
   renderShare();
+  let next;
   try {
-    info = await api.chatInfo();
+    next = await api.chatInfo();
+    if (!next.portrait) next.portrait = await api.charThumb(next.slot, next.cloth).catch(() => null) || next.fallbackPortrait;
   } catch (e) {
+    if (run !== initRun) return;
     $('name').textContent = 'Pod non connecté';
     setStatus('Offline');
     $('statusText').textContent = explain(e);
     $('input').disabled = true;
     return;
   }
+  if (run !== initRun) return;
+  info = next;
+  $('input').disabled = false;
   $('name').textContent = info.name;
-  if (!info.portrait) {
-    const url = await api.charThumb(info.slot, info.cloth).catch(() => null);
-    if (url) info.portrait = url;
-  }
   $('emptyName').textContent = info.name;
   document.title = t('Discussion – {name}', { name: info.name });
   setAvatar($('avatar'));
@@ -649,6 +696,18 @@ async function init() {
   $('input').focus();
 }
 
-api.on('chat:reload', () => { cursor = null; init(); });
+// Change coming from the Pod: wait for the end of a reply in progress, so as not to erase its bubble.
+function softReload() {
+  if (!reloadWanted || pending || micTurns.size || screenTurns.size) return;
+  reloadWanted = false;
+  reload();
+}
+function reload() {
+  cursor = null;
+  init();
+  // Menu open: the ticked character and outfit follow too.
+  if (!$('charMenu').hidden && !charBusy) api.charList().then(d => { charData = d; renderCharMenu(); }).catch(() => {});
+}
+api.on('chat:reload', o => { if (o?.soft) { reloadWanted = true; softReload(); } else { reloadWanted = false; reload(); } });
 api.on('state', st => { applyMemory(st.memory); shareSource = st.settings.screenShare?.sourceId ?? null; if (st.settings.speech !== speech) { speech = st.settings.speech; renderVoice(); } });
 init();

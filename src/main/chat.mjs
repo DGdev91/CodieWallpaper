@@ -50,12 +50,11 @@ export class ChatService {
     const slot = await d.get(`${API}/slot`);
     const chars = await d.get(`${API}/character/list`);
     const c = (chars ?? []).find(x => x.slot_number === slot.slot_number) ?? {};
-    let portrait = null;
-    for (const cloth of [slot.selected_cloth, 1, 2, 3, 4, 5]) {
-      const m = localModel(slot.slot_number, cloth);
-      if (m?.portrait) { portrait = pathToFileURL(m.portrait).href; break; }
-    }
-    return { slot: slot.slot_number, cloth: slot.selected_cloth, name: c.presentation?.name || c.name || 'Personnage', portrait };
+    const portraitOf = cloth => { const p = localModel(slot.slot_number, cloth)?.portrait; return p ? pathToFileURL(p).href : null; };
+    // Portrait of the outfit worn; that of another outfit is only a last resort.
+    const portrait = portraitOf(slot.selected_cloth);
+    const fallbackPortrait = [1, 2, 3, 4, 5].map(portraitOf).find(Boolean) ?? null;
+    return { slot: slot.slot_number, cloth: slot.selected_cloth, name: c.presentation?.name || c.name || 'Personnage', portrait, fallbackPortrait };
   }
 
   // One page of history, from oldest to newest.

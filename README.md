@@ -17,6 +17,7 @@ Original code by CVincent, see [CodieHub](https://codiehub.com/en/workshop/works
 
 - **Character on the desktop**: a VRM model rendered in 3D behind the icons, on the screen of your choice, with position, zoom, rotation and background settings (your current wallpaper, a colour, an image or a looping video).
 - **Your custom models**: the app lists your Pod's custom outfits and downloads them in one click.
+- **Follows your Pod**: when you change the character or outfit on the Pod, the wallpaper and the chat window change too, and messages written on your phone appear in the open chat.
 - **Chat window** (`Ctrl+Alt+C`): streamed replies, photos and screenshots, and the Pod's own history. The voice plays on the PC, with lip sync, or on the Pod.
 - **PC microphone**: push to talk (even in game), toggle, hands-free or wake word (beta). The microphone is only open while listening.
 - **Emotions**: the character's face reacts to the emotion of its replies.
@@ -31,7 +32,7 @@ Original code by CVincent, see [CodieHub](https://codiehub.com/en/workshop/works
 - **Built-in idle animations**, breathing, blinking, eyes that follow the mouse, and a greeting when the mouse comes back.
 - **Automatic Pod discovery** on the network (mDNS), even if its IP address changes.
 - **Automatic updates** from GitHub releases (installed app only): install automatically, only notify, or never check.
-- **5 languages**: French, English, Japanese, Simplified Chinese and Spanish.
+- **9 languages**: French, English, Japanese, Simplified Chinese, Spanish, Italian, German, Brazilian Portuguese and Korean.
 
 Outside content (chat, stream events, screenshots, images) can **never** trigger a tool. This rule cannot be turned off.
 
@@ -154,7 +155,7 @@ There is no chroma key or plugin to install. The voice stays on the PC by defaul
 
 ## For contributors
 
-Read [`CONTRIBUTING.md`](CONTRIBUTING.md#english) first. Code comments and interface text are in French.
+Read [`CONTRIBUTING.md`](CONTRIBUTING.md#english) first. Code comments are in English; interface text is in French, as it is the translation key.
 
 | Folder | Contents |
 |---|---|

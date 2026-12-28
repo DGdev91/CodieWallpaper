@@ -35,6 +35,7 @@ function render() {
     if (document.activeElement !== el) el.value = settings[id];
     el.nextElementSibling.textContent = fmt(id, el.value);
   }
+  $('followPod').checked = settings.followPod !== false;
   $('lookAtCursor').checked = !!settings.lookAtCursor;
   $('floating').checked = !!settings.floating;
   $('startAtLogin').checked = !!settings.startAtLogin;
@@ -58,6 +59,7 @@ for (const id of SLIDERS) {
     set({ [id]: Number(e.target.value) });
   });
 }
+$('followPod').onchange = e => set({ followPod: e.target.checked });
 // Linux is always floating: the choice only exists on Windows.
 $('floatingRow').hidden = !navigator.platform.startsWith('Win');
 $('floating').onchange = e => set({ floating: e.target.checked });

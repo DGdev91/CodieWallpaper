@@ -15,6 +15,7 @@ Code original de CVincent, voir [CodieHub](https://codiehub.com/en/workshop/work
 
 - **Personnage en fond d’écran** : modèle VRM rendu en 3D derrière les icônes, sur l’écran de ton choix.
 - **Tes modèles personnalisés** : l’app liste les tenues personnalisées de ton Pod et les télécharge en un clic.
+- **Suit ton Pod** : quand tu changes de personnage ou de tenue sur le Pod, le fond d’écran et la discussion changent aussi, et les messages écrits depuis le téléphone apparaissent dans la discussion ouverte.
 - **Position, zoom, rotation, arrière-plan** : ton fond d’écran actuel, une couleur, une image ou une **vidéo en boucle** (`.mp4`, `.webm`), avec réglage de la vitesse.
 - **Fenêtre de discussion** (`Ctrl+Alt+C`, ou l’icône de la barre des tâches) : écris à ton personnage et envoie-lui des **photos** (bouton 📎, `Ctrl+V` ou glisser-déposer) ou une capture d’écran. Ses réponses s’affichent au fur et à mesure. La voix sort **du PC** (bouche synchronisée sur le bureau) ou du Pod, au choix. L’historique est celui du Pod, avec les photos.
 - **Réglages centralisés** : une fenêtre avec une page par sujet (Tableau de bord, Connexion, Personnage, Fond d’écran, Animations, Voix, Micro, Compagnon de jeu, Streaming, Prompt Studio, Performances, Intégrations, Pod, Général).
@@ -43,7 +44,7 @@ Code original de CVincent, voir [CodieHub](https://codiehub.com/en/workshop/work
 - **Accueil** : au premier démarrage, une scène par défaut et, une fois le Pod appairé, le choix du personnage à afficher.
 - **Le Pod est trouvé tout seul sur le réseau** (mDNS), même si son adresse IP change.
 - **Mises à jour automatiques** depuis les releases GitHub (application installée seulement) : installer automatiquement, avertir seulement ou ne pas vérifier.
-- **5 langues** : français, English, 日本語, 简体中文, Español (Réglages › menu de langue ; par défaut, la langue de Windows).
+- **9 langues** : français, English, 日本語, 简体中文, Español, Italiano, Deutsch, Português (Brésil), 한국어 (Réglages › menu de langue ; par défaut, la langue du système).
 
 ## Linux (AppImage)
 
