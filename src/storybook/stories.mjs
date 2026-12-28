@@ -3,7 +3,7 @@
 
 export const BASE_SETTINGS = {
   model: { slot: 1, cloth: 1, character: 'Lilya', outfit: 'Lilya', vrm: 'C:\\demo\\Lilya.vrm', filename: 'Lilya.vrm' },
-  displayId: null, startAtLogin: true, offsetX: 0.25, offsetY: 0, zoom: 1, rotationY: 0, lookAtCursor: true,
+  followPod: true, displayId: null, startAtLogin: true, offsetX: 0.25, offsetY: 0, zoom: 1, rotationY: 0, lookAtCursor: true,
   background: { type: 'wallpaper', value: null }, fps: 30, animLiveliness: 1, animGreet: true,
   speech: 'client', scene: null, language: 'auto', voiceVolume: 1, welcomeDone: true,
   performance: { enabled: true, fullscreen: true, covered: true, gpu: true, gpuThreshold: 75, apps: [{ exe: 'ollama.exe', when: 'gpu' }, { exe: 'blender.exe', when: 'running' }], locked: true, battery: false, action: 'pause' },

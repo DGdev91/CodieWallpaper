@@ -1,0 +1,15 @@
+# Codie Wallpaper 2.3.0
+
+## The wallpaper follows your Pod
+- **Change the character or outfit on the Pod and the wallpaper changes too**, once the Pod has finished loading. If the model isn’t on the PC yet, it is downloaded first.
+- **When the app starts and after the PC wakes up**, it catches up with changes made in the meantime.
+- You can turn this off in **Settings › Character**. A local VRM file you chose stays in place, and official outfits still can’t be downloaded.
+
+## Live chat window
+- **Messages written on your phone appear in the open chat window**, with the reply, without reloading it. A message deleted on the Pod disappears too.
+- **When the character changes on the Pod**, the name, avatar and history follow. Your draft stays in place, and a reply in progress isn’t cut off.
+
+## Fixes
+- **Pod tools offline after the PC sleeps**: the connection could stay dead without the app noticing. It is now monitored and reopened.
+- **Chat avatar**: it shows the outfit being worn, instead of sometimes showing another one.
+- After a model download, the chat status no longer stays stuck on “Downloading”.

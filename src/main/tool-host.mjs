@@ -7,6 +7,7 @@
 // d'un outil de lecture) est « contaminée » : tout outil qui n'est pas
 // explicitement sûr y est refusé jusqu'à la conversation suivante.
 import WebSocket from 'ws';
+import { keepAlive } from './ws-alive.mjs';
 import { createHash } from 'node:crypto';
 
 // Limites constatées sur le Pod (absentes de l'OpenAPI) : description d'un outil de
@@ -116,12 +117,23 @@ export class ToolHost {
     this.status = { state: 'off', error: null, tools: [] };
   }
 
+  // Sortie de veille : la liaison peut sembler ouverte alors que le Pod l'a fermée.
+  reconnect() {
+    if (!this.wanted) return;
+    const old = this.ws;
+    this.ws = null;
+    try { old?.terminate(); } catch { /* fermé */ }
+    this.retry = 1000;
+    this.connect();
+  }
+
   connect() {
     clearTimeout(this.timer);
     const dev = this.dev();
     const path = `/v1/ws/tool-integrations/${this.id()}/executor`;
     const ws = new WebSocket(`ws://${dev.host}:${dev.port}${path}?${dev.signedWsQuery(path)}`, { handshakeTimeout: 10000 });
     this.ws = ws;
+    keepAlive(ws);
     ws.on('message', data => {
       let m; try { m = JSON.parse(data.toString()); } catch { return; }
       if (m.type === 'ready') { this.retry = 1000; this.status = { ...this.status, state: 'online', error: null }; this.log('outils : exécutrice en ligne'); }

@@ -35,6 +35,7 @@ function render() {
     if (document.activeElement !== el) el.value = settings[id];
     el.nextElementSibling.textContent = fmt(id, el.value);
   }
+  $('followPod').checked = settings.followPod !== false;
   $('lookAtCursor').checked = !!settings.lookAtCursor;
   $('startAtLogin').checked = !!settings.startAtLogin;
   $('updateMode').value = settings.updates ?? 'auto';
@@ -57,6 +58,7 @@ for (const id of SLIDERS) {
     set({ [id]: Number(e.target.value) });
   });
 }
+$('followPod').onchange = e => set({ followPod: e.target.checked });
 $('lookAtCursor').onchange = e => set({ lookAtCursor: e.target.checked });
 $('startAtLogin').onchange = e => set({ startAtLogin: e.target.checked });
 $('updateMode').onchange = e => set({ updates: e.target.value });

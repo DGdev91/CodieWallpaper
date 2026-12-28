@@ -26,6 +26,8 @@ import { startLightsBridge } from './lights-bridge.mjs';
 import { MicService, MIC_DEFAULTS } from './mic.mjs';
 import { GameCompanion } from './game-companion.mjs';
 import { ToolHost } from './tool-host.mjs';
+import { PodEvents } from './pod-events.mjs';
+import { PodFollow } from './pod-follow.mjs';
 import { decideMemory } from '../shared/memory-mode.mjs';
 import { recap } from '../shared/offline-context.mjs';
 import { McpManager, riskOf, defaultPerm, normSecret, coerceArgs } from './mcp-host.mjs';
@@ -75,6 +77,8 @@ registerStudioScheme();
 
 const DEFAULTS = {
   model: null,            // { vrm, character, outfit, slot, cloth }
+  followPod: true,        // le fond d'écran suit le personnage et la tenue choisis sur le Pod
+  podCharacter: null,     // dernier état suivi : { device, slot, cloth }
   displayId: null,        // écran du fond d'écran (null = principal)
   displayLabel: null,     // nom du moniteur choisi, si son id change (pilote, câble)
   updates: 'auto',        // mises à jour : auto | notify (avertir seulement) | off
@@ -631,6 +635,7 @@ const chat = new ChatService({
 const characters = new CharacterService({
   dev: () => dev(),
   onModel: meta => { settings = { ...settings, model: meta }; saveSettings(); pushState(); },
+  onActive: s => { const device = loadDevice()?.deviceId; if (device) podFollow.note({ device, ...s }); },
   emit: (ch, data) => {
     for (const w of [chatWin, charWin, controlWin, welcomeWin]) w?.webContents.send(ch, data);
     if (ch === 'character:changed') {
@@ -651,6 +656,58 @@ async function currentSlot() {
 }
 
 let shareSlot = null;
+
+// Personnage changé sur le Pod lui-même (écran, app mobile) : discussion et fond d'écran suivent.
+const podFollow = new PodFollow({
+  read: async () => {
+    const device = loadDevice()?.deviceId;
+    if (!device) return null;
+    const s = await dev().get('/v1/api/data/user/slot');
+    return { device, slot: s.slot_number, cloth: s.selected_cloth };
+  },
+  saved: () => settings.podCharacter,
+  save: s => { settings = { ...settings, podCharacter: s }; saveSettings(); },
+  idle: () => characters.idle(),
+  onChange: s => {
+    slotCache = { at: 0, slot: null };
+    shareSlot = s.slot;
+    characters.thumbs.delete(`${s.slot}:${s.cloth}`);
+    // La fiche du personnage n'est pas rechargée : elle peut contenir une saisie non enregistrée.
+    if (chatWin) chatWin.webContents.send('chat:reload', { soft: true });
+    else chat.info().then(i => { characterName = i.name; }).catch(() => {});
+  },
+  // Un fichier VRM local choisi à la main reste en place.
+  wantsModel: () => settings.followPod !== false && !(settings.model && !settings.model.slot),
+  displayed: () => settings.model,
+  showModel: s => characters.follow(s.slot, s.cloth),
+  log: line => fs.appendFile(path.join(appHome(), 'wallpaper.log'), `${new Date().toISOString()} ${line}\n`, () => {}),
+});
+const podEvents = new PodEvents({
+  dev: () => dev(),
+  topics: ['character_model', 'chat_history'],
+  onEvent: (type, d) => { if (type === 'character_model') podFollow.onEvent(d); else historyChanged(); },
+  onReady: () => podFollow.schedule(),
+  log: line => fs.appendFile(path.join(appHome(), 'wallpaper.log'), `${new Date().toISOString()} ${line}\n`, () => {}),
+});
+// Messages venus d'ailleurs : simple signal, la discussion ouverte relit l'historique.
+let historyTimer = null;
+function historyChanged() {
+  clearTimeout(historyTimer);
+  historyTimer = setTimeout(() => chatWin?.webContents.send('chat:history-changed'), 500);
+}
+// Démarrage, appairage, changement de Pod, sortie de veille : liaison neuve et rattrapage.
+function followPodNow() {
+  if (DEMO || SHOTS || process.env.CODIE_WP_RENDER) return;
+  if (!loadDevice()) { podEvents.stop(); podFollow.stop(); return; }
+  podEvents.restart();
+  historyChanged();
+  podFollow.schedule(); // même si le Pod ne connaît pas les événements
+}
+let wakeTimer = null;
+function onWake() {
+  clearTimeout(wakeTimer);
+  wakeTimer = setTimeout(() => ensureReachable().catch(() => {}).finally(() => { followPodNow(); toolHost.reconnect(); }), 3000); // le temps que le réseau revienne
+}
 const share = new ScreenShare({
   chat,
   config: shareConfig,
@@ -1563,6 +1620,8 @@ ipcMain.handle('settings:set', ok(patch => {
   }
   settings = { ...settings, ...patch };
   saveSettings();
+  // Suivi réactivé : rattraper tout de suite le personnage du Pod.
+  if (patch.followPod === true) { settings.podCharacter = { device: null }; followPodNow(); }
   if (displayChanged) { delete settings.characterPos; placeWallpaper(); }
   if (patch.screenShare) { share.reconfigure(); syncOverlay(); }
   if (patch.performance) perf.reconfigure();
@@ -1630,6 +1689,7 @@ ipcMain.handle('device:pairConfirm', ok(async (challengeId, code) => {
   const saved = await device.pairConfirm(challengeId, code);
   pushState();
   chat.startStatePolling();
+  followPodNow();
   chatWin?.webContents.send('chat:reload');
   if (needsWelcome()) createWelcome();
   return { name: saved.name, host: saved.host };
@@ -1649,8 +1709,10 @@ function deviceSwitched() {
   lastPrompt = null;
   slotCache = { at: 0, slot: null };
   shareSlot = null;
+  characters.thumbs.clear(); // mêmes emplacements, autres personnages
   pushState();
   chat.startStatePolling();
+  followPodNow();
   chatWin?.webContents.send('chat:reload');
   setTimeout(syncTools, 1500);
 }
@@ -1916,7 +1978,8 @@ app.whenReady().then(async () => {
     if (d?.label) { settings.displayLabel = d.label; saveSettings(); }
   }
   watchAnimations();
-  ensureReachable().catch(() => {}).finally(() => { if (DEMO || loadDevice()) { chat.startStatePolling(); syncSystemPrompt(); currentSlot().then(s => { shareSlot = s; }).catch(() => {}); syncTools(); } });
+  ensureReachable().catch(() => {}).finally(() => { if (DEMO || loadDevice()) { chat.startStatePolling(); syncSystemPrompt(); currentSlot().then(s => { shareSlot = s; }).catch(() => {}); syncTools(); followPodNow(); } });
+  powerMonitor.on('resume', onWake);
   // Raccourci global pour ouvrir la discussion.
   try { globalShortcut.register('Ctrl+Alt+C', createChat); } catch { /* déjà pris */ }
   try { globalShortcut.register('Ctrl+Alt+P', () => setCommentsPaused(!(settings.companion?.paused === true))); } catch { /* déjà pris */ }
@@ -2116,5 +2179,5 @@ app.on('second-instance', (_e, argv) => {
   else if (argv.includes('--quit')) app.quit();
   else createControl();
 });
-app.on('will-quit', () => { kwinBridge?.stop(); globalShortcut.unregisterAll(); lightsBridge?.stop(); game.stop(); mcp.closeAll(); });
+app.on('will-quit', () => { podEvents.stop(); podFollow.stop(); kwinBridge?.stop(); globalShortcut.unregisterAll(); lightsBridge?.stop(); game.stop(); mcp.closeAll(); });
 app.on('window-all-closed', e => e.preventDefault?.());

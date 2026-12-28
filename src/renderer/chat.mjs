@@ -1,4 +1,5 @@
 import { t, tn, lang } from './i18n.mjs';
+import { mergeHistory } from './chat-merge.mjs';
 
 const LOCALE = lang === 'fr' ? 'fr-CA' : lang;
 const $ = id => document.getElementById(id);
@@ -9,6 +10,8 @@ let cursor = null;          // page d'historique suivante
 let pending = null;         // tour lancé depuis cette fenêtre : { turnId, el }
 let attachment = null;      // data URL JPEG/PNG prête à envoyer
 let speech = 'client';
+let reloadWanted = false;   // personnage changé sur le Pod pendant une réponse
+let initRun = 0;            // seul le dernier chargement s'affiche
 const screenTurns = new Map(); // turnId -> bulle d'un commentaire d'écran
 
 const STATUS = {
@@ -55,10 +58,12 @@ function dayLabel(key) {
   return d.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
-function bubble({ role, text = '', at, typing = false, image = null, imageId = null, tag = null }) {
+function bubble({ id = null, role, text = '', at, typing = false, image = null, imageId = null, tag = null }) {
   const row = document.createElement('div');
   row.className = `msg ${role}`;
   row.dataset.day = dayKey(at);
+  row.dataset.at = String((at && Date.parse(at)) || Date.now());
+  if (id) row.dataset.id = id;
   if (role === 'bot') {
     const av = document.createElement('div');
     av.className = 'avatar';
@@ -191,6 +196,42 @@ async function loadHistory(older = false) {
   }
 }
 
+// Nouveaux messages sur le Pod (téléphone, voix) : ajoutés à leur place. Affichage seulement :
+// ils ne déclenchent ni voix, ni réaction, ni outil.
+const liveTurns = new Set(); // tours déjà affichés en direct ici
+let mergeWanted = false, merging = false;
+async function mergeNew() {
+  if (!mergeWanted || merging || !info || memory.mode === 'off' || pending || micTurns.size || screenTurns.size) return;
+  mergeWanted = false;
+  merging = true;
+  const run = initRun, slot = info.slot;
+  try {
+    const page = await api.chatHistory(slot, null);
+    if (run !== initRun || slot !== info.slot || memory.mode === 'off') return;
+    // Un tour a démarré entre-temps : on reprendra quand il sera fini.
+    if (pending || micTurns.size || screenTurns.size) { mergeWanted = true; return; }
+    const box = $('messages'), sc = $('scroller');
+    const shown = [...box.querySelectorAll('[data-id]')].map(n => ({ id: n.dataset.id, at: Number(n.dataset.at) }));
+    const r = mergeHistory({ shown, items: page.items, live: liveTurns });
+    if (r.reload) { await loadHistory(); return; }
+    if (!r.add.length && !r.remove.length) return;
+    const atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
+    const gone = new Set(r.remove);
+    const nodes = [...box.children].filter(n => !n.classList.contains('day') && !gone.has(n.dataset.id));
+    for (const m of r.add) {
+      const node = bubble(m);
+      const i = nodes.findIndex(n => n.dataset.at && Number(n.dataset.at) > Number(node.dataset.at));
+      nodes.splice(i < 0 ? nodes.length : i, 0, node);
+    }
+    const top = sc.scrollTop;
+    box.replaceChildren(...withDays(nodes));
+    updateEmpty();
+    if (atEnd) requestAnimationFrame(scrollToEnd); else sc.scrollTop = top;
+  } catch { /* Pod injoignable : la reconnexion redemandera */ }
+  finally { merging = false; if (mergeWanted) setTimeout(mergeNew, 0); }
+}
+api.on('chat:history-changed', () => { mergeWanted = true; mergeNew(); });
+
 function append(node) {
   const box = $('messages');
   const last = [...box.querySelectorAll('[data-day]')].pop();
@@ -243,6 +284,7 @@ function finish(el, turn) {
   else if (turn.state === 'cancelled') { el.classList.add('cancelled'); el.querySelector('.body').dataset.note = t('interrompu'); if (!turn.text) c.textContent = '…'; }
   else if (!turn.text) c.innerHTML = `<span class="muted">${t('(pas de réponse)')}</span>`;
   if (pending?.el === el) { pending = null; setBusy(false); $('input').focus(); }
+  setTimeout(softReload, 0);
 }
 
 const TERMINAL = ['completed', 'failed', 'cancelled'];
@@ -373,6 +415,8 @@ api.on('chat:turn', t => {
   scrollToEnd();
 });
 
+// Tour terminé, même sans bulle finale : un changement de personnage en attente peut s'afficher.
+api.on('chat:turn', tu => { liveTurns.add(tu.turnId); if (TERMINAL.includes(tu.state)) setTimeout(() => { softReload(); mergeNew(); }, 0); });
 api.on('character:state', s => setStatus(s.state));
 
 // ---- Pièces jointes -----------------------------------------------------------
@@ -609,13 +653,14 @@ document.addEventListener('mousedown', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('charMenu').hidden) closeCharMenu(); });
 api.on('character:progress', p => {
-  if (p.step === 'done') return;
+  if (p.step === 'done') { api.characterState().then(s => s && setStatus(s.state)).catch(() => {}); return; }
   setStatus('Working');
   $('statusText').textContent = `${t(PROGRESS[p.step] ?? 'Un instant…')}${p.status && p.status !== 'SUCCESS' ? ` (${String(p.status).toLowerCase()})` : ''}`;
 });
 
 // ---- Démarrage ----------------------------------------------------------------
 async function init() {
+  const run = ++initRun;
   const env = await api.windowEnv();
   if (!env.mica) document.body.classList.add('solid');
   const st = await api.state();
@@ -624,20 +669,22 @@ async function init() {
   renderVoice();
   shareStatus = await api.screenStatus();
   renderShare();
+  let next;
   try {
-    info = await api.chatInfo();
+    next = await api.chatInfo();
+    if (!next.portrait) next.portrait = await api.charThumb(next.slot, next.cloth).catch(() => null) || next.fallbackPortrait;
   } catch (e) {
+    if (run !== initRun) return;
     $('name').textContent = 'Pod non connecté';
     setStatus('Offline');
     $('statusText').textContent = explain(e);
     $('input').disabled = true;
     return;
   }
+  if (run !== initRun) return;
+  info = next;
+  $('input').disabled = false;
   $('name').textContent = info.name;
-  if (!info.portrait) {
-    const url = await api.charThumb(info.slot, info.cloth).catch(() => null);
-    if (url) info.portrait = url;
-  }
   $('emptyName').textContent = info.name;
   document.title = t('Discussion – {name}', { name: info.name });
   setAvatar($('avatar'));
@@ -650,6 +697,18 @@ async function init() {
   $('input').focus();
 }
 
-api.on('chat:reload', () => { cursor = null; init(); });
+// Changement venu du Pod : attendre la fin d'une réponse en cours, pour ne pas effacer sa bulle.
+function softReload() {
+  if (!reloadWanted || pending || micTurns.size || screenTurns.size) return;
+  reloadWanted = false;
+  reload();
+}
+function reload() {
+  cursor = null;
+  init();
+  // Menu ouvert : le personnage et la tenue cochés suivent aussi.
+  if (!$('charMenu').hidden && !charBusy) api.charList().then(d => { charData = d; renderCharMenu(); }).catch(() => {});
+}
+api.on('chat:reload', o => { if (o?.soft) { reloadWanted = true; softReload(); } else { reloadWanted = false; reload(); } });
 api.on('state', st => { applyMemory(st.memory); shareSource = st.settings.screenShare?.sourceId ?? null; if (st.settings.speech !== speech) { speech = st.settings.speech; renderVoice(); } });
 init();
